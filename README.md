@@ -46,3 +46,24 @@ scene-wide love-route flag; when true the engine renders the `WhatLove` half.
   Love flag the mid-line first chars can exact-match the wrong half.
 - **Monotonic crash**: `LastIndexOf(' ', i)` with i==length threw inside the
   setter, aborting the whole dialog update chain (clamped now).
+
+## 4. Worked example (catalog lines 5 / 377 / 44)
+
+```
+L44  は？自己紹介しろ…？            → Huh? You want me to introduce myself?
+L5   …池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイド
+                                  → …A full-intelligence-class android of the Ikebukuro Sexaroid Girls Academy
+L377 …池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイドです
+                                  → …A full-intelligence-class android of the Ikebukuro Sexaroid Girls Academy. That's me.
+```
+
+Frame flow for the L5/L377 pair: both keys share the 33-char opening, so a
+mid-typing candidate (`…池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイ`)
+prefixes BOTH. The longest-prefix walk would pick L377 from frame 0 and flash
+"That's me." before JP ever reaches `です`. The OnEventEnter `ExpectedJp`
+(the node's full field value) decides deterministically: node carries L377 →
+render L377 EN; node carries L5 → render L5 EN. `Monotonic` then hides the
+word-boundary jump while the proportional EN grows. L44 shows the carry-over
+case: its first char `は` also starts no other active key, so exact-match is
+safe; the bleed risk there was the PREVIOUS line's EN riding the pin, not a
+sibling key.
