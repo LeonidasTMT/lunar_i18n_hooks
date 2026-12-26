@@ -82,11 +82,11 @@ def sim(line, exp, new):
     frames = [line[:i] for i in range(1, len(line)+1)] + [line, line]
     for cand in frames:
         if lastSet is None:
-            en = MAP.get(cand)
-            if en is not None: out = en; lastJp = cand; lastKey = cand
-            elif new and exp and len(exp) > len(cand) and exp.startswith(cand) and exp in MAP:
+            if new and exp and len(exp) > len(cand) and exp.startswith(cand) and exp in MAP:
                 pref = prop(exp, cand, True)
                 out = pref or cand; lastJp = cand; lastKey = exp; lastSet = out; continue
+            en = MAP.get(cand)
+            if en is not None: out = en; lastJp = cand; lastKey = cand
             else:
                 bk = bpk(cand); lastKey = bk
                 pref = prop(bk, cand, new) if bk else None

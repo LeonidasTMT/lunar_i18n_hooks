@@ -149,8 +149,9 @@ namespace LunarI18n
                 var onEnter = scenType.GetMethod("OnEventEnter", sflags);
                 if (onEnter != null)
                     h.Patch(onEnter, prefix: new HarmonyMethod(typeof(Plugin), nameof(EventEnterPrefix)), postfix: null);
+                _identityHookPatched = onEnter != null;
             }
-            Log.LogInfo($"LunarI18n v2.1 loaded: {Map.Count} pairs, identity-hook={(scenType != null)}");
+            Log.LogInfo($"LunarI18n v2.2 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
         }
 
         private static DateTime _pairsLoaded;
@@ -515,19 +516,20 @@ namespace LunarI18n
 
         private static string FreshTranslate(string stripped, ref string lastJp, ref bool hadRotate, ref string lastKey)
         {
-            // exact hit first: standalone lines (… LN-2701, ……ん) must resolve on their
-            // own — identity-proportional slicing of a short frame leaks mid-word chars
-            // ("……N") when the live node merely extends the frame.
-            string t = TranslateOne(stripped);
-            if (t != null) { lastJp = stripped; hits++; lastKey = stripped; return t; }
-            // call-time identity beats prefix guessing: short opening frames ("本") win a
-            // decoy key via BestPrefixKey tightness and Monotonic locks that phrasing.
+            // The FULL line decides translation identity — never a fragment. When the
+            // live conversation node strictly extends the incoming frame, render its key
+            // proportionally from frame 0 (exact-fragment hits like 本指名待ってます♪ or
+            // standalone … would otherwise win and lock that phrasing in). A frame that
+            // IS the full node line, or a standalone line whose own node is that short
+            // (e.g. …), falls through to the exact lookup below.
             if (ExpectedJp != null && ExpectedKey != null
                 && ExpectedJp.Length > stripped.Length && ExpectedJp.StartsWith(stripped))
             {
                 string ipref = ProportionalFromKey(ExpectedKey, stripped);
                 if (ipref != null) { lastJp = stripped; lastKey = ExpectedKey; hits++; return ipref; }
             }
+            string t = TranslateOne(stripped);
+            if (t != null) { lastJp = stripped; hits++; lastKey = stripped; return t; }
             lastKey = BestPrefixKey(stripped);
             string pref = lastKey != null ? ProportionalFromKey(lastKey, stripped) : null;  // proportional: static splash JP that is
             if (pref != null) { lastJp = stripped; hits++; return pref; }   // a prefix of a longer key must not get the FULL EN
@@ -809,6 +811,8 @@ namespace LunarI18n
             catch (System.Exception e) { Log.LogWarning("[vrdbg] convstate err " + e.Message); }
         }
 
+        private static string _lastIdentityLog = null;
+        private static bool _identityHookPatched = false;
         private static void EventEnterPrefix(object eventState)
         {
             try
@@ -823,6 +827,21 @@ namespace LunarI18n
                 ExpectedJp = love ? FirstNonEmpty(wlove, wlove2, what) : FirstNonEmpty(what, what2);
                 ExpectedJpLove = FirstNonEmpty(wlove, wlove2);
                 ExpectedKey = Map.ContainsKey(ExpectedJp) ? ExpectedJp : null;
+                // real extraction telemetry: proves the full-line identity is live
+                if (string.IsNullOrEmpty(ExpectedJp))
+                {
+                    DumpOwnerFields(eventState);
+                    string msg = "[identity] FAILED to retrieve full JP line (owner="
+                        + (eventState == null ? "null" : eventState.GetType().Name) + ")";
+                    if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogWarning(msg); }
+                }
+                else
+                {
+                    string flat = ExpectedJp.Replace("\n", " | ");
+                    string msg = "[identity] captured " + ExpectedJp.Length + " chars, catalog-hit="
+                        + (ExpectedKey != null) + ": " + flat.Substring(0, Math.Min(60, flat.Length));
+                    if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogInfo(msg); }
+                }
                 // per-node epoch bump: the typewriter appends onto the EN we returned, so
                 // at node entry the retained LastSet (old EN) is the anchor; blank LastJp
                 // makes the incremental branch read the appended tail as the true new-line
@@ -856,20 +875,46 @@ namespace LunarI18n
             return false;
         }
 
+        // Instance|Public|NonPublic is REQUIRED: GetField without Instance/Static
+        // finds nothing for instance fields, so What/WhatLove came back null and
+        // ExpectedJp was permanently null (identity dead even when patched).
+        private const System.Reflection.BindingFlags FieldFlags =
+            System.Reflection.BindingFlags.Instance
+            | System.Reflection.BindingFlags.Public
+            | System.Reflection.BindingFlags.NonPublic;
+
         private static string ReadWhatList(object owner, string fieldName, bool love)
         {
             if (owner == null) return null;
-            var fv = owner.GetType().GetField(fieldName,
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            var fv = owner.GetType().GetField(fieldName, FieldFlags);
             if (fv == null) return null;
             var conv = fv.GetValue(owner);
             if (conv == null) return null;
-            var fw = conv.GetType().GetField(love ? "WhatLove" : "What",
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            var fw = conv.GetType().GetField(love ? "WhatLove" : "What", FieldFlags);
             if (fw == null) return null;
             var list = fw.GetValue(conv) as System.Collections.IList;
             if (list != null && list.Count > 0) return list[0] as string;
             return null;
+        }
+
+        // when identity extraction fails, log the owner's real field names once so
+        // field-name mismatches (Conv vs conv vs ConvRoute2) become visible
+        private static bool _fieldsDumped = false;
+        private static void DumpOwnerFields(object owner)
+        {
+            if (_fieldsDumped || owner == null) return;
+            _fieldsDumped = true;
+            try
+            {
+                var t = owner.GetType();
+                var names = new System.Text.StringBuilder();
+                foreach (var f in t.GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
+                    names.Append(f.Name).Append(' ');
+                foreach (var p in t.GetProperties(FieldFlags | System.Reflection.BindingFlags.Static))
+                    names.Append("prop:" + p.Name).Append(' ');
+                Log.LogWarning("[identity] " + t.Name + " members: " + names.ToString());
+            }
+            catch (System.Exception e) { Log.LogWarning("[identity] field dump err " + e.Message); }
         }
 
         private static int padCounter = 0;
