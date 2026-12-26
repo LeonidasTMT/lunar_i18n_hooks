@@ -143,7 +143,26 @@ namespace LunarI18n
 
             _harmony = h;
             TryPatchIdentity();
-            Log.LogInfo($"LunarI18n v2.3 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+            // Il2CppInterop type wrappers can lag plugin Load by seconds; a per-frame
+            // runner installs the identity hook the instant the type resolves so even
+            // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
+            try
+            {
+                var runnerGo = new UnityEngine.GameObject("[LunarI18n]IdentityInstaller");
+                UnityEngine.Object.DontDestroyOnLoad(runnerGo);
+                runnerGo.AddComponent<IdentityInstaller>();
+            }
+            catch (System.Exception e) { Log.LogWarning("[identity] installer runner err " + e.Message); }
+            Log.LogInfo($"LunarI18n v2.4 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+        }
+
+        private class IdentityInstaller : UnityEngine.MonoBehaviour
+        {
+            private void Update()
+            {
+                if (Plugin._identityHookPatched) { UnityEngine.Object.Destroy(gameObject); return; }
+                Plugin.TryPatchIdentity();
+            }
         }
 
         // Il2CppInterop generates game-type wrappers lazily: at plugin Load() time
@@ -279,6 +298,22 @@ namespace LunarI18n
                 {
                     // incremental frame: game appended chars onto what we set last
                     string appended = stripped.Substring(lastStripped.Length);
+                    // IDENTITY PIN: once this instance's key was chosen from the call-time
+                    // node identity, a garbled candidate (node-boundary reset with lastJp=""
+                    // + append-onto-old-EN produces a 1-char decoy like "す"->すき->"Like")
+                    // must never re-pick another key mid-line. The appended chars still
+                    // advance the reveal on the pinned key — fragments drive reveal, not identity.
+                    if (lastKey != null && ExpectedKey != null && lastKey == ExpectedKey)
+                    {
+                        string pinnedJp = lastJp + appended;
+                        if (pinnedJp.Length > ExpectedJp.Length) pinnedJp = ExpectedJp;
+                        string ppin = ProportionalFromKey(ExpectedKey, pinnedJp);
+                        result = ppin != null ? Monotonic(StripTags(lastSet), ppin) : lastSet;
+                        lastJp = pinnedJp;
+                        hits++;
+                    }
+                    else
+                    {
                     string candidate = lastJp + appended;
                     // line-switch contamination: the typewriter appends onto the EN we
                     // returned, so on a new line the frame is EN_old + new-JP-chars.
@@ -371,6 +406,7 @@ namespace LunarI18n
                             lastJp = candidate; hits++;
                         }
                         else { result = lastSet; } // over-append garbage: keep last EN, drop JP chars
+                    }
                     }
                     }
                 }
