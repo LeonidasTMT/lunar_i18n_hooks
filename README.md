@@ -1,5 +1,15 @@
 # Lunar JP→EN text hook — engine render path, replacement logic, issues
 
+> **2026-12-27 UPDATE** — `Plugin.cs` in this repo is now the FIXED v2.1.0 build
+> (Monotonic extension rule, frame-0 identity/exact-first ordering, re-key
+correction in primary/longer/pinned branches, completion + letter-boundary snap,
+> per-site patch guarding, render telemetry). Full problem statement, root causes
+> (incl. the Harmony `Parameter "pe" not found` Load-abort that silently killed
+> the OnEventEnter identity hook), and the four open design questions:
+> **see `ISSUES_2026-12-27.md`**. The exact table is in `catalog/FINAL_pairs.txt`
+> and the offline frame-replay harness (reproduces every symptom without the
+game) is in `harness/`.
+
 ## 1. How the engine renders JP
 `engine/TMP_Text.cs` — there is NO separate typewriter component: the dialog
 system calls `TMP_Text.set_text` (the property setter) once per frame with the
