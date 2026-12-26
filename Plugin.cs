@@ -141,17 +141,53 @@ namespace LunarI18n
             }
             catch (System.Exception e) { Log.LogWarning("[vrdbg] blanket tap err " + e.Message); }
 
-            var scenType = AccessTools.TypeByName("ScenarioController");
-            if (scenType != null)
+            _harmony = h;
+            TryPatchIdentity();
+            Log.LogInfo($"LunarI18n v2.3 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+        }
+
+        // Il2CppInterop generates game-type wrappers lazily: at plugin Load() time
+        // TypeByName("ScenarioController") can return null even though the type exists
+        // (global-metadata.dat has it). Install the identity patch best-effort here and
+        // RETRY from ScanTexts until it succeeds; log one detailed failure reason.
+        private static Harmony _harmony;
+        private static bool _identityFailureLogged = false;
+        private static void TryPatchIdentity()
+        {
+            if (_identityHookPatched || _harmony == null) return;
+            try
             {
+                var scenType = AccessTools.TypeByName("ScenarioController");
+                if (scenType == null)
+                {
+                    if (!_identityFailureLogged) { _identityFailureLogged = true; Log.LogWarning("[identity] ScenarioController type not resolvable yet — retrying"); }
+                    return;
+                }
                 var sflags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
                            | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
                 var onEnter = scenType.GetMethod("OnEventEnter", sflags);
-                if (onEnter != null)
-                    h.Patch(onEnter, prefix: new HarmonyMethod(typeof(Plugin), nameof(EventEnterPrefix)), postfix: null);
-                _identityHookPatched = onEnter != null;
+                if (onEnter == null)
+                {
+                    // name-scan fallback (inheritance/visibility quirks) + diagnostics
+                    foreach (var m in scenType.GetMethods(sflags))
+                        if (m.Name == "OnEventEnter") { onEnter = m; break; }
+                }
+                if (onEnter == null)
+                {
+                    if (!_identityFailureLogged)
+                    {
+                        _identityFailureLogged = true;
+                        var names = new System.Text.StringBuilder();
+                        foreach (var m in scenType.GetMethods(sflags)) names.Append(m.Name).Append(' ');
+                        Log.LogWarning("[identity] OnEventEnter missing on " + scenType.FullName + "; methods: " + names);
+                    }
+                    return;
+                }
+                _harmony.Patch(onEnter, prefix: new HarmonyMethod(typeof(Plugin), nameof(EventEnterPrefix)), postfix: null);
+                _identityHookPatched = true;
+                Log.LogInfo("[identity] OnEventEnter patched (deferred install ok)");
             }
-            Log.LogInfo($"LunarI18n v2.2 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+            catch (System.Exception e) { Log.LogWarning("[identity] patch retry err " + e.Message); }
         }
 
         private static DateTime _pairsLoaded;
@@ -606,6 +642,7 @@ namespace LunarI18n
         private static void ScanTexts()
         {
             RefreshPairsIfChanged();
+            if (!_identityHookPatched) TryPatchIdentity();
             foreach (var t in UnityEngine.Resources.FindObjectsOfTypeAll<Text>())
             {
                 string s = t.text;
