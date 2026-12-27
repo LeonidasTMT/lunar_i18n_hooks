@@ -521,9 +521,6 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 ・シーン Chapter1をクリア	・Clear Ch.1	D	dash:scn:scene_select:LN-4000
 ・シーン Chapter2をクリア	・Clear Ch.2	D	dash:scn:scene_select:LN-4001
 ・シーン Chapter3をクリア	・Clear Ch.3	D	dash:scn:scene_select:LN-4002
-この前はよくもやってくれましたね	You really did something to me last time, didn't you	D	dash:scn:scene_select:LN-9009
-下着持ち帰り、記念撮影	Take underwear home, commemorative photo	D	dash:scn:scene_select:LN-9010
-スタンダート60分コース	Standard 60-minute Course	D	dash:scn:scene_select:LN-9011
 本指名、誠にありがとうございます\nああ、あなたでしたか\n\nそして今度はメイド服のコスプレオプションですか\n童貞ご主人様が好きそうな服です\n\nではとっとと終わらせましょう\n\nルナより\n\n\n時間：スタンダート60分コース\nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you so much for your main order\nOh, it was you\n\nAnd now a maid-outfit cosplay option? It's an outfit a virgin Master would like\nWell then, let's wrap this up quick\n\nFrom Luna\n\n\nTime: Standard 60-minute course\nPlay: Back\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9028
 いつも本指名ありがとうございます\nロリコンご主人様\n\nこの前はよくもやってくれましたね\n生挿入なんてマスターにもさせてあげてないのに…！\n\n罰としてオナニーは音だけのお預けです\nそして素股で無様に射精させてあげますよ\n\nルナより\n\n\n時間：プレミアム90分コース\nプレイ：オナニー、素股、にゅるん\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Always thank you for your main order\nLoli-con Master\n\nYou really did something to me last time, didn't you\nI don't even let the Master have real insertion...!\n\nAs punishment, handjob only, no sounds\nAnd I'll make you cum pathetically on a plain thrust\n\nFrom Luna\n\n\nTime: Premium 90-minute course\nPlay: Handjob, Plain thrust, Nyurun\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9029
 いつも本指名ありがとうございます\nロリコン変態ご主人様\n\nは？童貞ちんちんで気持ちよくなるなんて、そんなはずがありませんが？\nエロ同人の見過ぎでは？\n\n素股で無様に射精させてあげますよ\n浮気セックスなんて絶対にしない\n\n私にはマスターがいるから\n浮気セックスで膣出しされて気持ちよくなるなんて、絶対にありえない\n\nルナより\n\n\n時間：プレミアム90分コース\nプレイ：オナニー、素股、にゅるん\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Always thank you for your main order\nLoli-con pervert Master\n\nHuh? There's no way I'd feel good with a virgin's cock\nWatched too many erodoujin, didn't you?\n\nI'll make you cum pathetically on a plain thrust\nI'd never do cheating sex\n\nBecause I have a Master\nThere's no way I'd feel good getting my pussy filled by cheating sex\n\nFrom Luna\n\n\nTime: Premium 90-minute course\nPlay: Handjob, Plain thrust, Nyurun\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9030
@@ -784,14 +781,10 @@ Hえふぇくと	H effect	D	dash:pool:lunar_sys:LN-1139
 おっけー	OK	D	dash:pool:lunar_sys:LN-1221
 きゃんせる	Cancel	D	dash:pool:lunar_sys:LN-1222
 クリア	Clear	D	dash:pool:lunar_sys:LN-5000
-フリーモード撮影を開始しますか	Start Free Mode shooting?	D	dash:pool:lunar_sys:LN-9001
-ON推奨	ON recommended	D	dash:pool:lunar_sys:LN-9002
-テキスト自動送り	Auto-advance Text	D	dash:pool:lunar_sys:LN-9007
 インナー1	Inner 1	D	dash:pool:lunar_sys:LN-9021
 インナー2	Inner 2	D	dash:pool:lunar_sys:LN-9022
 アクセ1	Accessories 1	D	dash:pool:lunar_sys:LN-9023
 トップス1	Top 1	D	dash:pool:lunar_sys:LN-9025
-童貞相手なんかに気持ちよくなんかなってませんが	I didn't feel a thing with a virgin like you	D	dash:pool:lunar_sys:LN-9008
 DLC未導入	DLC not installed	D	dash:pool_recovered:LN-9003
 度/秒	degrees/sec	D	dash:pool_recovered:LN-9004
 スロット1	Slot 1	D	dash:pool_recovered:LN-9006
@@ -1448,7 +1441,6 @@ J右手の旋回入力	Right-hand rotation input	D	dash:pool:runtime:LN-2580
 頭悪いですね\nなんで脱ぐのかって…汚されたら帰れないからですよ	You're so dumb.\nYou asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:pool:runtime:LN-2769
 ちゃぷたー２　うら	Chapter 2 Extra	D	dash:pool:runtime:LN-2775
 ちゃぷたー３　うら	Chapter 3 Extra	D	dash:pool:runtime:LN-2777
-例: 肌、胸、髪	e.g.: skin, chest, hair	D	dash:pool:runtime:LN-9005
 うっ！うっ！…うぅっ！…	Ugh! Ugh!… Uuuh!…	D	dash:pool:runtime:LN-9017
 \nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you so much for your main order	D	extra
 \nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Always thank you for your main order	D	extra

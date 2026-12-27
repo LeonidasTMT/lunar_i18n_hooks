@@ -92,24 +92,85 @@ def main():
         ln = rec["lines"].pop(lid)
         rec["line_order"] = [x for x in rec["line_order"] if x != lid]
         tgt = units[best]
-        nl = lid
-        if nl in tgt["lines"]:
-            nl = lid + "_c"
-            ln["line_id"] = nl
-        # multi-scene provenance: same line may live in several units — record them all
+        nraw = norm(ln.get("raw") or "")
+        multi = "\n" in nraw
+        # locate the canonical line(s) in the target that carry this content
+        canon = None
+        for olid, oln in tgt["lines"].items():
+            oraw = norm(oln.get("raw") or "")
+            if not oraw:
+                continue
+            if multi:
+                segs = [s for s in nraw.split("\n") if s.strip()]
+                if all(any(s == o or s in o or o in s for o in [oraw]) for s in segs) or oraw in nraw or nraw in oraw:
+                    canon = (olid, oln)
+            else:
+                if nraw in oraw or oraw in nraw or any(
+                        s and (s in oraw or oraw in s) for s in nraw.split("\n")):
+                    canon = (olid, oln)
+                    break
         others = [n for n, s in scores.items() if s >= 2.0 and n != best]
-        if others:
-            note = ln.get("provenance_note") or ""
-            tag = "prov:multi-scene|also-in=" + ",".join(others)
-            if "multi-scene" not in note:
-                ln["provenance_note"] = (note + " | " + tag).strip(" |")
-        tgt["lines"][nl] = ln
-        tgt["line_order"].append(nl)
-        print(f"MOVE {lid} -> {best} (score {bs}) :: {(ln.get('raw') or '')[:38]}")
+        if multi and canon is None:
+            # genuine composed block not present as a single line: keep as entry
+            nl = lid if lid not in tgt["lines"] else lid + "_c"
+            if nl != lid:
+                ln["line_id"] = nl
+            if others:
+                note = ln.get("provenance_note") or ""
+                tag = "prov:multi-scene|also-in=" + ",".join(others)
+                if "multi-scene" not in note:
+                    ln["provenance_note"] = (note + " | " + tag).strip(" |")
+            tgt["lines"][nl] = ln
+            tgt["line_order"].append(nl)
+            print(f"MOVE {lid} -> {best} (composed block, score {bs})")
+        else:
+            # content already extracted elsewhere: drop the import, update canonical
+            # tr/ed only if the canonical line needs it (empty EN)
+            if canon is not None:
+                olid, oln = canon
+                upd = []
+                for f in ("tr", "ed"):
+                    if not (oln.get(f) or "").strip() and (ln.get(f) or "").strip():
+                        oln[f] = ln[f]
+                        upd.append(f)
+                if upd:
+                    oln["provenance_note"] = ((oln.get("provenance_note") or "") +
+                                              f" | updated-from={lid}({'+'.join(upd)})").strip(" |")
+                    print(f"UPDATE {olid} @ {best} <- {lid} ({'+'.join(upd)})")
+            print(f"DROP {lid} (already extracted in {best}" +
+                  (f" + {','.join(others)}" if others else "") + ")")
     save(os.path.join(UNITS_DIR, RECOVERED), rec)
     for name in {b for _, b, _ in moves}:
         save(os.path.join(UNITS_DIR, name), units[name])
-    print(f"done: {len(moves)} moved, {len(rec['lines'])} remain in recovered")
+    print(f"done: {len(moves)} resolved, {len(rec['lines'])} remain in recovered")
+
+    # ---- pass 3: purge redundant single-line imports (LN-9xxx) ----
+    # a 9xxx line goes away when another line in the SAME unit already carries
+    # the content (exact dupe, or the 9xxx raw is a proper substring of it).
+    # multi-line composed blocks are kept (needed as render keys).
+    for name, d in units.items():
+        drop = set()
+        lids = list(d["lines"].keys())
+        for lid in lids:
+            if not lid.startswith("LN-9"):
+                continue
+            ln = d["lines"][lid]
+            nraw = norm(ln.get("raw") or "")
+            if not nraw.strip() or "\n" in nraw:
+                continue
+            for olid in lids:
+                if olid == lid:
+                    continue
+                oraw = norm(d["lines"][olid].get("raw") or "")
+                if oraw and (nraw == oraw or nraw in oraw):
+                    drop.add(lid)
+                    break
+        if drop:
+            for lid in drop:
+                d["lines"].pop(lid)
+                d["line_order"] = [x for x in d["line_order"] if x != lid]
+                print(f"PURGE {lid} @ {name} (already carried by unit line)")
+            save(os.path.join(UNITS_DIR, name), d)
 
     # ---- pass 2: multi-scene backfill for EVERY line, everywhere ----
     # a line whose normalized text appears (segment or substring) in another
