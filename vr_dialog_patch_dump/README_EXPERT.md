@@ -115,3 +115,12 @@ Launch game (VR), trigger any dialog (ch1 intro). Expect within ~1 s of the line
 `binder attached follower to conversationRect <name>` + 1 Hz
 `follow rect=… dist=… cone=… blocked=…`. If `follow` shows dist≈0.9 and rect position
 changing but the visual is static ⇒ suspect 1 or 2 confirmed.
+## Deviations from expert round-1 advice (deliberate, documented)
+1. Canvas dossier + heartbeats live on the LIVE carrier (`PollStatic`/`Pump`, setter
+   tick), NOT in `DialogFollowBinder.Update()`: runtime evidence (21:08 log) proved
+   injected MonoBehaviours' Update is not pumped in this build, so Update-placed
+   telemetry would be dead code. Same content, live carrier.
+2. `IsXrActive` keeps `stereoEnabled` as primary but the poll also emits exit
+   telemetry so a false-negative gate is visible, not silent (census printed once).
+3. Follower `Step` is frame-guarded so both carriers (LateUpdate if pumped, setter
+   tick always) can run without double-stepping.
