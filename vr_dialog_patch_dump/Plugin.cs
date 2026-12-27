@@ -1553,6 +1553,16 @@ namespace LunarI18n
 
         // Prefix on the one-shot XR placement: take over only while an XR camera is live.
         private static System.Reflection.PropertyInfo _vrProp;
+        private static bool _vrPropTried;
+        // Game's own XR state (LunarDump FlipXR member sweep proved these exist on
+        // GameDataStore: PROP Boolean XR / XRChecked / XRSubsystemsStarted).
+        // 00:34-run evidence: TypeByName("RuntimeUtilities") FAILS in this il2cpp
+        // domain (CoreModule type enumeration poisoned by LightProbesQueryDisposeJob
+        // 'format is invalid'), and CameraType.VR is editor-only — so while the game
+        // runs real OpenXR stereo, ALL THREE old gates stayed false and the follower
+        // never attached. GameDataStore.xr* is the authoritative signal here.
+        private static System.Reflection.PropertyInfo _gdsXrProp, _gdsXrSubsProp;
+        private static bool _gdsXrTried;
 
         internal static bool IsXrActive()
         {
@@ -1561,11 +1571,35 @@ namespace LunarI18n
                 if (DialogHeadFollow.SafeStereo(cam)) return true;
             foreach (var cam in Camera.allCameras)
                 if (cam != null && cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return true;
-            // engine-level flag (dump.cs RuntimeUtilities.isVREnabled, TypeDefIndex 11059)
+            // game-level XR state: GameDataStore.XRSubsystemsStarted / .XR (static bool props)
             try
             {
-                if (_vrProp == null)
+                if (!_gdsXrTried)
                 {
+                    _gdsXrTried = true;
+                    var g = HarmonyLib.AccessTools.TypeByName("GameDataStore");
+                    if (g != null)
+                    {
+                        var pf = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                               | System.Reflection.BindingFlags.Static;
+                        _gdsXrSubsProp = g.GetProperty("XRSubsystemsStarted", pf);
+                        _gdsXrProp = g.GetProperty("XR", pf);
+                        if (_gdsXrSubsProp == null && _gdsXrProp == null)
+                            Log.LogWarning("[xr] GameDataStore XR props not found (XRSubsystemsStarted/XR)");
+                    }
+                }
+                if (_gdsXrSubsProp != null && _gdsXrSubsProp.GetValue(null) is bool s1 && s1) return true;
+                if (_gdsXrProp != null && _gdsXrProp.GetValue(null) is bool s2 && s2) return true;
+            }
+            catch { }
+            // engine-level flag (dump.cs RuntimeUtilities.isVREnabled, TypeDefIndex 11059)
+            // one-shot: on failure never retry (each retry re-enumerates every assembly
+            // and spams the LightProbesQueryDisposeJob TypeLoadException wall)
+            try
+            {
+                if (!_vrPropTried)
+                {
+                    _vrPropTried = true;
                     var t = HarmonyLib.AccessTools.TypeByName("RuntimeUtilities");
                     if (t != null) _vrProp = t.GetProperty("isVREnabled");
                 }
