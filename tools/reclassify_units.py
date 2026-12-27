@@ -87,8 +87,7 @@ def main():
                 print(f"  tie-break {lid}: {best_t} (tightest parent)")
 
     if not moves:
-        print("no ties found — pool_recovered placement is stable")
-        return
+        print("no ties found - pool_recovered placement is stable")
     for lid, best, bs in moves:
         ln = rec["lines"].pop(lid)
         rec["line_order"] = [x for x in rec["line_order"] if x != lid]
@@ -97,6 +96,13 @@ def main():
         if nl in tgt["lines"]:
             nl = lid + "_c"
             ln["line_id"] = nl
+        # multi-scene provenance: same line may live in several units — record them all
+        others = [n for n, s in scores.items() if s >= 2.0 and n != best]
+        if others:
+            note = ln.get("provenance_note") or ""
+            tag = "prov:multi-scene|also-in=" + ",".join(others)
+            if "multi-scene" not in note:
+                ln["provenance_note"] = (note + " | " + tag).strip(" |")
         tgt["lines"][nl] = ln
         tgt["line_order"].append(nl)
         print(f"MOVE {lid} -> {best} (score {bs}) :: {(ln.get('raw') or '')[:38]}")
@@ -104,6 +110,38 @@ def main():
     for name in {b for _, b, _ in moves}:
         save(os.path.join(UNITS_DIR, name), units[name])
     print(f"done: {len(moves)} moved, {len(rec['lines'])} remain in recovered")
+
+    # ---- pass 2: multi-scene backfill for EVERY line, everywhere ----
+    # a line whose normalized text appears (segment or substring) in another
+    # unit gets prov:multi-scene|also-in=<units> so reuse is visible, not hidden
+    touched = set()
+    for name, d in units.items():
+        for lid, ln in d["lines"].items():
+            nraw = norm(ln.get("raw") or "")
+            if not nraw.strip():
+                continue
+            seen = set()
+            for oname, od in units.items():
+                if oname == name:
+                    continue
+                for oln in od["lines"].values():
+                    oraw = norm(oln.get("raw") or "")
+                    if not oraw:
+                        continue
+                    if nraw in oraw or oraw in nraw or any(
+                            s and (s == oraw or s in oraw or oraw in s)
+                            for s in segments(nraw)):
+                        seen.add(oname.replace(".json", ""))
+                        break
+            if seen:
+                note = ln.get("provenance_note") or ""
+                tag = "prov:multi-scene|also-in=" + ",".join(sorted(seen))
+                if "multi-scene" not in note:
+                    ln["provenance_note"] = (note + " | " + tag).strip(" |")
+                    touched.add(name)
+    for name in touched:
+        save(os.path.join(UNITS_DIR, name), units[name])
+    print(f"pass2: multi-scene provenance added to {len(touched)} unit files")
 
 if __name__ == "__main__":
     main()
