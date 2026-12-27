@@ -146,7 +146,7 @@ namespace LunarI18n
             // Il2CppInterop type wrappers can lag plugin Load by seconds; a per-frame
             // runner installs the identity hook the instant the type resolves so even
             // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
-            Log.LogInfo($"LunarI18n v2.5 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+            Log.LogInfo($"LunarI18n v2.6 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
         }
 
         // Il2CppInterop generates game-type wrappers lazily: at plugin Load() time
@@ -879,24 +879,28 @@ namespace LunarI18n
             try
             {
                 bool love = ReadLoveFlag();
-                string what = ReadWhatList(eventState, "Conv", false);
-                string wlove = ReadWhatList(eventState, "Conv", true);
-                string what2 = ReadWhatList(eventState, "ConvRoute2", false);
-                string wlove2 = ReadWhatList(eventState, "ConvRoute2", true);
+                object conv = FindConvData(eventState, "Conv");
+                object conv2 = FindConvData(eventState, "ConvRoute2");
+                string what = ReadListField(conv, "What");
+                string wlove = ReadListField(conv, "WhatLove");
+                string what2 = ReadListField(conv2, "What");
+                string wlove2 = ReadListField(conv2, "WhatLove");
                 // love-route scenes: all lines come from the WhatLove half (fairly obvious
                 // to the engine via AnimatorManager.Love), so cache that as primary
                 ExpectedJp = love ? FirstNonEmpty(wlove, wlove2, what) : FirstNonEmpty(what, what2);
                 ExpectedJpLove = FirstNonEmpty(wlove, wlove2);
-                ExpectedKey = Map.ContainsKey(ExpectedJp) ? ExpectedJp : null;
-                // real extraction telemetry: proves the full-line identity is live
+                // telemetry BEFORE any dictionary use — Map.ContainsKey(null) throws
                 if (string.IsNullOrEmpty(ExpectedJp))
                 {
-                    DumpOwnerFields(eventState);
+                    DumpOwnerFields(eventState, conv, conv2);
                     string msg = "[identity] FAILED to retrieve full JP line (owner="
-                        + (eventState == null ? "null" : eventState.GetType().Name) + ")";
+                        + (eventState == null ? "null" : eventState.GetType().Name)
+                        + ", conv=" + (conv == null ? "null" : conv.GetType().Name)
+                        + ", conv2=" + (conv2 == null ? "null" : conv2.GetType().Name) + ")";
                     if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogWarning(msg); }
                 }
-                else
+                ExpectedKey = !string.IsNullOrEmpty(ExpectedJp) && Map.ContainsKey(ExpectedJp) ? ExpectedJp : null;
+                if (!string.IsNullOrEmpty(ExpectedJp))
                 {
                     string flat = ExpectedJp.Replace("\n", " | ");
                     string msg = "[identity] captured " + ExpectedJp.Length + " chars, catalog-hit="
@@ -967,10 +971,65 @@ namespace LunarI18n
             return null;
         }
 
-        // when identity extraction fails, log the owner's real field names once so
-        // field-name mismatches (Conv vs conv vs ConvRoute2) become visible
+        // type-driven ConvData discovery: GetField(name) can miss on interop-wrapped
+        // types (name/visibility drift), so fall back to scanning members for anything
+        // whose runtime type contains ConvData — the payload we actually need.
+        private static object FindConvData(object owner, string fieldName)
+        {
+            if (owner == null) return null;
+            try
+            {
+                var fv = owner.GetType().GetField(fieldName, FieldFlags);
+                if (fv != null)
+                {
+                    object v0;
+                    try { v0 = fv.GetValue(owner); } catch { v0 = null; }
+                    if (v0 != null) return v0;
+                }
+                foreach (var f in owner.GetType().GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
+                {
+                    object v;
+                    try { v = f.GetValue(owner); } catch { continue; }
+                    if (v != null && v.GetType().Name.Contains("ConvData")) return v;
+                }
+                foreach (var p in owner.GetType().GetProperties(FieldFlags | System.Reflection.BindingFlags.Static))
+                {
+                    object v;
+                    try { v = p.GetValue(owner, null); } catch { continue; }
+                    if (v != null && v.GetType().Name.Contains("ConvData")) return v;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static string ReadListField(object conv, string listName)
+        {
+            if (conv == null) return null;
+            try
+            {
+                var fw = conv.GetType().GetField(listName, FieldFlags);
+                if (fw != null)
+                {
+                    var list = fw.GetValue(conv) as System.Collections.IList;
+                    if (list != null && list.Count > 0) return list[0] as string;
+                }
+                // name-drift fallback: first list field whose name contains the target
+                foreach (var f in conv.GetType().GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
+                {
+                    if (f.Name.IndexOf(listName, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    var list = f.GetValue(conv) as System.Collections.IList;
+                    if (list != null && list.Count > 0) return list[0] as string;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        // when identity extraction fails, log the owner's real members once so
+        // field-name mismatches become visible
         private static bool _fieldsDumped = false;
-        private static void DumpOwnerFields(object owner)
+        private static void DumpOwnerFields(object owner, object conv, object conv2)
         {
             if (_fieldsDumped || owner == null) return;
             _fieldsDumped = true;
@@ -982,7 +1041,14 @@ namespace LunarI18n
                     names.Append(f.Name).Append(' ');
                 foreach (var p in t.GetProperties(FieldFlags | System.Reflection.BindingFlags.Static))
                     names.Append("prop:" + p.Name).Append(' ');
-                Log.LogWarning("[identity] " + t.Name + " members: " + names.ToString());
+                Log.LogWarning("[identity] " + t.Name + " members: " + names);
+                if (conv != null)
+                {
+                    var cn = new System.Text.StringBuilder();
+                    foreach (var f in conv.GetType().GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
+                        cn.Append(f.Name).Append(' ');
+                    Log.LogWarning("[identity] conv members: " + cn);
+                }
             }
             catch (System.Exception e) { Log.LogWarning("[identity] field dump err " + e.Message); }
         }
