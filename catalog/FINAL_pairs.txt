@@ -784,28 +784,26 @@ Hえふぇくと	H effect	D	dash:pool:lunar_sys:LN-1139
 おっけー	OK	D	dash:pool:lunar_sys:LN-1221
 きゃんせる	Cancel	D	dash:pool:lunar_sys:LN-1222
 クリア	Clear	D	dash:pool:lunar_sys:LN-5000
-フリーモード撮影を開始しますか	Start Free Mode shooting?	D	dash:pool_recovered:LN-9001
-ON推奨	ON recommended	D	dash:pool_recovered:LN-9002
+フリーモード撮影を開始しますか	Start Free Mode shooting?	D	dash:pool:lunar_sys:LN-9001
+ON推奨	ON recommended	D	dash:pool:lunar_sys:LN-9002
+テキスト自動送り	Auto-advance Text	D	dash:pool:lunar_sys:LN-9007
+インナー1	Inner 1	D	dash:pool:lunar_sys:LN-9021
+インナー2	Inner 2	D	dash:pool:lunar_sys:LN-9022
+アクセ1	Accessories 1	D	dash:pool:lunar_sys:LN-9023
+トップス1	Top 1	D	dash:pool:lunar_sys:LN-9025
+童貞相手なんかに気持ちよくなんかなってませんが	I didn't feel a thing with a virgin like you	D	dash:pool:lunar_sys:LN-9008
 DLC未導入	DLC not installed	D	dash:pool_recovered:LN-9003
 度/秒	degrees/sec	D	dash:pool_recovered:LN-9004
-例: 肌、胸、髪	e.g.: skin, chest, hair	D	dash:pool_recovered:LN-9005
 スロット1	Slot 1	D	dash:pool_recovered:LN-9006
-テキスト自動送り	Auto-advance Text	D	dash:pool_recovered:LN-9007
-童貞相手なんかに気持ちよくなんかなってませんが	I didn't feel a thing with a virgin like you	D	dash:pool_recovered:LN-9008
 汚いです。	It's dirty.	D	dash:pool_recovered:LN-9012
 気持ち悪いです。	It feels awful.	D	dash:pool_recovered:LN-9013
 消毒してください。	Please disinfect it.	D	dash:pool_recovered:LN-9014
 何をおっしゃっているのか理解しかねます。	I can't quite make out what you're saying.	D	dash:pool_recovered:LN-9015
 リリィちゃんカワイイ	Lily-chan is cute	D	dash:pool_recovered:LN-9016
-うっ！うっ！…うぅっ！…	Ugh! Ugh!… Uuuh!…	D	dash:pool_recovered:LN-9017
 ふ～！	Fu~!	D	dash:pool_recovered:LN-9018
 裸	Naked	D	dash:pool_recovered:LN-9019
 靴1	Shoes 1	D	dash:pool_recovered:LN-9020
-インナー1	Inner 1	D	dash:pool_recovered:LN-9021
-インナー2	Inner 2	D	dash:pool_recovered:LN-9022
-アクセ1	Accessories 1	D	dash:pool_recovered:LN-9023
 水着	Swimsuit	D	dash:pool_recovered:LN-9024
-トップス1	Top 1	D	dash:pool_recovered:LN-9025
 ボトムス1	Bottom 1	D	dash:pool_recovered:LN-9026
 は？私がだれか…ですか？	Huh? Who am I…?	D	dash:pool:runtime:LN-2000
 マスター、寝ぼけないで下さい	Master, don't be half-asleep	D	dash:pool:runtime:LN-2001
@@ -1450,6 +1448,8 @@ J右手の旋回入力	Right-hand rotation input	D	dash:pool:runtime:LN-2580
 頭悪いですね\nなんで脱ぐのかって…汚されたら帰れないからですよ	You're so dumb.\nYou asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:pool:runtime:LN-2769
 ちゃぷたー２　うら	Chapter 2 Extra	D	dash:pool:runtime:LN-2775
 ちゃぷたー３　うら	Chapter 3 Extra	D	dash:pool:runtime:LN-2777
+例: 肌、胸、髪	e.g.: skin, chest, hair	D	dash:pool:runtime:LN-9005
+うっ！うっ！…うぅっ！…	Ugh! Ugh!… Uuuh!…	D	dash:pool:runtime:LN-9017
 \nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you so much for your main order	D	extra
 \nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Always thank you for your main order	D	extra
 \nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射	A word from the manager\n\nToday marks the arrival of our eagerly awaited rookie, 'Luna'!	D	extra
