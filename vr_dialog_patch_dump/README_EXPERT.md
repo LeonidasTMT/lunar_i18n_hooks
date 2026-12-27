@@ -1,0 +1,85 @@
+# VR Dialog Head-Follow — Expert Brief (self-contained)
+
+## Problem statement
+In VR, the conversation UI (pink frame mesh + text panel) is placed **once** in world
+space by vanilla and stays fixed; turning the head shows it at a third-person angle.
+Our patch (`LunarI18n.dll`, BepInEx + Harmony, IL2CPP) must make the box **smoothly
+follow the VR camera** (damped, lazy cone, no snap) and avoid clipping into scene
+geometry. After v3.3 the hooks demonstrably fire and instances register, but the box
+still renders fixed. We need the final mechanical cause + minimal fix.
+
+## File map (this folder)
+- `ConversationUIRectXController_full.cs` — vanilla class dump (signatures/fields).
+  Fields: `conversationRect` 0x20, `characterAnchor`, `worldCamera`, `xrCamera` 0x50,
+  `xrPlacementForwardMode` (AnchorToXrCamera | ParentLocal), `xrPlacementParent` 0x60,
+  `rootCanvas` 0x90. Methods: `SyncToCharacterScreenX`, `SyncToCharacterWorldXR`,
+  `WaitXRCheckedThenRefreshXrCamera` (coroutine d__27), rotation helpers
+  `OrthonormalRightTowardCamera`, `ApplyXrYawSignFromCurrentRotation`,
+  `GetVisualForwardForEscape`, penetration `ResolveXrPenetrationPosition`.
+- `Plugin.cs` — patch: `TranslateText` prefixes on `Text.set_text`/`TMP_Text.set_text`;
+  `DialogXrPrefix` (prefix→false on both Sync*, attaches follower);
+  `TryPatchConvHooks` (lazy retry, every 10th scan pass, same cadence as
+  `TryPatchIdentity`); `ConvStartPost` (registers instances); `DialogFollowBinder`
+  wiring in Load; scan tick at ~line 467.
+- `DialogHeadFollow.cs` — the follower (LateUpdate overwrite of `Target` rect),
+  `DialogFollowBinder` (0.3 s poll + scene-walk), config statics.
+- `VR_DIALOG_PATCH.md` — original design doc.
+- `runtime_LogOutput_*.log` — latest in-game log with `[dialog]` evidence.
+
+## Runtime evidence (20:41 run, v3.3)
+```
+LunarI18n v3.0 loaded: 1470 pairs            (banner; version string lags)
+[dialog] conv hooks installed via lazy retry (xr=True, screen=True, start=True)
+[dialog] controller instance registered      (×3 — Start postfix fired)
+```
+**No attach / no follow lines** — because they were `Debug.Log`, which does not reach
+`LogOutput.log` under IL2CPP. v3.4 (current dll) switches them to
+`ManualLogSource("LunarI18n")`, so a fresh run will show whether the follower
+attaches and whether it is moving the rect (`[dialog] follow rect=… dist=…`).
+
+## What has been tried (timeline)
+1. **v2.9** — prefix→false on `Sync*`, follower on controller GameObject. Failed:
+   prefix never fired in VR (type null at Load; placement happens elsewhere) and the
+   follower moved the controller transform, not the rect.
+2. **v3.0** — follower drives `Target` = private `conversationRect` (reflection);
+   flat mode keeps vanilla projection. Failed silently (type null at Load ⇒ no hooks).
+3. **v3.1** — `DialogFollowBinder` scene-walks roots for instances (no FindObjectOfType,
+   IL2CPP Type interop friction). Still silent: Start-postfix never installed.
+4. **v3.2/3.3** — `TryPatchConvHooks` lazy retry on the identity-patch cadence.
+   **Hooks now fire** (evidence above); instances register; box still visually fixed.
+
+## Suspects to confirm from dump.cs / live state (in priority order)
+1. **Canvas render mode.** If `rootCanvas` is `ScreenSpaceCamera`/`ScreenSpaceOverlay`,
+   writing `conversationRect`'s world transform is **visually inert** (the canvas
+   renderer owns layout). Fix would be: force `rootCanvas.renderMode = WorldSpace` at
+   attach, or move `rootCanvas.transform` instead of the rect. Check how rootCanvas is
+   created/configured (field init site, prefab, `SetupTemplate`/`CreateBlocker` at
+   dump ~625325/625348, `rootCanvasRect` ~628497+).
+2. **Visual root separation.** Pink frame/text may be separate world roots (not rect
+   children). `_moves` collects siblings within 1.4 m at attach; if the pink box is a
+   distinct root >1.4 m away it never rides along. Verify hierarchy in live state or
+   prefab assets.
+3. **Per-frame vanilla rewrite.** Some system (layout group, canvas rebuild,
+   `MotionInfoDetail` swap, or `ParentLocal` parenting under `xrPlacementParent`)
+   rewrites rect transform after our LateUpdate. Script execution order matters:
+   our LateUpdate vs theirs. If ParentLocal parents the rect, consider detaching or
+   writing `localPosition` consistently.
+4. **Attach never happens** (rect field null while we poll / GetComponent check).
+   v3.4 logs will now prove attach + per-frame motion explicitly.
+
+## Config knobs (BepInEx cfg, section `[dialog]`)
+`dialogDebug=true` (default on), `dialogDistance=0.9`, `dialogHeightBias=0.05`,
+`dialogFollowK=6`, `dialogConeDeg=35`, `dialogPitchBlend=0.15`.
+
+## What we need from you
+- Verdict on suspects 1–4 with dump.cs line numbers.
+- Minimal verbatim code fix (file + method + snippet) we can apply to
+  `DialogHeadFollow.cs` / `Plugin.cs` unchanged.
+- If a live-state probe is needed (canvas renderMode, rect parent, child list), give
+  us a one-liner to append to the `dialogDebug` block that logs it.
+
+## Repro
+Launch game (VR), trigger any dialog (ch1 intro). Expect within ~1 s of the line:
+`binder attached follower to conversationRect <name>` + 1 Hz
+`follow rect=… dist=… cone=… blocked=…`. If `follow` shows dist≈0.9 and rect position
+changing but the visual is static ⇒ suspect 1 or 2 confirmed.

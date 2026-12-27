@@ -17,6 +17,9 @@ namespace LunarI18n
         public static float PitchBlend = 0.15f;   // 0 = yaw-only billboard, 1 = full look-at
         public static bool DebugOn = false;      // VR-follow verbose logging ([dialog] dialogDebug)
 
+        internal static readonly BepInEx.Logging.ManualLogSource _log =
+            new BepInEx.Logging.ManualLogSource("LunarI18n");
+
         private float _dbgT;
 
         // The visual is the world-space conversation rect, NOT the controller's own
@@ -172,7 +175,7 @@ namespace LunarI18n
                 if (_dbgT > 1f)
                 {
                     _dbgT = 0f;
-                    Debug.Log(string.Format("[dialog] follow rect={0} dist={1:F2} cone={2:F1} blocked={3}",
+                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} dist={1:F2} cone={2:F1} blocked={3}",
                         own2.name, Vector3.Distance(own2.position, cam.transform.position),
                         Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0));
                 }
@@ -220,7 +223,7 @@ namespace LunarI18n
                             Plugin.ConvInstances.Add(mb);
             }
             if (DialogHeadFollow.DebugOn && Plugin.ConvInstances.Count > n0)
-                Debug.Log("[dialog] scene-walk registered controller instance(s)");
+                DialogHeadFollow._log.LogInfo("[dialog] scene-walk registered controller instance(s)");
             foreach (var inst in Plugin.ConvInstances)
             {
                 if (inst == null) continue;
@@ -231,7 +234,7 @@ namespace LunarI18n
                     var comp = rect.gameObject.AddComponent<DialogHeadFollow>();
                     comp.Target = rect;
                     if (DialogHeadFollow.DebugOn)
-                        Debug.Log("[dialog] binder attached follower to conversationRect " + rect.name);
+                        DialogHeadFollow._log.LogInfo("[dialog] binder attached follower to conversationRect " + rect.name);
                 }
             }
         }

@@ -79,3 +79,9 @@ proportional EN growth so no partial word shows at the shared-boundary jumps.
 L29 is also the case the pinned fallback existed for: when the candidate is a
 fragment SHORTER than every key, the shared prefix holds the previous EN until
 settle — the source of the old sudden-switch quirk.
+
+## VR dialog head-follow (expert dump)
+See `vr_dialog_patch_dump/README_EXPERT.md` for the problem statement, attempt
+timeline (v2.9→v3.4), runtime evidence, and ranked suspects. Dump contains the
+vanilla `ConversationUIRectXController` class, full patch code, design doc, and the
+latest in-game log with `[dialog]` lines.
