@@ -1,0 +1,266 @@
+========================================================================
+PART A — EXTRACTION COVERAGE AUDIT
+========================================================================
+FINAL pairs: 1420  unique normalised JP keys: 1411
+
+--- A1/A3 per-source scan (is_text-kept JP runs) ---
+  Lunar_Data/level0: kept=0 dropped=0  [NOT scanned by build_catalog.py!]
+  Lunar_Data/level1: kept=207 dropped=8  [in build_catalog list]
+  Lunar_Data/level2: kept=0 dropped=2  [in build_catalog list]
+  Lunar_Data/level3: kept=0 dropped=0  [in build_catalog list]
+  Lunar_Data/resources.assets: kept=2 dropped=378  [in build_catalog list]
+  Lunar_Data/sharedassets0.assets: kept=0 dropped=0  [NOT scanned by build_catalog.py!]
+  Lunar_Data/sharedassets1.assets: kept=23 dropped=81  [in build_catalog list]
+  Lunar_Data/sharedassets2.assets: kept=0 dropped=326  [in build_catalog list]
+  Lunar_Data/sharedassets3.assets: kept=0 dropped=0  [NOT scanned by build_catalog.py!]
+  Lunar_Data/globalgamemanagers: kept=0 dropped=51  [NOT scanned by build_catalog.py!]
+  Lunar_Data/globalgamemanagers.assets: kept=6 dropped=21  [in build_catalog list]
+  Lunar_Data/il2cpp_data/Metadata/global-metadata.dat: kept=300 dropped=110  [in build_catalog list]
+  GameAssembly.dll: kept=62 dropped=27944  [NOT scanned by build_catalog.py!]
+
+--- A2 filter drop attribution (every rejected JP run, by rule) ---
+  pure_kanji_with_latin_digits: 20142
+      e.g. 'y猘C'
+      e.g. 'ON推奨'
+      e.g. 'ON推奨'
+      e.g. 't?诮>'
+  pure_kanji_non_cjk_chars: 8708
+      e.g. '艞='
+      e.g. '誘%'
+      e.g. ';恡'
+      e.g. '坸@'
+  dominance_below_34: 56
+      e.g. 'ウィンドウが開いたモニタ !=  $1 &  ( (0x (Instance) (Lattice) (Obsolete) (Optional'
+      e.g. '{0} => {1}Attempting to call WaitOnAsyncGPUFence on a fence that is no'
+      e.g. 'If the scale is not uniform, there is a risk that it will not work pro'
+  ratio_below_75: 15
+      e.g. 'ヽヾーァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎゕゖㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ々〻'
+      e.g. '・、%,.:;。'
+      e.g. 'ま_]H'
+      e.g. '〄〈〒〔〠〰〱〽〾\u3040ぁ\u3097゙゠ァ・ー\u3100ㄅㄭㄱ\u318f㆐ㆸㇰ㈝㈠㉄㉑㉼㉿㋌㋐㋿㌀㍷㍻㏞㏠㏿㐀䶶一龦'
+
+--- A2b genuine misclassification candidates (short clean JP dropped) ---
+  [pure_kanji_with_latin_digits] 'ON推奨'
+  [pure_kanji_with_latin_digits] '蛷V'
+  [pure_kanji_with_latin_digits] '2傼'
+  [pure_kanji_with_latin_digits] 'i讧'
+  [pure_kanji_with_latin_digits] '競V'
+  [pure_kanji_with_latin_digits] 'H珩'
+  [pure_kanji_with_latin_digits] 'H鏣'
+  [pure_kanji_with_latin_digits] 'DLC未導入'
+  [pure_kanji_with_latin_digits] '谅5'
+  [pure_kanji_with_latin_digits] '蜨A'
+  [pure_kanji_with_latin_digits] '臻A'
+  [pure_kanji_non_cjk_chars] '艞='
+  [pure_kanji_non_cjk_chars] '誘%'
+  [pure_kanji_non_cjk_chars] ';恡'
+  [pure_kanji_non_cjk_chars] '坸@'
+  [pure_kanji_non_cjk_chars] '剩-'
+  [pure_kanji_non_cjk_chars] '郤!'
+  [pure_kanji_non_cjk_chars] '=晒'
+  [pure_kanji_non_cjk_chars] '?烪'
+  [pure_kanji_non_cjk_chars] '谎~'
+  [pure_kanji_non_cjk_chars] '嗰*'
+  [pure_kanji_non_cjk_chars] '唣*'
+  [pure_kanji_non_cjk_chars] '*焑'
+  [pure_kanji_non_cjk_chars] '度/秒'
+  [pure_kanji_non_cjk_chars] '例: 肌、胸、髪'
+  [pure_kanji_non_cjk_chars] '贓;'
+  [pure_kanji_non_cjk_chars] '脠;'
+  [pure_kanji_non_cjk_chars] '脔;'
+
+--- A3 kept-but-untranslated candidates (by class) ---
+  player_visible_candidate: 55
+  engine_or_system: 50
+  very_short: 24
+  format_string: 5
+  jp_minority: 1
+  numeric_punct_only: 1
+  TOTAL kept-but-untranslated: 136
+  of which ONLY in sources build_catalog.py never scanned: 62
+
+  samples per class (player_visible_candidate first — real miss candidates):
+   [player_visible_candidate]
+      'をモニタ'
+      'abcdefghijklmnopqrstuvwxyzむめもゃやゅゆょよらりるれろゎわゐゑをんムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶ'
+      '、イラマ、顔射'
+      'エロ同人の見過ぎでは'
+      'ヽヾゝゞ〃仝々〆〇ー'
+      'スマホ配信モード: ウィンドウ'
+      'フリーモード撮影を開始しますか'
+      '、ロールプレイ、記念撮影'
+      '日本語'
+      '生挿入なんてマスターにもさせてあげてないのに'
+   [format_string]
+      '。ウィンドウが開いたモニタのまま表示します。」を所持\u3040゠おーときらいだいしゅきでふぉるとなしひるまあまあ棒よるをクリア゠\u3100アイスグレーアイテムアクセインナーエク'
+      '。上限 {2} で起動します。{0} の値「{1}」は使えません'
+      'の中央へ動かします。スマホ配信モード: ゲームのウィンドウの大きさを取得できないため、位置合わせをしません。スマホ配信モード: フルスクリーンのまま、モニタ {'
+      '上着中華民國中華民國曆令令和体験版では選択できません体験版では選択できません 体験版にてプレイ可能元円分売り切れ大大正好感度ゲージ反転好感度ゲージ自由操作好感度'
+      '。スマホ配信モードで起動しました。画質 Level{0}、フレームレート上限 {1}。スマホ配信モードのため、XR の初期化を省略しました。スマホ配信モードのウ'
+   [numeric_punct_only]
+      '゛゜'
+   [very_short]
+      '周四'
+      '公曆'
+      'うら'
+      '一月'
+      '裄膮'
+      '週六'
+      '周一'
+      '0ぁ'
+      '午後'
+      '台湾'
+   [jp_minority]
+      'スマホ配信モードではないため、-phonestream-monitor は無視します。スマホ配信モードではないため、-phonestream-quality /'
+   [engine_or_system]
+      '土曜日'
+      '[Encrypter] 追加データパッケージ「{0}」がロードされていません。'
+      'もしくはまだロードされていないか、既にアンロード済みです[Encrypter] アセットを相対パスで読み込む場合、拡張子が必要です'
+      '星期五'
+      'パス={1}[Encrypter] ラベル[{0}]は登録されていないかロードされていない、または既にアンロード済みです[Encrypter] ラベル[{0}]'
+      '星期一'
+      '港元'
+      '星期三'
+      '月曜日'
+      '四月'
+
+--- A4 4-byte (emoji) truncation detection ---
+  JP runs truncated at a 4-byte emoji char: 0
+  (samples found in FINAL: 0)
+
+--- A5 il2cpp string literals (stringliteral.json) not in FINAL ---
+  JP literals total: 158  not in FINAL: 142
+      ' 改竄'
+      '$%+,0:<?A[^_`{|}~\x7f¢«¬\xad®·¸»¼¿ÀȡȢȴɐʮʰ˯̀͐͠ͰʹͶͺͻ΄·Έ\u038bΌ\u038dΎ\u03a2ΣϏϐϷЀ҇҈ӏӐӶӸӺԀԐԱ\u0557ՙ՚աֈֺֻ֑֢֣־ֿ׀'
+      'XrPassMaterialSlotSwitcher: Renderer が未設定です。'
+      '[EmotionParticleController] キー "{0}" に対応するパーティクルが見つかりません。'
+      '[EmotionParticleController] キーがNONEです。'
+      '[Encrypter Sample] DL the corresponding asset bundle. (If it is a data 1 manifes'
+      '[Encrypter Sample] Download the Encrypted Asset Bundle.暗号化アセットバンドルをダウンロードしてください。'
+      '[Encrypter Sample] Download the manifest file. マニフェストファイルのダウロードを行ってください。'
+      '[Encrypter Sample] The asset bundle is up to date.アセットバンドルは最新状態です。'
+      '[Encrypter] AndroidではStreamingAssetsフォルダを参照するのはメモリロードしかできません(ストリーミングロードをしてもメモリロー'
+      '[Encrypter] このパッケージは暗号化されていません。「{0}」非暗号化オプションを外して再度ビルドしてください。'
+      '[Encrypter] アセット[{0}/{1}]は登録されていません。エディタを一度確認し、必要であれば再度ビルドしてください。\nもしくはまだロードされていな'
+
+--- A6 runtime corpus lines not in FINAL and not fragments of FINAL keys ---
+  unique JP corpus lines: 2173  unaccounted (tags+CRLF stripped): 1746
+    runtime-composed (every segment in FINAL — covered): 3
+    contamination frames (EN+JP typewriter mix): 1707
+    GENUINE miss candidates: 36
+      'いつも本指名ありがとうございます\nロリコンご主人様\n\nこの前はよくもやってくれましたね\n生挿入なんてマスターにもさせてあげてないのに…！\n\n罰としてオナニーは音'
+      '汚いです。\n気持ち悪いです。\n消毒してください。'
+      '何をおっしゃっているのか理解しかねます。'
+      'リリィちゃんカワイイ\nうっ！うっ！…うぅっ！…\nふ～！'
+      'スロット1'
+      '…袋セ'
+      '…袋ク'
+      '…袋サ'
+      '…袋ロ'
+      '…袋イ'
+      '…袋ド'
+      '…袋女'
+      '…袋学'
+      '…袋園'
+      '…袋所'
+      '…袋属'
+      '…袋、'
+      '…袋フ'
+      '…袋ル'
+      '…袋ン'
+      '…袋テ'
+      '…袋リ'
+      '…袋ジ'
+      '…袋ェ'
+      '…袋ス'
+
+--- A7 FINAL integrity ---
+  empty EN: 0
+  meta-annotation ENs (placeholder text shipped as translation): 4
+      JP: '8方向の座標系（Local: ローカル座標系の方向、World: ワールド座標系の方向）\n位置は常に'  EN: '(multi-line, per-line covered)'
+      JP: 'dスピード（0.1～3.0）に対するボリュームブレンドのカーブ\nX軸: スピード（0.1～3.0）\n'  EN: '(multi-line, per-line covered)'
+      JP: 'L[Encrypter] 追加データラベル「{0}」が見つかりませんでした。\n追加データパッケージを'  EN: '(multi-line, per-line covered)'
+      JP: 'v[Encrypter] 追加データパッケージ「{0}」が見つかりません。\nビルドが行われていないか'  EN: '(multi-line, per-line covered)'
+  duplicate JP keys: 5
+      'んあっ…♡'  (x3)
+      'あうぅぅぅ…♡'  (x3)
+      'ふう'  (x3)
+      'んん…んあ…♡'  (x3)
+      'ロリコン変態ご主人様'  (x2)
+  mojibake/PUA-corrupted JP keys: 0
+  half-width-katakana FINAL keys (HasJp=false -> never translated at runtime): 0
+  half-width-katakana extraction candidates overall: 0
+
+--- A9 concrete suspect check (present in assets but not FINAL) ---
+  'フリーモード撮影を開始しますか': in FINAL=False
+  'ON推奨': in FINAL=False
+  'スロット1': in FINAL=False
+  '水曜日': in FINAL=False
+  '日本円': in FINAL=False
+
+========================================================================
+PART B — CATEGORISATION LOGIC REVIEW
+========================================================================
+--- B1 line_register.csv status + drop attribution ---
+  rows: 1705  status: {'X': 823, 'MISSING': 201, 'FINAL': 681}
+  X rows by rule: pure_kanji_with_latin_digits = 540
+  X rows by rule: pure_kanji_non_cjk_chars = 193
+  X rows by rule: kept_but_not_promoted = 24
+  X rows by rule: pure_kanji_len1 = 23
+  X rows by rule: no_kana_kanji = 23
+  X rows by rule: dominance_below_34 = 16
+  X rows by rule: ratio_below_75 = 4
+  MISSING rows by class: {'engine_or_system': 23, 'jp_minority': 109, 'format_string': 10, 'player_visible_candidate': 31, 'very_short': 15, 'numeric_punct_only': 13}
+      [engine_or_system] '?烪'  src=Lunar_Data/globalgamemanagers
+      [engine_or_system] '{穳fywI~[7'  src=Lunar_Data/globalgamemanagers
+      [jp_minority] '蔚a!'  src=Lunar_Data/globalgamemanagers
+      [jp_minority] '{1}、枠を含めて {2}'  src=Lunar_Data/il2cpp_data/Metadata/global-metadata.dat
+      [format_string] '{3}）が、スマホ配信モード: ウィンドウ（{0}'  src=Lunar_Data/il2cpp_data/Metadata/global-metadata.dat
+      [jp_minority] '{1}）をモニタ（{2}'  src=Lunar_Data/il2cpp_data/Metadata/global-metadata.dat
+      [format_string] '{3}）の中央へ動かします。スマホ配信モード: ゲームのウィンドウの大きさを取得できないため、位置合わせをしません。スマ'  src=Lunar_Data/il2cpp_data/Metadata/global-metadata.dat
+      [format_string] '{1}）に収まりません。はみ出した部分は映らず、そこにあるボタンは押せません。ローアングル撮影許可・\u3100\u3130\u3130㆐㆐ㆠㆠ㇀ㇰ㈀'  src=Lunar_Data/il2cpp_data/Metadata/global-metadata.dat
+      [engine_or_system] '{1} に戻します。日日焼け率时明明治昭昭和時月未開放秒肌誘導催眠購入追視不許可靴ꀀ꒐꒐ꓐ가ힰ년단기분시월일초��'  src=Lunar_Data/il2cpp_data/Metadata/global-metadata.dat
+      [player_visible_candidate] '�\ue000\ue000\ue000豈\ue001豈ﬀﬀﭐﭐ︀︀︐︠︰︰﹐﹐ﹰﹰ\uff00\uff00\ufff0）ﾜ\ufff0�'  src=Lunar_Data/il2cpp_data/Metadata/global-metadata.dat
+
+--- B2 provenance classification consistency ---
+  pool/scn: {'scn': 522, 'pool': 898}
+  3rd segment: {'runtime': 643, 'lunar_sys': 255, 'chapter2_love': 61, 'chapter1_love': 56, 'chapter3_love': 56, 'chapter3': 53, 'chapter2': 51, 'chapter1': 49, 'chapter3_ura': 49, 'chapter1_alt': 46, 'chapter2_ura': 46, 'scene_select': 45}
+  scn-classified lines observed in runtime corpus: 13 (classify vs log_seen cross-check)
+
+--- B3 plugin runtime-classification probe battery ---
+  '？'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '！'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '…'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '……'           HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '♡'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '💕'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'OK'           HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '100%'         HasJp=False numeric=True  -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '12:34'        HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'HP'           HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'VR'           HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'ｶﾅ'           HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '〇'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '々'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '〜'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '・…'           HasJp=True  numeric=False -> unmapped -> runtime fallback (exact/prefix/JP)
+  '0'            HasJp=False numeric=True  -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'N/A'          HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'R18'          HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'SEX'          HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'は？'           HasJp=True  numeric=False -> unmapped -> runtime fallback (exact/prefix/JP)
+  '♪'            HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  'フフ'           HasJp=True  numeric=False -> MAPPED
+  '……N'          HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '第3話'          HasJp=True  numeric=False -> unmapped -> runtime fallback (exact/prefix/JP)
+  '？！'           HasJp=False numeric=False -> scan/corpus path SKIPS (HasJp false); main setter still processes
+  '！推し'          HasJp=True  numeric=False -> unmapped -> runtime fallback (exact/prefix/JP)
+  '3年生の'         HasJp=True  numeric=False -> unmapped -> runtime fallback (exact/prefix/JP)
+
+--- B4 format-string / placeholder classification ---
+  FINAL entries with JP placeholders but mismatched EN placeholders: 3
+      JP: '[Encrypter] 追加データパッケージ「{0}」はすでにロード済みです。|[Encrypter] Add'  EN: '[Encrypter] Additional data package "{0}" is '
+      JP: 'L[Encrypter] 追加データラベル「{0}」が見つかりませんでした。\n追加データパッケージをロードして'  EN: '(multi-line, per-line covered)'
+      JP: 'v[Encrypter] 追加データパッケージ「{0}」が見つかりません。\nビルドが行われていないか、パッケー'  EN: '(multi-line, per-line covered)'
+  FINAL entries containing placeholders at all: 11
+
