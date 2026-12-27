@@ -1,0 +1,226 @@
+using UnityEngine;
+
+namespace LunarI18n
+{
+    // Lazy head-follow for the world-space conversation canvas.
+    // The box keeps its current anchor direction while the head stays inside a
+    // yaw cone around it; once the view leaves the cone it eases the anchor back
+    // toward the live camera forward, and position/rotation are exponentially
+    // damped so it never snaps. Translation follows the camera always (the box
+    // travels with you); only rotation/anchor direction are lazy.
+    public class DialogHeadFollow : MonoBehaviour
+    {
+        public static float Distance = 0.9f;      // metres in front of camera
+        public static float HeightBias = 0.05f;   // slight lift above eye line
+        public static float FollowK = 6.0f;       // damping rate (1/s)
+        public static float ConeDeg = 35.0f;      // lazy-follow cone half-angle
+        public static float PitchBlend = 0.15f;   // 0 = yaw-only billboard, 1 = full look-at
+        public static bool DebugOn = false;      // VR-follow verbose logging ([dialog] dialogDebug)
+
+        private float _dbgT;
+
+        // The visual is the world-space conversation rect, NOT the controller's own
+        // transform. Plugin assigns conversationRect here at attach time; until then
+        // (or if absent) fall back to our own transform.
+        public RectTransform Target;
+
+        private Transform Owned { get { return Target != null ? (Transform)Target : transform; } }
+
+        private Vector3 _anchorFwd;
+        private bool _hasAnchor;
+
+        private static readonly Collider[] HitBuffer = new Collider[4];
+        private static readonly Collider[] ScanBuffer = new Collider[24];
+
+        // the dialog is more than one object (pink frame mesh + text panel);
+        // capture every visual near the anchor at attach time and move them rigidly
+        private readonly System.Collections.Generic.List<System.Tuple<Transform, Vector3, Quaternion>> _moves =
+            new System.Collections.Generic.List<System.Tuple<Transform, Vector3, Quaternion>>();
+        private bool _collected;
+
+        // the box's own colliders, parked for the duration of the escape probes so the
+        // sphere-cast never hits the pink frame / text panel itself (feedback collapse)
+        private readonly System.Collections.Generic.List<Collider> _self =
+            new System.Collections.Generic.List<Collider>();
+
+        private void CollectSelf()
+        {
+            _self.Clear();
+            var own = Owned;
+            foreach (var c in own.GetComponentsInChildren<Collider>(true))
+                if (c != null) _self.Add(c);
+            foreach (var mv in _moves)
+                if (mv.Item1 != null)
+                    foreach (var c in mv.Item1.GetComponents<Collider>())
+                        if (c != null && !_self.Contains(c)) _self.Add(c);
+        }
+
+        private void Self(bool on)
+        {
+            for (int i = 0; i < _self.Count; i++)
+                if (_self[i] != null) _self[i].enabled = on;
+        }
+
+        private void CollectMoves()
+        {
+            _collected = true;
+            var cam = ResolveCam();
+            var own = Owned;
+            var seen = new System.Collections.Generic.HashSet<Transform>();
+            int n = Physics.OverlapSphereNonAlloc(own.position + Vector3.up * HeightBias, 1.4f, ScanBuffer);
+            for (int i = 0; i < n; i++)
+            {
+                var col = ScanBuffer[i];
+                if (col == null || col.transform == null) continue;
+                if (cam != null && (col.transform.IsChildOf(cam.transform) || col.transform.root == cam.transform.root)) continue;
+                Transform vis = col.transform;
+                // walk up to the nearest ancestor that owns a visual, stop at parent level
+                for (int d = 0; d < 4 && vis != null && vis.GetComponent<Renderer>() == null
+                      && vis.GetComponent<TMPro.TMP_Text>() == null && vis.parent != null; d++)
+                    vis = vis.parent;
+                if (vis == null || vis == own || seen.Add(vis) == false) continue;
+                if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
+                _moves.Add(System.Tuple.Create(vis,
+                    own.InverseTransformPoint(vis.position),
+                    Quaternion.Inverse(own.rotation) * vis.rotation));
+            }
+            CollectSelf();
+        }
+
+        private static Camera ResolveCam()
+        {
+            var c = Camera.main;
+            if (c != null && c.cameraType == CameraType.VR) return c;
+            if (c != null) return c; // flat gameplay: main camera still owns the box
+            foreach (var cam in Camera.allCameras)
+                if (cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return cam;
+            foreach (var cam in Camera.allCameras)
+                if (cam.isActiveAndEnabled) return cam;
+            return null;
+        }
+
+        private void LateUpdate()
+        {
+            var cam = ResolveCam();
+            if (cam == null)
+            {
+                // left VR: hand the box back to the vanilla one-shot placement
+                Destroy(this);
+                return;
+            }
+
+            Vector3 fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
+            fwd.Normalize();
+
+            float k = 1.0f - Mathf.Exp(-FollowK * Time.deltaTime);
+            if (!_hasAnchor) { _anchorFwd = fwd; _hasAnchor = true; }
+            else if (Vector3.Angle(_anchorFwd, fwd) > ConeDeg)
+                _anchorFwd = Vector3.Slerp(_anchorFwd, fwd, k);   // ease-in recenter
+
+            Vector3 targetPos = cam.transform.position + _anchorFwd * Distance
+                              + Vector3.up * HeightBias;
+            // space-aware: never let the box clip into characters/props.
+            // Own colliders are parked first so the probe can't hit the box itself.
+            const float Radius = 0.22f;
+            var ownE = Owned;
+            Self(false);
+            RaycastHit hit;
+            bool blocked = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
+                    Radius, _anchorFwd, out hit, Distance, ~0) &&
+                    !(hit.collider != null && (hit.collider.transform == ownE ||
+                      hit.collider.transform.IsChildOf(ownE) ||
+                      hit.collider.transform.IsChildOf(cam.transform)));
+            if (blocked)
+            {
+                // surface between camera and anchor: park just in front of it
+                targetPos = hit.point - _anchorFwd * (Radius + 0.02f);
+            }
+            // iterative push-out (max 2 passes) so a single step can't leave us embedded
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var hits = Physics.OverlapSphereNonAlloc(targetPos, Radius, HitBuffer);
+                bool moved = false;
+                for (int i = 0; i < hits; i++)
+                {
+                    var col = HitBuffer[i];
+                    if (col == null) continue;
+                    if (col.transform.IsChildOf(cam.transform) || col.transform.root == cam.transform.root) continue;
+                    if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
+                    Vector3 push = targetPos - col.bounds.center;
+                    if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
+                    targetPos += push.normalized * (Radius + 0.05f);
+                    moved = true;
+                    break;
+                }
+                if (!moved) break;
+            }
+            Self(true);
+            var own2 = Owned;
+            Vector3 pos = Vector3.Lerp(own2.position, targetPos, k);
+
+            Quaternion flat = Quaternion.LookRotation(_anchorFwd, Vector3.up);
+            Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
+            Quaternion targetRot = Quaternion.Slerp(flat, full, PitchBlend);
+            Quaternion rot = Quaternion.Slerp(own2.rotation, targetRot, k);
+
+            own2.SetPositionAndRotation(pos, rot);
+
+            if (DebugOn)
+            {
+                _dbgT += Time.deltaTime;
+                if (_dbgT > 1f)
+                {
+                    _dbgT = 0f;
+                    Debug.Log(string.Format("[dialog] follow rect={0} dist={1:F2} cone={2:F1} blocked={3}",
+                        own2.name, Vector3.Distance(own2.position, cam.transform.position),
+                        Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0));
+                }
+            }
+
+            if (!_collected) CollectMoves();
+            foreach (var mv in _moves)
+            {
+                var t = mv.Item1;
+                if (t == null) continue;
+                t.position = own2.TransformPoint(mv.Item2);
+                t.rotation = own2.rotation * mv.Item3;
+            }
+        }
+    }
+    // Runtime binder: the vanilla one-shot placement may run from a coroutine
+    // (WaitXRCheckedThenRefreshXrCamera) rather than the Sync* methods we prefix,
+    // so we don't rely on the prefix firing. Poll the controller while any dialog
+    // rect is alive and attach the follower straight onto the rect; the follower
+    // overwrites the transform every LateUpdate regardless of who placed it first.
+    public class DialogFollowBinder : MonoBehaviour
+    {
+        private float _t;
+        private System.Reflection.FieldInfo _rectF;
+
+        private void Update()
+        {
+            _t += Time.deltaTime;
+            if (_t < 0.3f) return;
+            _t = 0f;
+            var ct = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
+            if (ct == null) return;
+            if (_rectF == null)
+                _rectF = ct.GetField("conversationRect",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            foreach (var inst in Plugin.ConvInstances)
+            {
+                if (inst == null) continue;
+                var rect = _rectF.GetValue(inst) as RectTransform;
+                if (rect == null) continue;
+                if (rect.GetComponent<DialogHeadFollow>() == null)
+                {
+                    var comp = rect.gameObject.AddComponent<DialogHeadFollow>();
+                    comp.Target = rect;
+                    if (DialogHeadFollow.DebugOn)
+                        Debug.Log("[dialog] binder attached follower to conversationRect " + rect.name);
+                }
+            }
+        }
+    }
+}
