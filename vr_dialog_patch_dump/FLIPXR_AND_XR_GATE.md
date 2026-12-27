@@ -85,3 +85,12 @@ Even with the flag true and real OpenXR stereo running, `IsXrActive()` was blind
    `GetField`/`GetProperty` — always fall back to `AccessTools.Field/Property`.
 5. The game's dialog controllers are named `Popup Notification 1..3` (that is the
    `ConversationUIRectXController` instance name in `sync hook fired` lines).
+6. **il2cpp interop wrapper types do NOT expose private instance fields as
+   `FieldInfo`** — 01:12-run proof: `GetField("conversationRect")` and
+   `AccessTools.Field` BOTH null (`rf=False rectVal=FIELD-NOT-FOUND`) on
+   `ConversationUIRectXController`, while dump.cs shows the field at 0x20.
+   Wrappers surface fields as properties (`prop:<name>`) +
+   `NativeFieldInfoPtr_<name>` IntPtr metadata (see the 01:00 identity member
+   dump). Resolution order in code: FieldInfo → AccessTools.Field →
+   PropertyInfo → AccessTools.Property (`Plugin.ResolveFieldOrProp`);
+   fallback of last resort = raw IL2CPP offset read at 0x20.

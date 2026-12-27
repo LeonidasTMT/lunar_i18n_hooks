@@ -5,7 +5,40 @@ fixed in VR; patch must smoothly camera-follow (damped, lazy cone, no snap, no
 clipping). Read `vr_dialog_patch_dump/README_EXPERT.md` for suspect ranks and
 `vr_dialog_patch_dump/FLIPXR_AND_XR_GATE.md` for how the game's XR flag is forced.
 
-## LIVE STATUS (2026-12-28, post-01:00 run) — read this first
+## LIVE STATUS (2026-12-28, post-01:12 run) — read this first
+
+### 01:12 run — FIRST fully-visible telemetry run. Verdict + expert ask:
+```
+poll hb xr=True cams=4 insts=0..3 :: [Main Camera stereo=True type=Game active=True] …
+poll exit: conversationRect field null
+sync prefix: inst=Popup Notification 1 type=ConversationUIRectXController rf=False rectVal=FIELD-NOT-FOUND
+```
+- XR gate: **SOLVED** — `Main Camera stereo=True` (SafeStereo works once VR is up);
+  `insts` climbs 0→3 (Start-postfix registration works); `xr=False` only on the
+  pre-VR title-screen heartbeat (expected).
+- **Remaining blocker, now named:** `conversationRect` is NOT resolvable as a
+  `FieldInfo` on the il2cpp interop wrapper — plain `GetField` AND
+  `AccessTools.Field` both return null, while `dump.cs` proves the field exists
+  (`private RectTransform conversationRect; // 0x20`, TypeDefIndex 1694).
+- **Hypothesis (high confidence):** Il2CppInterop wrapper types expose private
+  instance fields as **properties** (`prop:<name>` accessors) plus
+  `NativeFieldInfoPtr_<name>` IntPtr metadata pointers — our own 01:00 identity
+  dump shows exactly this shape on EventStateBehaviour
+  (`NativeFieldInfoPtr_Conv … prop:Conv prop:ConvRoute2`). So
+  `GetProperty("conversationRect")` / `AccessTools.Property` should resolve it;
+  worst case a raw IL2CPP offset read at 0x20 via the object pointer.
+- **Fix shipped in the deployed dll (awaiting expert review):**
+  `Plugin.ResolveFieldOrProp(type, inst, name)` — FieldInfo → AccessTools.Field →
+  PropertyInfo → AccessTools.Property — now used by `DialogXrPrefix`,
+  `PollStatic._f2` (now `MemberInfo` + `MemberGet` helper), binder `_rectF`, and
+  the dossier `rootCanvas` read. Diagnosis line upgraded to
+  `sync prefix: … access=field|prop|NONE rectVal=…`.
+- **Expert ask:** confirm the property-route assumption against Il2CppInterop
+  wrapper generation (or vet the raw-0x20 fallback design) BEFORE the next run,
+  or advise an alternative (e.g. `Il2CppInterop.Runtime` native field access).
+  If `access=prop` appears and `rectVal` is a RectTransform name → attach proceeds
+  and the dossier/follow lines take over; if `access=NONE` persists → go straight
+  to raw offset 0x20 read (don't iterate reflection flags).
 
 Deployed dll: `Lunar/BepInEx/plugins/LunarI18n.dll` (build source:
 `lunar_i18n/work/i18nmod/`, kept byte-synced with `vr_dialog_patch_dump/`).
@@ -19,16 +52,14 @@ Confirmed working in the 01:00 VR run (LogOutput.log):
   (line ~1082 of the 00:34 log) — the game's XR init then runs (OpenXR + SteamVR).
   Full mechanics: `vr_dialog_patch_dump/FLIPXR_AND_XR_GATE.md`.
 
-STILL BROKEN (the remaining unknown, now fully instrumented):
-- No `head-follow attached` line ever → the follower has never been observed
-  attaching. The only silent exit left is `DialogXrPrefix`'s
-  `conversationRect` read (`rf==null` or `rect==null` → `return true`, vanilla
-  placement). The 01:00 build adds a throttled diagnosis line:
-  `[dialog] sync prefix: inst=… type=… rf=True/False rectVal=…`
+RESOLVED SINCE 01:00 (kept for the record):
 - All `DialogHeadFollow` telemetry was VOID until the 01:00 build: `_log` was
   `new ManualLogSource(...)` (orphan in BepInEx 6 — never attached to the log
   manager). Fixed to `Logger.CreateLogSource("LunarI18n")`. Every heartbeat /
-  exit / attach / snap / follow line from DialogHeadFollow.cs is now visible.
+  exit / attach / snap / follow line from DialogHeadFollow.cs is now visible
+  (01:12 run proves it: `poll hb` / `poll exit` / `sync prefix` all print).
+- XR gate blindness fixed via `GameDataStore.XRSubsystemsStarted/.XR` props +
+  working `stereoEnabled` in-VR; RuntimeUtilities lookup one-shot (1 warning/run).
 
 ## Expected lines on the NEXT VR run (no silence by construction)
 1. `[dialog] poll hb xr=True cams=[name stereo=… type=… active=…] insts=N` (2 s throttle)
@@ -94,7 +125,9 @@ Decision tree after the next run:
 - `NOTES.md`, `VR_DIALOG_PATCH.md`, `README_EXPERT.md` — doctrine + design + suspects
 - `FLIPXR_AND_XR_GATE.md` — LunarDump FlipXR mechanics + game XR gate + bundle facts
 - `runtime_dialog_log_excerpt.log` (21:42) + `runtime_dialog_log_excerpt_2026-12-28.log`
-  (01:00 run: xr=True sync fires, RuntimeUtilities ×1, orphan-log evidence)
+  (01:00 run: xr=True sync fires, RuntimeUtilities ×1, orphan-log evidence) +
+  `runtime_dialog_log_excerpt_2026-12-28_0112.log` (01:12 run: FULL telemetry —
+  gate solved, `FIELD-NOT-FOUND` verdict, insts 0→3)
 
 ## Resource map (expert access)
 - Game: `C:\Users\User\Desktop\Docker_Containers\Lunar` (IL2CPP; BepInEx 6 be.697)

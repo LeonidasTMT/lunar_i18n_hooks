@@ -423,7 +423,13 @@ namespace LunarI18n
     {
         private static long _binderDbgMs;
         private static float _tS;
-        private static System.Reflection.FieldInfo _f2;
+        private static System.Reflection.MemberInfo _f2; // FieldInfo OR PropertyInfo (interop exposes fields as props)
+        internal static object MemberGet(System.Reflection.MemberInfo m, object inst)
+        {
+            if (m is System.Reflection.FieldInfo fi) return fi.GetValue(inst);
+            if (m is System.Reflection.PropertyInfo pi) return pi.GetValue(inst);
+            return null;
+        }
         private static float _exitT;
         private static float _dossierT;
         private static void ExitLog(string msg)
@@ -496,25 +502,28 @@ namespace LunarI18n
             if (ct2 == null) { ExitLog("convType null"); return; }
             ScanInstances(ct2);
             if (_f2 == null)
-                _f2 = ct2.GetField("conversationRect",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                    ?? HarmonyLib.AccessTools.Field(ct2, "conversationRect");
-            if (_f2 == null) { ExitLog("conversationRect field null"); return; }
+            {
+                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public
+                    | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                _f2 = ct2.GetField("conversationRect", F)
+                    ?? (System.Reflection.MemberInfo)HarmonyLib.AccessTools.Field(ct2, "conversationRect")
+                    ?? ct2.GetProperty("conversationRect", F)
+                    ?? HarmonyLib.AccessTools.Property(ct2, "conversationRect");
+            }
+            if (_f2 == null) { ExitLog("conversationRect field/prop null"); return; }
             bool anyRect = false;
             foreach (var inst in Plugin.ConvInstances)
             {
                 if (inst == null) continue;
                 var rect = null as RectTransform;
-                try { rect = _f2.GetValue(inst) as RectTransform; } catch { continue; }
+                try { rect = MemberGet(_f2, inst) as RectTransform; } catch { continue; }
                 if (rect == null) continue;
                 anyRect = true;
                 if (DialogHeadFollow.DebugOn && DialogHeadFollow.Ms() - _dossierT > 1000)
                 {
                     _dossierT = DialogHeadFollow.Ms();
                     var canvas = rect.GetComponentInParent<Canvas>();
-                    var rcF = inst.GetType().GetField("rootCanvas",
-                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    var rc = rcF != null ? rcF.GetValue(inst) as Canvas : null;
+                    var rc = Plugin.ResolveFieldOrProp(inst.GetType(), inst, "rootCanvas") as Canvas;
                     DialogHeadFollow._log.LogInfo(string.Format(
                         "[dialog] dossier rect={0} parent={1} canvas={2} renderMode={3} worldPos={4} children={5} rootCanvasField={6} inst={7}",
                         rect.name, rect.parent != null ? rect.parent.name : "NULL",
@@ -544,7 +553,7 @@ namespace LunarI18n
         private float _t;
         private long _tW;
         private long _dbgMs;
-        private System.Reflection.FieldInfo _rectF;
+        private System.Reflection.MemberInfo _rectF;
 
         private void Start()
         {
@@ -564,8 +573,14 @@ namespace LunarI18n
             if (log1s) _binderDbgMs = nowMs;
             if (ct == null) { if (log1s) DialogHeadFollow._log.LogInfo("[dialog] binder tick: ct=null"); return; }
             if (_rectF == null)
-                _rectF = ct.GetField("conversationRect",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            {
+                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public
+                    | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                _rectF = ct.GetField("conversationRect", F)
+                    ?? (System.Reflection.MemberInfo)HarmonyLib.AccessTools.Field(ct, "conversationRect")
+                    ?? ct.GetProperty("conversationRect", F)
+                    ?? HarmonyLib.AccessTools.Property(ct, "conversationRect");
+            }
             int n0 = Plugin.ConvInstances.Count;
             for (int sc = 0; sc < UnityEngine.SceneManagement.SceneManager.sceneCount; sc++)
             {
@@ -581,14 +596,12 @@ namespace LunarI18n
             foreach (var inst in Plugin.ConvInstances)
             {
                 if (inst == null) continue;
-                var rect = _rectF != null ? _rectF.GetValue(inst) as RectTransform : null;
+                var rect = _rectF != null ? MemberGet(_rectF, inst) as RectTransform : null;
                 if (rect == null) continue;
                 if (dbg)
                 {
                     var canvas = rect.GetComponentInParent<Canvas>();
-                    var rcF = inst.GetType().GetField("rootCanvas",
-                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    var rc = rcF != null ? rcF.GetValue(inst) as Canvas : null;
+                    var rc = Plugin.ResolveFieldOrProp(inst.GetType(), inst, "rootCanvas") as Canvas;
                     DialogHeadFollow._log.LogInfo(string.Format(
                         "[dialog] rect={0} parent={1} canvas={2} renderMode={3} worldPos={4} children={5} rootCanvasField={6}",
                         rect.name, rect.parent != null ? rect.parent.name : "NULL",

@@ -1,0 +1,28 @@
+# 2026-12-28 01:12 VR run — FIRST FULLY-VISIBLE telemetry run (log-source fix + XR-prop gate + rect diagnosis)
+# Verdict: gate OK (stereo=True), instances register, BUT conversationRect unresolvable as FieldInfo
+1262:[Info   : LunarDump] FlipXR: ExtraPatch_XR False -> True
+1295:[Warning:  HarmonyX] AccessTools.TypeByName: Could not find type named RuntimeUtilities
+1296:[Info   : LunarI18n] [dialog] poll hb xr=False cams=1 insts=0 :: [UI Camera stereo=False type=Game active=True] 
+1297:[Info   : LunarI18n] [dialog] poll exit: IsXrActive=false (no stereo camera)
+1375:[Info   : LunarI18n] [dialog] conv hooks installed via lazy retry (xr=True, screen=True, start=True)
+1838:[Info   : LunarI18n] [dialog] poll hb xr=True cams=1 insts=0 :: [Main Camera stereo=True type=Game active=True] 
+2455:[Info   : LunarI18n] [dialog] poll hb xr=True cams=1 insts=0 :: [Main Camera stereo=True type=Game active=True] 
+2463:[Info   : LunarI18n] [dialog] poll exit: conversationRect field null
+2541:[Info   : LunarI18n] [dialog] poll hb xr=True cams=4 insts=0 :: [Center stereo=True type=Game active=True] [Camera stereo=True type=Game active=True] [OutlineCamera stereo=True type=Game active=True] [UICamera stereo=True type=Game active=True] 
+2549:[Info   : LunarI18n] [dialog] poll exit: conversationRect field null
+5148:[Info   : LunarI18n] [dialog] poll hb xr=True cams=4 insts=0 :: [Center stereo=True type=Game active=True] [Camera stereo=True type=Game active=True] [OutlineCamera stereo=True type=Game active=True] [UICamera stereo=True type=Game active=True] 
+7851:[Info   : LunarI18n] [dialog] poll hb xr=True cams=4 insts=0 :: [Center stereo=True type=Game active=True] [Camera stereo=True type=Game active=True] [OutlineCamera stereo=True type=Game active=True] [UICamera stereo=True type=Game active=True] 
+8604:[Info   : LunarI18n] [dialog] poll exit: conversationRect field null
+8915:[Info   : LunarI18n] [dialog] sync prefix: inst=Popup Notification 1 type=ConversationUIRectXController rf=False rectVal=FIELD-NOT-FOUND
+8945:[Info   : LunarI18n] [dialog] controller instance registered
+8982:[Info   : LunarI18n] [dialog] poll hb xr=True cams=1 insts=1 :: [Main Camera stereo=True type=Game active=True] 
+9034:[Info   : LunarI18n] [dialog] controller instance registered
+9057:[Info   : LunarI18n] [dialog] poll hb xr=True cams=1 insts=2 :: [Main Camera stereo=True type=Game active=True] 
+9065:[Info   : LunarI18n] [dialog] poll exit: conversationRect field null
+9067:[Info   : LunarI18n] [dialog] sync prefix: inst=Popup Notification 3 type=ConversationUIRectXController rf=False rectVal=FIELD-NOT-FOUND
+9111:[Info   : LunarI18n] [dialog] controller instance registered
+9274:[Info   : LunarI18n] [dialog] poll hb xr=True cams=1 insts=3 :: [Main Camera stereo=True type=Game active=True] 
+9502:[Info   : LunarI18n] [dialog] poll hb xr=True cams=1 insts=3 :: [Main Camera stereo=True type=Game active=True] 
+9510:[Info   : LunarI18n] [dialog] poll exit: conversationRect field null
+9512:[Info   : LunarI18n] [dialog] sync prefix: inst=Popup Notification 2 type=ConversationUIRectXController rf=False rectVal=FIELD-NOT-FOUND
+9592:[Info   : LunarI18n] [dialog] poll hb xr=True cams=1 insts=3 :: [Main Camera stereo=True type=Game active=True] 

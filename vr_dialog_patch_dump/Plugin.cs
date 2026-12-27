@@ -1623,21 +1623,42 @@ namespace LunarI18n
             return false;
         }
 
+        // il2cpp interop wrapper types expose private instance fields as PROPERTIES
+        // (prop:<name> accessors + NativeFieldInfoPtr_<name>), NOT as FieldInfo —
+        // 01:12-run proof: GetField AND AccessTools.Field both returned null
+        // ("rf=False rectVal=FIELD-NOT-FOUND") while the dump shows the field at 0x20.
+        // Resolve in order: FieldInfo → AccessTools.Field → PropertyInfo → AccessTools.Property.
+        internal static object ResolveFieldOrProp(System.Type t, object inst, string name)
+        {
+            try
+            {
+                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public
+                    | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                var fi = t.GetField(name, F) ?? AccessTools.Field(t, name);
+                if (fi != null) return fi.GetValue(inst);
+                var pi = t.GetProperty(name, F) ?? AccessTools.Property(t, name);
+                if (pi != null) return pi.GetValue(inst);
+            }
+            catch { }
+            return null;
+        }
+
         // throttled diagnosis for the silent vanilla-placement path in DialogXrPrefix
         private static long _xrRectLogT;
-        private static void XrPrefixRectLog(Component inst, System.Reflection.FieldInfo rf)
+        private static void XrPrefixRectLog(Component inst, object unused)
         {
             try
             {
                 long now = DialogHeadFollow.Ms();
                 if (now - _xrRectLogT < 5000) return;
                 _xrRectLogT = now;
+                var t = inst != null ? inst.GetType() : null;
+                string fld = t != null ? (t.GetField("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null ? "field" :
+                    (t.GetProperty("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null ? "prop" : "NONE")) : "-";
                 string val = "?";
-                try { val = rf != null ? Convert.ToString(rf.GetValue(inst)) ?? "null" : "FIELD-NOT-FOUND"; } catch (System.Exception e2) { val = "err:" + e2.GetType().Name; }
-                Log.LogInfo(string.Format("[dialog] sync prefix: inst={0} type={1} rf={2} rectVal={3}",
-                    inst != null ? inst.name : "null",
-                    inst != null ? inst.GetType().FullName : "null",
-                    rf != null, val));
+                try { val = Convert.ToString(ResolveFieldOrProp(t, inst, "conversationRect")) ?? "null"; } catch (System.Exception e2) { val = "err:" + e2.GetType().Name; }
+                Log.LogInfo(string.Format("[dialog] sync prefix: inst={0} type={1} access={2} rectVal={3}",
+                    inst != null ? inst.name : "null", t != null ? t.FullName : "null", fld, val));
             }
             catch { }
         }
@@ -1727,11 +1748,8 @@ namespace LunarI18n
             try { DialogFollowBinder.Poll(); } catch (System.Exception e) { DiagErr("syncPoll", e); }
             DialogHeadFollow.SuppressVanilla = false;
 
-            var rf = __instance.GetType().GetField("conversationRect",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                ?? AccessTools.Field(__instance.GetType(), "conversationRect");
-            var rt = rf != null ? rf.GetValue(__instance) as RectTransform : null;
-            if (rt == null) { XrPrefixRectLog(__instance, rf); return true; } // no rect yet: let vanilla place once
+            var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
+            if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
             var comp = AttachDialogFollower(rt);
             Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
             if (comp != null) comp.InitializeAndSnap();
