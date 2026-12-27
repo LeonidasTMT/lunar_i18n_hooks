@@ -204,10 +204,23 @@ namespace LunarI18n
             if (_t < 0.3f) return;
             _t = 0f;
             var ct = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
-            if (ct == null) return;
+            Plugin.TryPatchConvHooks(); // lazy retry, same structure as identity hook
+            if (ct == null) return; // lazy IL2CPP wrapper: resolves after first scene load
             if (_rectF == null)
                 _rectF = ct.GetField("conversationRect",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            // scene-walk supplement: the Start postfix may never have been installed
+            // (type was null at plugin Load), so discover instances by walking roots
+            int n0 = Plugin.ConvInstances.Count;
+            for (int s = 0; s < UnityEngine.SceneManagement.SceneManager.sceneCount; s++)
+            {
+                foreach (var root in UnityEngine.SceneManagement.SceneManager.GetSceneAt(s).GetRootGameObjects())
+                    foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
+                        if (mb != null && ct.IsInstanceOfType(mb) && !Plugin.ConvInstances.Contains(mb))
+                            Plugin.ConvInstances.Add(mb);
+            }
+            if (DialogHeadFollow.DebugOn && Plugin.ConvInstances.Count > n0)
+                Debug.Log("[dialog] scene-walk registered controller instance(s)");
             foreach (var inst in Plugin.ConvInstances)
             {
                 if (inst == null) continue;

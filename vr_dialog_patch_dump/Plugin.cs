@@ -1422,6 +1422,32 @@ namespace LunarI18n
 
 
         // Prefix on the one-shot XR placement: take over only while an XR camera is live.
+        internal static bool _convHooksPatched;
+
+        // Lazy-type retry, mirroring the identity-hook structure: TypeByName can be
+        // null at Load(); re-attempt the dialog patches from the binder tick until
+        // the IL2CPP wrapper materialises, then install once.
+        internal static void TryPatchConvHooks()
+        {
+            if (_convHooksPatched || _harmony == null) return;
+            var convType = AccessTools.TypeByName("ConversationUIRectXController");
+            if (convType == null) return;
+            var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                      | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
+            bool any = false;
+            var syncXR = convType.GetMethod("SyncToCharacterWorldXR", flags);
+            if (syncXR != null) { _harmony.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
+            var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
+            if (syncScreen != null) { _harmony.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
+            var startM = convType.GetMethod("Start", flags);
+            if (startM != null) { _harmony.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost))); any = true; }
+            if (any)
+            {
+                _convHooksPatched = true;
+                Log.LogInfo("[dialog] conv hooks installed via lazy retry (xr=" + (syncXR != null) + ", screen=" + (syncScreen != null) + ", start=" + (startM != null) + ")");
+            }
+        }
+
         internal static readonly System.Collections.Generic.List<Component> ConvInstances =
             new System.Collections.Generic.List<Component>();
 
