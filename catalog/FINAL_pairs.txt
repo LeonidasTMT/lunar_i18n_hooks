@@ -52,7 +52,7 @@
 Type-AL0、リリィです	Type-AL0, I'm Lily\nType-ZR7, I'm Lily	D	dash:scn:chapter1_alt:LN-0946
 さらなる詳細…ですか	Even more detail…?\nStill can't remember?	D	dash:scn:chapter1_alt:LN-0819
 本当に寝ぼけていますね	You're really half-asleep\nHehe, I don't mind	D	dash:scn:chapter1_alt:LN-0920
-…スリーサイズ？セクハラですよ	…Measurements? That's sexual harassment\nMeasurements are company secret♡	D	dash:scn:chapter1_alt:LN-0676
+…スリーサイズ？セクハラですよ	…Measurements? That's sexual harassment	D	dash:scn:chapter1_alt:LN-0676
 やれやれ…童貞はデリカシーがありませんね	Goodness…virgins have no delicacy\nHehe, I'm happy Master invited me to such a place	D	dash:scn:chapter1_alt:LN-1049
 なぜラブホテルなのか…？	Why are we in a love hotel…?\nWhy are we at a love hotel…?	D	dash:scn:chapter1_alt:LN-0733
 ここには…その…性交渉のために来ました	I'm here…um…for intercourse\nO-of course for having sex	D	dash:scn:chapter1_alt:LN-0707
@@ -260,50 +260,50 @@ Type-AL0、リリィです	Type-AL0, I'm Lily\nType-ZR7, I'm Lily	D	dash:scn:cha
 えーと	Uh	D	dash:scn:chapter2_love:LN-0833
 ゴムを…	Condom	D	dash:scn:chapter2_love:LN-0969
 再び本指名をいただきまして、誠にありがとうございます。	Thank you once more for booking me by name.\nThank you again for booking me by name ♪\nMaster ♪	D	dash:scn:chapter2_ura:LN-0433
-やれやれ、またあなたですか	Goodness, it's you again\nLet's make the most of today too, until time's up♡	D	dash:scn:chapter2_ura:LN-0434
+やれやれ、またあなたですか	Goodness, it's you again	D	dash:scn:chapter2_ura:LN-0434
 …好きですね、メイド服	…You like the maid outfit\nFufufu, you love maids so much, Master	D	dash:scn:chapter2_ura:LN-0435
-フ…やはりあなたのような童貞にお似合いのオプションですね	Fu… an option fitting for a virgin like you, then\nToday too I'll serve you fully until time's up♡	D	dash:scn:chapter2_ura:LN-0436
-わかっていますよ、"ご主人様"ですよね	I know — you're my "Mister," right?\nSo today too…Mister♡	D	dash:scn:chapter2_ura:LN-0747
+フ…やはりあなたのような童貞にお似合いのオプションですね	Fu… an option fitting for a virgin like you, then	D	dash:scn:chapter2_ura:LN-0436
+わかっていますよ、"ご主人様"ですよね	I know — you want me to call you Mister, right?	D	dash:scn:chapter2_ura:LN-0747
 ウフフ	Ufufu	D	dash:scn:chapter2_ura:LN-1061
-ほらご主人様	See, Mister\nThere you go, Mister♡	D	dash:scn:chapter2_ura:LN-0440
-脚でペニスをさすってあげますよ	I'll stroke your penis with my legs\nLet me stroke your cock with my legs	D	dash:scn:chapter2_ura:LN-0441
+ほらご主人様	See, Mister	D	dash:scn:chapter2_ura:LN-0440
+脚でペニスをさすってあげますよ	I'll stroke your penis with my legs	D	dash:scn:chapter2_ura:LN-0441
 足コキオプションがついてますからね	It comes with the footjob option, you know\nYou've got the footjob option on, right	D	dash:scn:chapter2_ura:LN-0636
 まあ、普通にドン引きなんですが…	Well, it just gives me the creeps…\nYou're a pervert who gets hard when teased with legs, Mister	D	dash:scn:chapter2_ura:LN-0443
 フッ\nフフッ	Hmph.\nFufu	D	dash:scn:chapter2_ura:LN-1357
 可哀そうな童貞ご主人様に付き合ってあげますよ	I'll keep the poor virgin customer company\nLet Lunar take care of your sexual needs	D	dash:scn:chapter2_ura:LN-0438
 やっぱりスカートが短すぎてエッチですね	The skirt really is too short, it's lewd\nSame as always — skirt so short my butt's showing…	D	dash:scn:chapter2_ura:LN-0864
-やっぱりクズなご主人様…	Still a scummy customer…\nSeriously, you're the worst♡	D	dash:scn:chapter2_ura:LN-0445
-屑で最低なご主人様…	A worthless, awful customer…\nWorthless, terrible customer♡	D	dash:scn:chapter2_ura:LN-0446
+やっぱりクズなご主人様…	You're such a scumbag, Mister...	D	dash:scn:chapter2_ura:LN-0445
+屑で最低なご主人様…	Such a trashy, awful Mister...	D	dash:scn:chapter2_ura:LN-0446
 今日こそは素股で…え	Today for sure, thigh-job... eh\nThe basic play is a thigh job... eh?	D	dash:scn:chapter2_ura:LN-0447
 また追加料金で挿入させろ…？	So I'm getting insertion for extra charge again...?\nAgain it's insertion for an extra fee, is it...?	D	dash:scn:chapter2_ura:LN-0448
 いい加減にしないと通報しますよ	If you don't stop I'll report you\nNo you can't, Mister	D	dash:scn:chapter2_ura:LN-0449
 仕方ないですね\)~	It can't be helped	D	dash:scn:chapter2_ura:LN-0970
 また流されてしまいました…	I got swept away again…\nFufufu, it's absolutely a secret	D	dash:scn:chapter2_ura:LN-0450
-また子供相手にフル勃起してるんですか、ロリコンご主人様	Fully erect at a child again, you lolicon customer\nMister, you're big-and-hard over a child again♡	D	dash:scn:chapter2_ura:LN-0451
+また子供相手にフル勃起してるんですか、ロリコンご主人様	Fully erect at a child again, you lolicon customer	D	dash:scn:chapter2_ura:LN-0451
 待ってください、今度こそゴムを…	Wait, this time the condom…\nNo you can't, Mister, put on a condom…	D	dash:scn:chapter2_ura:LN-0454
-ちょ…！やめっ…！…あっ、やっ…！	W-Wait...! Stop...! Ah, no...!\nNgh... You're such a scumbag, Mister...!♡ Ah, aah...!♡	D	dash:scn:chapter2_ura:LN-0455
-ちょ、ちょっといくら何でも乱暴です！	Wh, that's too rough no matter what!\nNhaa♡Haa♡I love this…♡	D	dash:scn:chapter2_ura:LN-0456
+ちょ…！やめっ…！…あっ、やっ…！	Wh…! Stop…!…Ah, sto…!	D	dash:scn:chapter2_ura:LN-0455
+ちょ、ちょっといくら何でも乱暴です！	Wh, that's too rough no matter what!	D	dash:scn:chapter2_ura:LN-0456
 だ、誰がご主人様専用おまんこですか！	W-who said I'm Mister's exclusive pussy!\nHehe, does it feel better than last time?	D	dash:scn:chapter2_ura:LN-0457
-く、童貞のくせにペニスだけはでかい…！	Y-you're a virgin but only your penis is big…!\nMaybe I've memorized the shape of your cock♡	D	dash:scn:chapter2_ura:LN-0458
+く、童貞のくせにペニスだけはでかい…！	Y-you're a virgin but only your penis is big…!	D	dash:scn:chapter2_ura:LN-0458
 あ…♡あう…！\nあ…♡あう…♡	Ah…♡au…!\nAh…♡Auu…♡	D	dash:scn:chapter2_ura:LN-1374
-バキバキのペニスをこすりつけないでください	Don't grind that rock-hard penis\nFufu, that's ticklish, Mister♡	D	dash:scn:chapter2_ura:LN-0452
+バキバキのペニスをこすりつけないでください	Don't grind that rock-hard penis	D	dash:scn:chapter2_ura:LN-0452
 そして明らかに感触がゴムじゃないんですが…	And it clearly doesn't feel like a condom…\nHehe, raping me bare again this time?	D	dash:scn:chapter2_ura:LN-0453
 んあっ…♡<3ܨ]	Nahh…♡	D	dash:scn:chapter2_ura:LN-1380
 ゴ、ゴム…！\nゴ、ゴム…	C-condom…!\nC-condom…	D	dash:scn:chapter2_ura:LN-1361
-ゴムなしで流されちゃう♡抜かないと…♡	Without a condom I'll get swept away♡ I have to pull out…♡\nWithout a condom it feels so goooood all at once♡	D	dash:scn:chapter2_ura:LN-0939
-んあぁ♡ダ、ダメ♡片脚あげるのほんとダメ♡	Nhaa♡N-no♡ lifting one leg is really no good♡\nNhaaa♡N-no♡ being pumped in plain sight is really no good♡	D	dash:scn:chapter2_ura:LN-0459
-ゴムしないと浮気セックスになっちゃう♡	Without a condom it's cheating sex♡\nBaby-making sex is no good♡ It'll become cheating sex♡	D	dash:scn:chapter2_ura:LN-0461
-気持ちいいとこ全部握られてる♡	You're gripping every good spot♡\nBare rape is no good♡ Baby-making sex is out♡	D	dash:scn:chapter2_ura:LN-0462
+ゴムなしで流されちゃう♡抜かないと…♡	Without a condom I'll get swept away♡I have to pull out…♡	D	dash:scn:chapter2_ura:LN-0939
+んあぁ♡ダ、ダメ♡片脚あげるのほんとダメ♡	Nhaa♡N-no♡ lifting one leg is no good♡	D	dash:scn:chapter2_ura:LN-0459
+ゴムしないと浮気セックスになっちゃう♡	Without a condom it's cheating sex♡	D	dash:scn:chapter2_ura:LN-0461
+気持ちいいとこ全部握られてる♡	You're gripping every good spot♡	D	dash:scn:chapter2_ura:LN-0462
 あ、あ、あう♡\nあ、あん、あうぅ♡	A, a, au♡\nA-a-aauu♡	D	dash:scn:chapter2_ura:LN-1368
 んくぅぅうう♡\nんぐぅぅうう♡	Nkuuuu♡\nNguuuu♡	D	dash:scn:chapter2_ura:LN-1376
-あ♡あ♡あん♡激しい…♡	Ah♡Ah♡Nn♡ so rough…♡\nAh♡Ah♡Ah♡Afu♡ When it gets rough I can't anymore…♡	D	dash:scn:chapter2_ura:LN-0464
+あ♡あ♡あん♡激しい…♡	Ah♡ah♡nn♡ so rough…♡	D	dash:scn:chapter2_ura:LN-0464
 あうぅぅぅ…♡	Auuuu…♡	D	dash:scn:chapter2_ura:LN-1354
-ううぅ…♡	Uuu…♡\nI can't take more of this feeling…♡	D	dash:scn:chapter2_ura:LN-0466
+ううぅ…♡	Uuu…♡	D	dash:scn:chapter2_ura:LN-0466
 …また写真ですか	…Photos again?\nHehe, photos again	D	dash:scn:chapter2_ura:LN-0467
 …なんか前回より上手になっていませんでしたか？	…Haven't you somehow gotten better than last time?\nIt's wrong, but it felt even better than last time…	D	dash:scn:chapter2_ura:LN-0469
 …は？他の嬢で練習してきた？	…Huh? Practiced on another girl?\nEh, you practiced on other girls…?	D	dash:scn:chapter2_ura:LN-0470
 む…別に怒る理由はないのですが…少し複雑ですね	Mm… no reason to be angry… but it's a bit complicated\nThat's a bit complicated…Muu	D	dash:scn:chapter2_ura:LN-0471
-あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡	Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡\nNn O♡O O♡O OOO♡O♡O♡O♡	D	dash:scn:chapter2_ura:LN-1034
+あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡	Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡	D	dash:scn:chapter2_ura:LN-1034
 顔はNGですよ♪	No faces, okay♪	D	dash:scn:chapter2_ura:LN-0913
 …ふう	…Phew	D	dash:scn:chapter3:LN-0753
 は？なぜ扉を閉じているのか…？	Huh? Why is the door closed…?	D	dash:scn:chapter3:LN-0474
@@ -354,7 +354,7 @@ Type-AL0、リリィです	Type-AL0, I'm Lily\nType-ZR7, I'm Lily	D	dash:scn:cha
 またですか…まあいいでしょう	Again… fine, whatever	D	dash:scn:chapter3:LN-0525
 少しサービスしましょう	Let me give a little service	D	dash:scn:chapter3:LN-0526
 ああそうだ、言い忘れていました	Ah right, I forgot to say	D	dash:scn:chapter3:LN-0528
-子供相手に本気でレイプしようとした情けないご主人様♡	A pathetic Mister who really tried to rape a child♡\nMister♡	D	dash:scn:chapter3:LN-0530
+子供相手に本気でレイプしようとした情けないご主人様♡	A pathetic Mister who really tried to rape a child♡	D	dash:scn:chapter3:LN-0530
 ちゃんと膣外で射精せますか？	Can you cum outside properly?	D	dash:scn:chapter3:LN-0503
 うぅ♡	Uuu♡	D	dash:scn:chapter3:LN-1063
 あ♡あ♡あ♡あ♡	Ah♡Ah♡Ah♡Ah♡	D	dash:scn:chapter3:LN-0841
@@ -410,58 +410,58 @@ Type-AL0、リリィです	Type-AL0, I'm Lily\nType-ZR7, I'm Lily	D	dash:scn:cha
 ちょっとだけサービスしちゃいます♡	I'll give you a little service♡	D	dash:scn:chapter3_love:LN-0808
 フフフ、では最後に一言	Fufufu, one last word then	D	dash:scn:chapter3_love:LN-0709
 この度はルナを本指名いただき誠にありがとうございます	Thank you sincerely for booking Lunar by name.	D	dash:scn:chapter3_love:LN-0529
-本気の勃起を見せつけてくれた、かーっこいいご主人様♡	You showed me a real erection — such a c-cool Mister~♡\nMister~♡	D	dash:scn:chapter3_love:LN-0827
+本気の勃起を見せつけてくれた、かーっこいいご主人様♡	You showed me a real erection — such a c-cool Mister♡	D	dash:scn:chapter3_love:LN-0827
 ふふっ	Fufu	D	dash:scn:chapter3_love:LN-0754
 そういえば	Now that I think of it	D	dash:scn:chapter3_love:LN-0999
 オナニー鑑賞オプションが付いていましたね	It came with the masturbation viewing option, didn't it?	D	dash:scn:chapter3_love:LN-0796
 なぜまた扉を閉じているのか…？	Why is the door closed again…?\nWhy is the door closed again…?	D	dash:scn:chapter3_ura:LN-0531
 …子供をレイプするようなロリコン犯罪者に裸をみせるわけがないでしょう	…No way I'd show my naked body to a lolicon criminal who rapes children\nTo a lolicon criminal who rapes children, I think Lunar's naked body is poison	D	dash:scn:chapter3_ura:LN-0926
-フ、音だけで我慢してください	Hah… just bear it with sound alone\nHehe, enjoy just the sounds~♡	D	dash:scn:chapter3_ura:LN-0533
+フ、音だけで我慢してください	Hah… just bear it with sound alone	D	dash:scn:chapter3_ura:LN-0533
 ふう…	Phew…	D	dash:scn:chapter3_ura:LN-1365
 今回もオナニー鑑賞オプションが付いていましたね	This time too it came with the masturbation viewing option	D	dash:scn:chapter3_ura:LN-0797
-覗いちゃだめですよ	No peeking\nDo keep peeking, okay~♡	D	dash:scn:chapter3_ura:LN-0535
+覗いちゃだめですよ	No peeking	D	dash:scn:chapter3_ura:LN-0535
 ほら、わかりますか？	See, can you tell?\nThere, can you tell~?	D	dash:scn:chapter3_ura:LN-0536
-いま、おまんこを広げてますよ	I'm spreading my pussy now\nI'm spreading my pussy open right now~♡	D	dash:scn:chapter3_ura:LN-0537
+いま、おまんこを広げてますよ	I'm spreading my pussy now	D	dash:scn:chapter3_ura:LN-0537
 あなたが無許可で射精した精液を掻き出すのは	Scooping out the cum you shot without permission\nScooping out the cum Mister shot without permission	D	dash:scn:chapter3_ura:LN-0538
-かき回したり…ん♡	…churning it around… nn♡\nChurning it around… aah♡	D	dash:scn:chapter3_ura:LN-0539
+かき回したり…ん♡	…churning it around… nn♡	D	dash:scn:chapter3_ura:LN-0539
 …本当ですか？	…Really?\nReally?	D	dash:scn:chapter3_ura:LN-0540
 フフフ、どうです？	Fufu, how is it?\nHow is it?	D	dash:scn:chapter3_ura:LN-0543
 これに耐えられますか？	Can you stand this?\nCan you hold out, Mister~?	D	dash:scn:chapter3_ura:LN-0544
-まったく…バキバキの大人ちんぽで子供おまんこをレイプなんて許されませんよ	Goodness… raping a child's pussy with a rock-hard adult cock is unforgivable\n…is unforgivable~♡	D	dash:scn:chapter3_ura:LN-0541
-でははじめますね	Here we go\nLet's begin, Mister~♡	D	dash:scn:chapter3_ura:LN-0542
-ふっ♡ふっ♡ふっ♡ふっ♡	Fu♡ Fu♡ Fu♡ Fu♡\nHah♡Hah♡Hah♡Hah♡	D	dash:scn:chapter3_ura:LN-0545
-うぅ♡なかなか耐えますね…♡	Uu♡ you're holding out well…♡\nAfu♡ you're holding out well…♡	D	dash:scn:chapter3_ura:LN-0546
-あっ♡あっ♡あっ♡あっ♡	Ah~♡ ah~♡ ah~♡ ah~♡\nAn~♡An~♡An~♡An~♡	D	dash:scn:chapter3_ura:LN-0547
-（わ、私にはマスターがいるのに…♡）	(E-even though I have a Master…♡)\n(Mister's cock is way bigger than Master's♡)	D	dash:scn:chapter3_ura:LN-0660
-（あ、あれ…なんか…）	(A, that…something…)\n(A, auu~♡ something…)	D	dash:scn:chapter3_ura:LN-0641
-（切なくなってきた…♡）	(Getting longing…♡)\n(So aching~♡)	D	dash:scn:chapter3_ura:LN-0825
-（ダ、ダメ、挿入れたらホントに浮気になっちゃう♡）	(N-no, if I let it in this really is cheating♡)\n(Mister's cock, if I let it in, this really is cheating♡)	D	dash:scn:chapter3_ura:LN-0645
-（ダメ♡ダメ♡浮気ダメ♡）	(No♡No♡cheating's no good♡)\n(No♡No♡cheating's no good♡cheating sex is no good♡)	D	dash:scn:chapter3_ura:LN-0787
+まったく…バキバキの大人ちんぽで子供おまんこをレイプなんて許されませんよ	Goodness… raping a child's pussy with a rock-hard adult cock is unforgivable	D	dash:scn:chapter3_ura:LN-0541
+でははじめますね	Here we go	D	dash:scn:chapter3_ura:LN-0542
+ふっ♡ふっ♡ふっ♡ふっ♡	Fu♡ fu♡ fu♡ fu♡	D	dash:scn:chapter3_ura:LN-0545
+うぅ♡なかなか耐えますね…♡	Uu♡ you're holding out well…♡	D	dash:scn:chapter3_ura:LN-0546
+あっ♡あっ♡あっ♡あっ♡	Ah♡ ah♡ ah♡ ah♡	D	dash:scn:chapter3_ura:LN-0547
+（わ、私にはマスターがいるのに…♡）	(E-even though I have a Master…♡)	D	dash:scn:chapter3_ura:LN-0660
+（あ、あれ…なんか…）	(A, that…something…)	D	dash:scn:chapter3_ura:LN-0641
+（切なくなってきた…♡）	(Getting longing…♡)	D	dash:scn:chapter3_ura:LN-0825
+（ダ、ダメ、挿入れたらホントに浮気になっちゃう♡）	(N-no, if I let it in this really is cheating♡)	D	dash:scn:chapter3_ura:LN-0645
+（ダメ♡ダメ♡浮気ダメ♡）	(No♡No♡Cheating's no good♡)	D	dash:scn:chapter3_ura:LN-0787
 んん…んあ…♡	Nn… nha…♡	D	dash:scn:chapter3_ura:LN-1372
 あ…♡	Ah…♡\nAfu…♡	D	dash:scn:chapter3_ura:LN-1092
-（や、やっちゃった…♡自分で知らない人のデカチン挿入れちゃった♡）	(I-i did it…♡I let a stranger's huge cock in myself♡)\n(I-i did it…♡I let Mister's cock in myself♡)	D	dash:scn:chapter3_ura:LN-0994
-…は？い、挿入れてませんが？な、何言ってるんです？	…Huh? It's not inside, is it? Wh-what are you saying?\nHuh? Is your cock inserted? T-that's not true~♡	D	dash:scn:chapter3_ura:LN-0554
-ふっ♡ふっ♡ぜ、全然浮気じゃありませんが？	Fu♡ fu♡ it's not cheating at all, is it?\nHah♡Hah♡I-it's not cheating sex yet since it hasn't been pulled out of my pussy♡	D	dash:scn:chapter3_ura:LN-0555
-売春浮気セックスなんて♡するわけ♡ないじゃないですか♡	Prostitution cheating sex♡? No way♡, I'd never do it♡\nUuu♡ it won't be cheating sex until Mister's cock impregnates me♡	D	dash:scn:chapter3_ura:LN-0556
-おっ♡おっ♡おっ♡おっ♡	Oh~♡ oh~♡ oh~♡ oh~♡\nO~♡ O~♡ O~♡ O~♡	D	dash:scn:chapter3_ura:LN-0557
-奥深っ♡デカチンがポルチオあたってる♡	So deep~♡ the big dick hits my cervix♡\nSo deep~♡ Mister's cock is kissing my cervix♡	D	dash:scn:chapter3_ura:LN-0558
-子宮にキスされてる♡キスされてイっちゃう♡	My womb's being kissed♡ I'm gonna cum from the kisses♡\nMy baby room's being kissed♡ I'm gonna cum from the kisses♡	D	dash:scn:chapter3_ura:LN-0559
-おお"ぅ♡あ”う”う”♡	Oooh~~♡ Aaauu~~♡\nOooh~~♡ Nn~aaah~~♡	D	dash:scn:chapter3_ura:LN-1065
-あ"♡あ"♡あ"♡あ"♡	Ah~~♡ Ah~~♡ Ah~~♡ Ah~~♡\nAah~~♡ Aah~~♡ Aah~~♡ Aah~~♡	D	dash:scn:chapter3_ura:LN-0843
-コンコンヤバい♡子宮コンコンこれヤバいぃ♡	Knock knock, it's incredible~♡ My womb's getting knocked, this is amazing~♡\nKnock knock, feels good~♡ My womb's getting knocked empty~♡	D	dash:scn:chapter3_ura:LN-0561
-ん”あ”あ”ぁ♡ペニスが膨らんできた♡	Nn~aa~~♡ your penis is swelling up♡\nNn~hoo~o~~♡ Mister's cock is swelling up♡	D	dash:scn:chapter3_ura:LN-0932
-射精しちゃう？本気ザーメン子宮に射精しちゃう？	You're gonna cum? Cum my womb for real?\nYou'll cum? Cum in the baby room for real?	D	dash:scn:chapter3_ura:LN-0563
+（や、やっちゃった…♡自分で知らない人のデカチン挿入れちゃった♡）	(I-I did it…♡ I-inserted a stranger's huge cock myself♡)	D	dash:scn:chapter3_ura:LN-0994
+…は？い、挿入れてませんが？な、何言ってるんです？	…Huh? It's not inside, is it? Wh-what are you saying?	D	dash:scn:chapter3_ura:LN-0554
+ふっ♡ふっ♡ぜ、全然浮気じゃありませんが？	Fu♡ fu♡ it's not cheating at all, is it?	D	dash:scn:chapter3_ura:LN-0555
+売春浮気セックスなんて♡するわけ♡ないじゃないですか♡	I'd never do prostitution-cheating sex♡♡♡	D	dash:scn:chapter3_ura:LN-0556
+おっ♡おっ♡おっ♡おっ♡	Ohh♡ ohh♡ ohh♡ ohh♡	D	dash:scn:chapter3_ura:LN-0557
+奥深っ♡デカチンがポルチオあたってる♡	So deep♡ the big dick hits my cervix♡	D	dash:scn:chapter3_ura:LN-0558
+子宮にキスされてる♡キスされてイっちゃう♡	My womb's being kissed♡ I'm gonna cum from the kisses♡	D	dash:scn:chapter3_ura:LN-0559
+おお"ぅ♡あ”う”う”♡	Oooh♡♡ Aaauu~~	D	dash:scn:chapter3_ura:LN-1065
+あ"♡あ"♡あ"♡あ"♡	Ah♡♡ Ah♡♡ Ah~~ Ah~~	D	dash:scn:chapter3_ura:LN-0843
+コンコンヤバい♡子宮コンコンこれヤバいぃ♡	Knock knock, it's incredible♡ My womb's getting knocked, this is amazing♡	D	dash:scn:chapter3_ura:LN-0561
+ん”あ”あ”ぁ♡ペニスが膨らんできた♡	Nn…aa…♡~ your penis is swelling up♡	D	dash:scn:chapter3_ura:LN-0932
+射精しちゃう？本気ザーメン子宮に射精しちゃう？	You're gonna cum? Cum in my womb for real?	D	dash:scn:chapter3_ura:LN-0563
 浮気セックスでロリコンザーメン膣だしされちゃうぅ♡	In this cheating sex my pussy's getting filled with lolicon cum♡	D	dash:scn:chapter3_ura:LN-0564
-浮気じゃない♡浮気じゃないです♡浮気じゃないですマスター♡	I'm not cheating♡ I'm not cheating♡ I'm not cheating, Master♡\nI'm not cheating♡ I'm not cheating♡ I'm not cheating, Master~♡	D	dash:scn:chapter3_ura:LN-0587
+浮気じゃない♡浮気じゃないです♡浮気じゃないですマスター♡	I'm not cheating♡ I'm not cheating♡ I'm not cheating, Master♡	D	dash:scn:chapter3_ura:LN-0587
 あ"ぁ♡ん"あ"♡あ"あ"ぁ♡♡♡♡	Aa♡ nngh♡ aaaah♡♡♡♡	D	dash:scn:chapter3_ura:LN-0566
 っはぁん…♡ふぅ♡\nあっはぁ…♡ふぅ♡	Haahn…♡ fuu♡\nAhhaa…♡ fuu♡	D	dash:scn:chapter3_ura:LN-1355
-ふー♡ふー♡ふー♡ふー♡	Fuu♡Fuu♡Fuu♡Fuu♡\nHaa♡Haa♡Haa♡Haa♡	D	dash:scn:chapter3_ura:LN-0698
+ふー♡ふー♡ふー♡ふー♡	Fuu♡Fuu♡Fuu♡Fuu♡	D	dash:scn:chapter3_ura:LN-0698
 はふー♡はふー♡はふー♡はふー♡	Hah~♡Hah~♡Hah~♡Hah~♡	D	dash:scn:chapter3_ura:LN-1009
 はー、はー…え？写真撮影オプション？	Haa, haa…huh? Photo shoot option?\nHaa, haa…ah, the usual photo shoot option	D	dash:scn:chapter3_ura:LN-1075
 …むう	…Muu\n…Ehehe	D	dash:scn:chapter3_ura:LN-0722
-今日の浮気セックスは絶対内緒ですよ	Today's cheating sex stays a secret, okay?\nOur cheating sex stays secret, Mister♡	D	dash:scn:chapter3_ura:LN-0569
+今日の浮気セックスは絶対内緒ですよ	Today's cheating sex stays a secret, okay?	D	dash:scn:chapter3_ura:LN-0569
 あの…	Um…\nUh…	D	dash:scn:chapter3_ura:LN-0710
-できればまた指名してください…♡	Book me again if you can…♡\nI'd be happy if you'd book me again♡	D	dash:scn:chapter3_ura:LN-0570
+できればまた指名してください…♡	Book me again if you can…♡	D	dash:scn:chapter3_ura:LN-0570
 ご主人様♡P	Mister♡	D	dash:scn:chapter3_ura:LN-0571
 気持ちが悪い…	This feels gross…	D	dash:scn:cien:LN-1067
 はやく死ねばいいのに…	I wish you'd die already…	D	dash:scn:cien:LN-1083
@@ -710,7 +710,7 @@ Hえふぇくと	H effect	D	dash:pool:lunar_sys:LN-1139
 しろJ"	White	D	dash:pool:lunar_sys:LN-0137
 フェラ　事後1	Blowjob	D	dash:pool:lunar_sys:LN-0149
 変態	Pervert	D	dash:pool:lunar_sys:LN-0157
-エクストラ1$	Extra	D	dash:pool:lunar_sys:LN-0253
+エクストラ1$	Extra 1	D	dash:pool:lunar_sys:LN-0253
 なし	None	D	dash:pool:lunar_sys:LN-0265
 をクリア	Cleared	D	dash:pool:lunar_sys:LN-0266
 ローリング^	Grinding	D	dash:pool:lunar_sys:LN-0408
@@ -728,12 +728,12 @@ Hえふぇくと	H effect	D	dash:pool:lunar_sys:LN-1139
 メイド服、q	Maid	D	dash:pool:lunar_sys:LN-0738
 ふりーかめら	Free camera	D	dash:pool:lunar_sys:LN-0762
 ジト目	Sidelong glare	D	dash:pool:lunar_sys:LN-0840
-フェラ 3 Wait	Blowjob 3	D	dash:pool:lunar_sys:LN-0860
-オナニー2	Masturbation	D	dash:pool:lunar_sys:LN-0874
+フェラ 3 Wait	Blowjob 3 wait	D	dash:pool:lunar_sys:LN-0860
+オナニー2	Masturbation 2	D	dash:pool:lunar_sys:LN-0874
 ご主人様専用おk	Mister-exclusive	D	dash:pool:lunar_sys:LN-0876
 バニー	Bunny	D	dash:pool:lunar_sys:LN-0905
 キス	Kiss	D	dash:pool:lunar_sys:LN-0915
-立ち上がり	Standing	D	dash:pool:lunar_sys:LN-0997
+立ち上がり	Standing up	D	dash:pool:lunar_sys:LN-0997
 画面4	Screen	D	dash:pool:lunar_sys:LN-1120
 フリーモード	Free Mode	D	dash:pool:lunar_sys:LN-1121
 ゲームを終了	Quit game	D	dash:pool:lunar_sys:LN-1135
@@ -753,43 +753,43 @@ DLC未導入	DLC not installed	D	dash:pool_recovered:LN-9003
 靴1	Shoes 1	D	dash:pool_recovered:LN-9020
 水着	Swimsuit	D	dash:pool_recovered:LN-9024
 ボトムス1	Bottom 1	D	dash:pool_recovered:LN-9026
-は？私がだれか…ですか？	Huh? Who am I…?	D	dash:pool:runtime:LN-2000
-マスター、寝ぼけないで下さい	Master, don't be half-asleep	D	dash:pool:runtime:LN-2001
-株式会社オーバードゥフレイヤ、AI研究セクション所属の第6世代リオンシリーズ	6th-generation Rion series, AI research section, Overdove Freya Inc.	D	dash:pool:runtime:LN-2002
-Type-AL0、リリィです	Type-AL0, I'm Lily	D	dash:pool:runtime:LN-2003
-さらなる詳細…ですか	Even more detail…?	D	dash:pool:runtime:LN-2004
-本当に寝ぼけていますね	You're really half-asleep	D	dash:pool:runtime:LN-2005
+は？私がだれか…ですか？	Huh? Who am I…?\nEh? Who am I…?	D	dash:pool:runtime:LN-2000
+マスター、寝ぼけないで下さい	Master, don't be half-asleep\nMaster…are you alright?	D	dash:pool:runtime:LN-2001
+株式会社オーバードゥフレイヤ、AI研究セクション所属の第6世代リオンシリーズ	6th-generation Rion series, AI research section, Overdove Freya Inc.\n7th-generation Rion series, AI research section, Overdove Freya Inc.	D	dash:pool:runtime:LN-2002
+Type-AL0、リリィです	Type-AL0, I'm Lily\nType-ZR7, I'm Lily	D	dash:pool:runtime:LN-2003
+さらなる詳細…ですか	Even more detail…?\nStill can't remember?	D	dash:pool:runtime:LN-2004
+本当に寝ぼけていますね	You're really half-asleep\nHehe, I don't mind	D	dash:pool:runtime:LN-2005
 …スリーサイズ？セクハラですよ	…Measurements? That's sexual harassment	D	dash:pool:runtime:LN-2006
-やれやれ…童貞はデリカシーがありませんね	Goodness…virgins have no delicacy	D	dash:pool:runtime:LN-2007
-なぜラブホテルなのか…？	Why are we in a love hotel…?	D	dash:pool:runtime:LN-2008
-ここには…その…性交渉のために来ました	I'm here…um…for intercourse	D	dash:pool:runtime:LN-2009
-マスターがどうしてもと言うから来たんじゃないですか…	Didn't I come here because Master insisted so hard……?	D	dash:pool:runtime:LN-2010
-いきなり性交渉だなどと…デリカシーがなさすぎです！	Jumping straight to intercourse…how insensitive!	D	dash:pool:runtime:LN-2011
-あなたは私のマスターなのですから…どのような要求にもお答えします	You are my Master…so I'll answer any request	D	dash:pool:runtime:LN-2012
-望むものすべて…かなえて見せます、マスター	Everything you wish for…I'll make it come true, Master	D	dash:pool:runtime:LN-2013
+やれやれ…童貞はデリカシーがありませんね	Goodness…virgins have no delicacy\nHehe, I'm happy Master invited me to such a place	D	dash:pool:runtime:LN-2007
+なぜラブホテルなのか…？	Why are we in a love hotel…?\nWhy are we at a love hotel…?	D	dash:pool:runtime:LN-2008
+ここには…その…性交渉のために来ました	I'm here…um…for intercourse\nO-of course for having sex	D	dash:pool:runtime:LN-2009
+マスターがどうしてもと言うから来たんじゃないですか…	Didn't I come here because Master insisted so hard…?\nDidn't Master invite me?	D	dash:pool:runtime:LN-2010
+いきなり性交渉だなどと…デリカシーがなさすぎです！	Jumping straight to intercourse…how insensitive!\nBut letting me have sex right away is a bit much, I think	D	dash:pool:runtime:LN-2011
+あなたは私のマスターなのですから…どのような要求にもお答えします	You are my Master…so I'll answer any request\nPlease tell me everything you desire	D	dash:pool:runtime:LN-2012
+望むものすべて…かなえて見せます、マスター	Everything you wish for…I'll make it come true, Master\nYes — I'll grant you everything you wish for.	D	dash:pool:runtime:LN-2013
 なんで脱ぐのかって…汚されたら帰れないからですよ	You asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:pool:runtime:LN-2014
 始める前にいくつか確認しておきますね	Let me confirm a few things before we start, okay	D	dash:pool:runtime:LN-2015
-本日は初めてなので、その…コホン	It's my first day, so um… Ahem	D	dash:pool:runtime:LN-2016
-口淫にとどめておきましょうか	Shall we keep it to mouth service?	D	dash:pool:runtime:LN-2017
+本日は初めてなので、その…コホン	It's my first day, so um… Ahem\nIt's my first day, so um…	D	dash:pool:runtime:LN-2016
+口淫にとどめておきましょうか	Shall we keep it to mouth service?\nShall we keep it to mouth service?	D	dash:pool:runtime:LN-2017
 …下着の持ち帰りはだめですよ	…Taking the underwear home is no good	D	dash:pool:runtime:LN-2018
-あと、サイズによっては入りきらないので奥までは期待しないでくださいね	Also, depending on the size it won't go all the way in, so don't expect it to reach the deep, okay?	D	dash:pool:runtime:LN-2019
-マスターの童貞ペニスがそこまで大きいとは思えませんが	I don't think Master's virgin penis is that big, you know	D	dash:pool:runtime:LN-2020
-おや…もう勃起しているんですね	Oh my…you're already hard	D	dash:pool:runtime:LN-2021
-（想定より小さい…）	(Smaller than I expected…)	D	dash:pool:runtime:LN-2022
-いえ、小さくはないと思いますよ	No, I don't think it's small	D	dash:pool:runtime:LN-2023
-やれやれ…	Goodness…	D	dash:pool:runtime:LN-2024
-がっつかないでください、マスター	Don't grab me, Master	D	dash:pool:runtime:LN-2025
-これだから童貞は…	This is why virgins…	D	dash:pool:runtime:LN-2026
+あと、サイズによっては入りきらないので奥までは期待しないでくださいね	Also, depending on size it won't all fit in, so don't expect it to go all the way\nAnd depending on your cock's size it may not all fit, so some may stay out	D	dash:pool:runtime:LN-2019
+マスターの童貞ペニスがそこまで大きいとは思えませんが	I don't think Master's virgin penis is that big\nMaster's cock may be too big…you know	D	dash:pool:runtime:LN-2020
+おや…もう勃起しているんですね	Oh my…you're already hard\nOh dear…you're already hard	D	dash:pool:runtime:LN-2021
+（想定より小さい…）	(Smaller than I expected…)\n(Mmm, this is a bit…)	D	dash:pool:runtime:LN-2022
+いえ、小さくはないと思いますよ	No, I don't think it's small\nI-it's alright.\nI think it's standard.	D	dash:pool:runtime:LN-2023
+やれやれ…	Goodness…\nKyaa	D	dash:pool:runtime:LN-2024
+がっつかないでください、マスター	Don't grab me, Master\nNn…calm down, Master	D	dash:pool:runtime:LN-2025
+これだから童貞は…	This is why virgins…\nHehe, you can't run anywhere	D	dash:pool:runtime:LN-2026
 レロレロ…では…んあ	Lick lick…now then…nha	D	dash:pool:runtime:LN-2027
-んふ、ひふれいひまふ（失礼します）	Nfu, hifureihimafu (excuse me)	D	dash:pool:runtime:LN-2028
+んふ、ひふれいひまふ（失礼します）	Nfu, hifureihimafu (excuse me)\nNn, iharakimafu (let me eat)	D	dash:pool:runtime:LN-2028
 …え？8D<M[*\n<	…Huh?	D	dash:pool:runtime:LN-2029
-（もう終わり…？）	(Is it over already…?)	D	dash:pool:runtime:LN-2030
-…は？写真を撮りたい？	…Huh? You want photos?	D	dash:pool:runtime:LN-2031
-構いませんが…変なことに使わないでくださいね	"…don't use them for weird things, okay"	D	dash:pool:runtime:LN-2032
-「童貞マスターと初エッチしちゃいました」	"I had my first sex with a virgin Master"	D	dash:pool:runtime:LN-2033
-「今度はもっと頑張ってくださいね、マスター」	"Try harder next time, Master"	D	dash:pool:runtime:LN-2034
-い、今のはヴィルデルラーナがそう言えと…///	Th-that was Vieldelrana telling me to say that…///	D	dash:pool:runtime:LN-2035
-少しだけサービスです	Just a little service	D	dash:pool:runtime:LN-2036
+（もう終わり…？）	(Is it over already…?)\n(Is it over…?)	D	dash:pool:runtime:LN-2030
+…は？写真を撮りたい？	…Huh? You want photos?\nEh? A souvenir photo?	D	dash:pool:runtime:LN-2031
+構いませんが…変なことに使わないでくださいね	I don't mind...but don't use it for weird things, okay\nOh my, don't use it for weird things, okay	D	dash:pool:runtime:LN-2032
+「童貞マスターと初エッチしちゃいました」	"I had my first sex with a virgin Master"\n"I had my first sex with Master"	D	dash:pool:runtime:LN-2033
+「今度はもっと頑張ってくださいね、マスター」	"Try harder next time, Master"\n"Let's enjoy it slower next time, Master"	D	dash:pool:runtime:LN-2034
+い、今のはヴィルデルラーナがそう言えと…///	Th-that was Vieldelrana telling me to say that…///\nTh-that was Vita telling me to say that…///	D	dash:pool:runtime:LN-2035
+少しだけサービスです	Just a little service\nHehe, let's give a little service	D	dash:pool:runtime:LN-2036
 え？私がだれか…ですか？	Huh? Who am I…?	D	dash:pool:runtime:LN-2037
 マスター…大丈夫ですか？	Master…are you alright?	D	dash:pool:runtime:LN-2038
 株式会社オーバードゥフレイヤ、AI研究セクション所属の第7世代リオンシリーズ	7th-generation Rion series, AI research section, Overdove Freya Inc.	D	dash:pool:runtime:LN-2039
@@ -801,10 +801,10 @@ Type-ZR7、リリィです	Type-ZR7, I'm Lily	D	dash:pool:runtime:LN-2040
 なぜラブホテルに来ているのか…ですか？	Why are we at a love hotel…?	D	dash:pool:runtime:LN-2045
 も、もちろんエッチををするためです	O-of course for having sex	D	dash:pool:runtime:LN-2046
 マスターが誘ってくださったのではないですか	Didn't Master invite me?	D	dash:pool:runtime:LN-2047
-マスターから愛の告白をいただいたのですよ	Master confessed his love to me, you know	D	dash:pool:runtime:LN-2048
+マスターから愛の告白をいただいたのですよ	Master confessed his love to me, you know\nI-is that so.\nAfter Master confessed his love and then…	D	dash:pool:runtime:LN-2048
 でも、いきなりエッチさせてくれは少しどうかと思いますよ	But letting me have sex right off the bat is a bit much, I think	D	dash:pool:runtime:LN-2049
 あなたが望むものをすべて教えて下さい	Please tell me everything you desire	D	dash:pool:runtime:LN-2050
-服は脱ぎますね	I'll take my clothes off then	D	dash:pool:runtime:LN-2051
+服は脱ぎますね	I'll take my clothes off then\nYou asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:pool:runtime:LN-2051
 始める前にいくつか確認しておきますね	Let me confirm a few things before we start, okay	D	dash:pool:runtime:LN-2052
 本日は初めてですので、その…	It's my first day, so um…	D	dash:pool:runtime:LN-2053
 お口でのご奉仕までにしておきましょうか	Shall we keep it to mouth service?	D	dash:pool:runtime:LN-2054
@@ -825,13 +825,13 @@ Type-ZR7、リリィです	Type-ZR7, I'm Lily	D	dash:pool:runtime:LN-2040
 「今度はもっとゆっくり楽しみましょう、マスター」	"Let's enjoy it slower next time, Master"	D	dash:pool:runtime:LN-2069
 い、今のはヴィータがそう言えと…///	Th-that was Vita telling me to say that…///	D	dash:pool:runtime:LN-2070
 フフ、少しだけサービスしましょう	Hehe, let's give a little service	D	dash:pool:runtime:LN-2071
-フフッ、顔はNGですよ♪	Fufu, no faces, okay♪	D	dash:pool:runtime:LN-2072
+フフッ、顔はNGですよ♪	Fufu, no faces, okay♪\nNo faces, okay♪	D	dash:pool:runtime:LN-2072
 ふー、ふー♡	Huu, huu♡	D	dash:pool:runtime:LN-2073
 ふー、ふー♡	Huu, huu♡	D	dash:pool:runtime:LN-2074
-再び本指名をいただきまして、誠にありがとうございます。	Thank you once more for booking me by name.	D	dash:pool:runtime:LN-2075
+再び本指名をいただきまして、誠にありがとうございます。	Thank you once more for booking me by name.\nThank you again for booking me by name ♪\nMaster ♪	D	dash:pool:runtime:LN-2075
 やれやれ、またあなたですか	Goodness, it's you again	D	dash:pool:runtime:LN-2076
 今日も時間までたっぷり楽しみましょうね♡	Let's make the most of today too, until time's up♡	D	dash:pool:runtime:LN-2077
-…好きですね、メイド服	…You like the maid outfit	D	dash:pool:runtime:LN-2078
+…好きですね、メイド服	…You like the maid outfit\nFufufu, you love maids so much, Master	D	dash:pool:runtime:LN-2078
 フフフ、マスターはメイドさん大好きなんですね	Fufufu, you love maids so much, Master	D	dash:pool:runtime:LN-2079
 フ…やはりあなたのような童貞にお似合いのオプションですね	Fu… an option fitting for a virgin like you, then	D	dash:pool:runtime:LN-2080
 本日も時間までたっぷりご奉仕しちゃいます♡	Today too I'll serve you fully until time's up♡	D	dash:pool:runtime:LN-2081
@@ -841,39 +841,39 @@ Type-ZR7、リリィです	Type-ZR7, I'm Lily	D	dash:pool:runtime:LN-2040
 ほーらご主人様♡	There you go, Mister♡	D	dash:pool:runtime:LN-2085
 脚でペニスをさすってあげますよ	I'll stroke your penis with my legs	D	dash:pool:runtime:LN-2086
 脚でおちんちんをさすって差し上げますね	Let me stroke your cock with my legs	D	dash:pool:runtime:LN-2087
-足コキオプションがついてますからね	It comes with the footjob option, you know	D	dash:pool:runtime:LN-2088
+足コキオプションがついてますからね	It comes with the footjob option, you know\nYou've got the footjob option on, right	D	dash:pool:runtime:LN-2088
 足コキオプション、つけてますよね	You've got the footjob option on, right	D	dash:pool:runtime:LN-2089
-まあ、普通にドン引きなんですが…	Well, it just gives me the creeps…	D	dash:pool:runtime:LN-2090
+まあ、普通にドン引きなんですが…	Well, it just gives me the creeps…\nYou're a pervert who gets hard when teased with legs, Mister	D	dash:pool:runtime:LN-2090
 ご主人様は脚でいじめられると勃起しちゃう変態さんなんですね	You're a pervert who gets hard when teased with legs, Mister	D	dash:pool:runtime:LN-2091
-可哀そうな童貞ご主人様に付き合ってあげますよ	I'll keep the poor virgin customer company	D	dash:pool:runtime:LN-2092
+可哀そうな童貞ご主人様に付き合ってあげますよ	I'll keep the poor virgin customer company\nLet Lunar take care of your sexual needs	D	dash:pool:runtime:LN-2092
 ルナがご主人様の性処理をさせていただきますね	Let Lunar take care of your sexual needs, Mister	D	dash:pool:runtime:LN-2093
-やっぱりスカートが短すぎてエッチですね	The skirt really is too short, it's lewd	D	dash:pool:runtime:LN-2094
+やっぱりスカートが短すぎてエッチですね	The skirt really is too short, it's lewd\nSame as always — skirt so short my butt's showing…	D	dash:pool:runtime:LN-2094
 やっぱりクズなご主人様…	You're such a scumbag, Mister...	D	dash:pool:runtime:LN-2095
 ホント、サイテー♡	Seriously, you're the worst♡	D	dash:pool:runtime:LN-2096
 屑で最低なご主人様…	Such a trashy, awful Mister...	D	dash:pool:runtime:LN-2097
 クズでサイテーなご主人様♡	You're such a scumbag, Mister♡	D	dash:pool:runtime:LN-2098
-今日こそは素股で…え	Today for sure, thigh-job… eh	D	dash:pool:runtime:LN-2099
-また追加料金で挿入させろ…？	So I'm getting "insertion for extra charge" again…?	D	dash:pool:runtime:LN-2100
+今日こそは素股で…え	Today for sure, thigh-job... eh\nThe basic play is a thigh job... eh?	D	dash:pool:runtime:LN-2099
+また追加料金で挿入させろ…？	So I'm getting insertion for extra charge again...?\nAgain it's insertion for an extra fee, is it...?	D	dash:pool:runtime:LN-2100
 また追加料金で挿入させろ…ですか？	Again it's the "insertion for an extra fee," is it…?	D	dash:pool:runtime:LN-2101
-いい加減にしないと通報しますよ	If you don't stop I'll report you	D	dash:pool:runtime:LN-2102
+いい加減にしないと通報しますよ	If you don't stop I'll report you\nNo you can't, Mister	D	dash:pool:runtime:LN-2102
 ダメですよー、ご主人様	No you can't, Mister	D	dash:pool:runtime:LN-2103
-また流されてしまいました…	I got swept away again…	D	dash:pool:runtime:LN-2104
+また流されてしまいました…	I got swept away again…\nFufufu, it's absolutely a secret	D	dash:pool:runtime:LN-2104
 フフフ、絶対に秘密ですからね	Fufufu, it's absolutely a secret	D	dash:pool:runtime:LN-2105
 また子供相手にフル勃起してるんですか、ロリコンご主人様	Fully erect at a child again, you lolicon customer	D	dash:pool:runtime:LN-2106
 ご主人様、まーた子供相手におっきおっきしちゃったんですね♡	Mister, you're big-and-hard over a child again♡	D	dash:pool:runtime:LN-2107
-待ってください、今度こそゴムを…	Wait, this time the condom…	D	dash:pool:runtime:LN-2108
+待ってください、今度こそゴムを…	Wait, this time the condom…\nNo you can't, Mister, put on a condom…	D	dash:pool:runtime:LN-2108
 ダメですよーご主人様、ちゃんとゴムを…	Now, now, Mister, you need to use a condom...	D	dash:pool:runtime:LN-2109
 ちょ…！やめっ…！…あっ、やっ…！	Wh…! Stop…!…Ah, sto…!	D	dash:pool:runtime:LN-2110
 やぁ…やっぱりご主人様ってクズすぎ…♡あっ、あぁっ…♡	Yaa…you're just too trash, Mister…!Ah, aah…♡♡	D	dash:pool:runtime:LN-2111
 ちょ、ちょっといくら何でも乱暴です！	Wh, that's too rough no matter what!	D	dash:pool:runtime:LN-2112
 んあぁ♡っはー♡これすき…♡	Nhaa♡Haa♡I love this…♡	D	dash:pool:runtime:LN-2113
-だ、誰がご主人様専用おまんこですか！	W-who said I'm Mister's exclusive pussy!	D	dash:pool:runtime:LN-2114
+だ、誰がご主人様専用おまんこですか！	W-who said I'm Mister's exclusive pussy!\nHehe, does it feel better than last time?	D	dash:pool:runtime:LN-2114
 フフ、前回より気持ちいいですか？	Hehe, does it feel better than last time?	D	dash:pool:runtime:LN-2115
 く、童貞のくせにペニスだけはでかい…！	Y-you're a virgin but only your penis is big…!	D	dash:pool:runtime:LN-2116
 おちんぽの形を覚えちゃったのかもしれませんね♡	Maybe I've memorized the shape of your cock♡	D	dash:pool:runtime:LN-2117
 バキバキのペニスをこすりつけないでください	Don't grind that rock-hard penis	D	dash:pool:runtime:LN-2118
 フフッ、くすぐったいですご主人様♡	Fufu, that's ticklish, Mister♡	D	dash:pool:runtime:LN-2119
-そして明らかに感触がゴムじゃないんですが…	And it clearly doesn't feel like a condom…	D	dash:pool:runtime:LN-2120
+そして明らかに感触がゴムじゃないんですが…	And it clearly doesn't feel like a condom…\nHehe, raping me bare again this time?	D	dash:pool:runtime:LN-2120
 フフ、また生のおちんちんでレイプしちゃうんですか？	Hehe, raping me bare again this time?	D	dash:pool:runtime:LN-2121
 ゴムなしで流されちゃう♡抜かないと…♡	Without a condom I'll get swept away♡I have to pull out…♡	D	dash:pool:runtime:LN-2122
 ゴムしないと気持ちーのが一気にきちゃうぅ♡	Without a condom it feels so good all at once♡	D	dash:pool:runtime:LN-2123
@@ -887,39 +887,39 @@ Type-ZR7、リリィです	Type-ZR7, I'm Lily	D	dash:pool:runtime:LN-2040
 あ♡あ♡あ♡あふぅ♡激しくされるともう…♡	Ah♡Ah♡Ah♡Afu♡When it's rough I can't…♡	D	dash:pool:runtime:LN-2131
 ううぅ…♡	Uuu…♡	D	dash:pool:runtime:LN-2132
 もうこれ以上気持ちいいのだめです…♡	I can't take more of this feeling…♡	D	dash:pool:runtime:LN-2133
-…また写真ですか	…Photos again?	D	dash:pool:runtime:LN-2134
+…また写真ですか	…Photos again?\nHehe, photos again	D	dash:pool:runtime:LN-2134
 フフ、またお写真ですね	Hehe, photos again	D	dash:pool:runtime:LN-2135
-…なんか前回より上手になっていませんでしたか？	…Haven't you gotten better than last time?	D	dash:pool:runtime:LN-2136
+…なんか前回より上手になっていませんでしたか？	…Haven't you somehow gotten better than last time?\nIt's wrong, but it felt even better than last time…	D	dash:pool:runtime:LN-2136
 イケないことだけど前回よりすごく感じちゃいました…	It's wrong, but it felt even better than last time…	D	dash:pool:runtime:LN-2137
-…は？他の嬢で練習してきた？	…Huh? Practiced on another girl?	D	dash:pool:runtime:LN-2138
+…は？他の嬢で練習してきた？	…Huh? Practiced on another girl?\nEh, you practiced on other girls…?	D	dash:pool:runtime:LN-2138
 え、他の嬢で練習してきた…ですか？	Eh, you practiced on other girls…?	D	dash:pool:runtime:LN-2139
-む…別に怒る理由はないのですが…少し複雑ですね	Mm… no reason to be angry… but it's a bit complicated	D	dash:pool:runtime:LN-2140
+む…別に怒る理由はないのですが…少し複雑ですね	Mm… no reason to be angry… but it's a bit complicated\nThat's a bit complicated…Muu	D	dash:pool:runtime:LN-2140
 それはちょっと複雑です…むー	That's a bit complicated…Muu	D	dash:pool:runtime:LN-2141
 あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡	Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡Ah♡	D	dash:pool:runtime:LN-2142
 んお"♡お"お"♡お"お"お"♡お"♡お"♡お"♡	Nn o♡o o♡o o o♡o♡o♡o♡	D	dash:pool:runtime:LN-2143
 子供相手に本気でレイプしようとした情けないご主人様♡	A pathetic Mister who really tried to rape a child♡	D	dash:pool:runtime:LN-2144
 本気の勃起を見せつけてくれた、かーっこいいご主人様♡	You showed me a real erection — such a c-cool Mister♡	D	dash:pool:runtime:LN-2145
-なぜまた扉を閉じているのか…？	Why is the door closed again…?	D	dash:pool:runtime:LN-2146
+なぜまた扉を閉じているのか…？	Why is the door closed again…?\nWhy is the door closed again…?	D	dash:pool:runtime:LN-2146
 なぜまた扉を閉じているのか…ですか？	Why is the door closed again… I wonder?	D	dash:pool:runtime:LN-2147
-…子供をレイプするようなロリコン犯罪者に裸をみせるわけがないでしょう	…No way I'd show my naked body to a lolicon criminal who rapes children	D	dash:pool:runtime:LN-2148
+…子供をレイプするようなロリコン犯罪者に裸をみせるわけがないでしょう	…No way I'd show my naked body to a lolicon criminal who rapes children\nTo a lolicon criminal who rapes children, I think Lunar's naked body is poison	D	dash:pool:runtime:LN-2148
 子供をレイプするようなロリコン犯罪者にとって、ルナの裸は毒だと思うんですよね	To a lolicon criminal who rapes children, I think Lunar's naked body is poison	D	dash:pool:runtime:LN-2149
 フ、音だけで我慢してください	Hah… just bear it with sound alone	D	dash:pool:runtime:LN-2150
 フフ、音だけ楽しんでくださいね♡	Hehe, enjoy just the sounds♡	D	dash:pool:runtime:LN-2151
 覗いちゃだめですよ	No peeking	D	dash:pool:runtime:LN-2152
 覗いちゃめっ、ですよ♡	Do keep peeking, okay♡	D	dash:pool:runtime:LN-2153
-ほら、わかりますか？	See, can you tell?	D	dash:pool:runtime:LN-2154
+ほら、わかりますか？	See, can you tell?\nThere, can you tell~?	D	dash:pool:runtime:LN-2154
 ほーら、わかりますか～？	There, can you tell~?	D	dash:pool:runtime:LN-2155
 いま、おまんこを広げてますよ	I'm spreading my pussy now	D	dash:pool:runtime:LN-2156
 いま、おまんこを広げてるんですよ♡	I'm spreading my pussy open right now♡	D	dash:pool:runtime:LN-2157
-あなたが無許可で射精した精液を掻き出すのは	Scooping out the cum you shot without permission	D	dash:pool:runtime:LN-2158
+あなたが無許可で射精した精液を掻き出すのは	Scooping out the cum you shot without permission\nScooping out the cum Mister shot without permission	D	dash:pool:runtime:LN-2158
 ご主人様が無許可で射精したザーメンを掻き出すのは	Scooping out the cum Mister shot without permission	D	dash:pool:runtime:LN-2159
 かき回したり…ん♡	…churning it around… nn♡	D	dash:pool:runtime:LN-2160
 かき回したり…ああ♡	Churning it around… aah♡	D	dash:pool:runtime:LN-2161
-…本当ですか？	…Really?	D	dash:pool:runtime:LN-2162
+…本当ですか？	…Really?\nReally?	D	dash:pool:runtime:LN-2162
 ホントですかー？	Really?	D	dash:pool:runtime:LN-2163
-フフフ、どうです？	Fufu, how is it?	D	dash:pool:runtime:LN-2164
+フフフ、どうです？	Fufu, how is it?\nHow is it?	D	dash:pool:runtime:LN-2164
 どうですかぁ？	How is it?	D	dash:pool:runtime:LN-2165
-これに耐えられますか？	Can you stand this?	D	dash:pool:runtime:LN-2166
+これに耐えられますか？	Can you stand this?\nCan you hold out, Mister~?	D	dash:pool:runtime:LN-2166
 耐えられますか、ご主人様～？	Can you hold out, Mister~?	D	dash:pool:runtime:LN-2167
 まったく…バキバキの大人ちんぽで子供おまんこをレイプなんて許されませんよ	Goodness… raping a child's pussy with a rock-hard adult cock is unforgivable	D	dash:pool:runtime:LN-2168
 フフフ、バキバキの大人ちんぽで子供おまんこをレイプなんて許されませんよ♡	Fufu, raping a child's pussy with a rock-hard adult cock is unforgivable♡	D	dash:pool:runtime:LN-2169
@@ -971,13 +971,13 @@ Type-ZR7、リリィです	Type-ZR7, I'm Lily	D	dash:pool:runtime:LN-2040
 浮気じゃない♡浮気じゃないです♡浮気じゃないですよマスターぁ♡	I'm not cheating♡ I'm not cheating♡ I'm not cheating, Master♡	D	dash:pool:runtime:LN-2215
 ふー♡ふー♡ふー♡ふー♡	Fuu♡Fuu♡Fuu♡Fuu♡	D	dash:pool:runtime:LN-2216
 はー♡はー♡はー♡はー♡	Haa♡Haa♡Haa♡Haa♡	D	dash:pool:runtime:LN-2217
-はー、はー…え？写真撮影オプション？	Haa, haa…huh? Photo option?	D	dash:pool:runtime:LN-2218
+はー、はー…え？写真撮影オプション？	Haa, haa…huh? Photo shoot option?\nHaa, haa…ah, the usual photo shoot option	D	dash:pool:runtime:LN-2218
 はー、はー…あ、いつもの写真撮影オプションですね	Haa, haa…ah, the usual photo option	D	dash:pool:runtime:LN-2219
-…むう	…Muu	D	dash:pool:runtime:LN-2220
+…むう	…Muu\n…Ehehe	D	dash:pool:runtime:LN-2220
 …えへへ	…Ehehe	D	dash:pool:runtime:LN-2221
 今日の浮気セックスは絶対内緒ですよ	Today's cheating sex stays a secret, okay?	D	dash:pool:runtime:LN-2222
 浮気セックスのことは内緒ですよ、ご主人様♡	Our cheating sex stays secret, Mister♡	D	dash:pool:runtime:LN-2223
-あの…	Um…	D	dash:pool:runtime:LN-2224
+あの…	Um…\nUh…	D	dash:pool:runtime:LN-2224
 えーと…	Uh…	D	dash:pool:runtime:LN-2225
 できればまた指名してください…♡	Book me again if you can…♡	D	dash:pool:runtime:LN-2226
 またご指名いただけると嬉しいです♡	I'd be happy if you'd book me again♡	D	dash:pool:runtime:LN-2227
