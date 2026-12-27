@@ -92,13 +92,15 @@ namespace LunarI18n
 
         private static Camera ResolveCam()
         {
+            // stereo (real headset) first — CameraType.VR is editor-only
+            foreach (var cam in Camera.allCameras)
+                if (cam != null && cam.isActiveAndEnabled && cam.stereoEnabled) return cam;
             var c = Camera.main;
-            if (c != null && c.cameraType == CameraType.VR) return c;
-            if (c != null) return c; // flat gameplay: main camera still owns the box
+            if (c != null && c.isActiveAndEnabled) return c;
             foreach (var cam in Camera.allCameras)
-                if (cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return cam;
+                if (cam != null && cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return cam;
             foreach (var cam in Camera.allCameras)
-                if (cam.isActiveAndEnabled) return cam;
+                if (cam != null && cam.isActiveAndEnabled) return cam;
             return null;
         }
 

@@ -6,6 +6,7 @@ using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
+using Il2CppInterop.Runtime.Injection;
 using UnityEngine.UI;
 using TMPro;
 using BepInEx.Configuration;
@@ -58,6 +59,17 @@ namespace LunarI18n
         {
             Log = BepInEx.Logging.Logger.CreateLogSource("LunarI18n");
             LoadPairs();
+            // IL2CPP class injection: AddComponent<T> on custom MonoBehaviours
+            // throws TypeInitializationException (MethodInfoStoreGeneric_AddComponent…)
+            // unless the managed types are registered with the class injector first.
+            try
+            {
+                ClassInjector.RegisterTypeInIl2Cpp<DialogHeadFollow>();
+                ClassInjector.RegisterTypeInIl2Cpp<DialogFollowBinder>();
+                Log.LogInfo("[dialog] custom components registered with IL2CPP");
+            }
+            catch (Exception e) { Log.LogWarning("[dialog] ClassInjector registration: " + e.Message); }
+
             var h = new Harmony("lunar.i18n");
             h.Patch(AccessTools.Method(typeof(Text), "set_text"),
                 prefix: new HarmonyMethod(typeof(Plugin), nameof(TranslateText)),
@@ -1424,6 +1436,23 @@ namespace LunarI18n
 
 
         // Prefix on the one-shot XR placement: take over only while an XR camera is live.
+        internal static bool IsXrActive()
+        {
+            // CameraType.VR is an EDITOR-only flag; a real headset renders CameraType.Game
+            foreach (var cam in Camera.allCameras)
+                if (cam != null && cam.isActiveAndEnabled && cam.stereoEnabled) return true;
+            return false;
+        }
+
+        internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
+        {
+            if (rect == null) return null;
+            var follower = rect.GetComponent<DialogHeadFollow>();
+            if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
+            follower.Target = rect;
+            return follower;
+        }
+
         internal static bool _convHooksPatched;
         private static int _convTryCounter;
 
@@ -1466,25 +1495,14 @@ namespace LunarI18n
         private static bool DialogXrPrefix(Component __instance)
         {
             if (__instance == null) return true;
-            bool xr = false;
-            var m = Camera.main;
-            if (m != null && m.cameraType == CameraType.VR) xr = true;
-            if (!xr)
-                foreach (var c in Camera.allCameras)
-                    if (c.isActiveAndEnabled && c.cameraType == CameraType.VR) { xr = true; break; }
-            if (!xr) return true; // flat display: vanilla screen-projection owns placement
+            if (!IsXrActive()) return true; // flat display: vanilla screen-projection owns placement
 
-            var comp = __instance.GetComponent<DialogHeadFollow>();
-            if (comp == null) comp = __instance.gameObject.AddComponent<DialogHeadFollow>();
-            if (comp.Target == null)
-            {
-                // the visual is the world-space rect field, not the controller transform
-                var rf = __instance.GetType().GetField("conversationRect",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                var rt = rf != null ? rf.GetValue(__instance) as RectTransform : null;
-                if (rt != null) comp.Target = rt;
-            }
-            if (comp.Target != null) Log.LogInfo("[dialog] head-follow attached -> conversationRect");
+            var rf = __instance.GetType().GetField("conversationRect",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var rt = rf != null ? rf.GetValue(__instance) as RectTransform : null;
+            if (rt == null) return true; // no rect yet: let vanilla place once
+            var comp = AttachDialogFollower(rt);
+            Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
             return false; // skip vanilla anchor placement; follower owns the rect
         }
 
