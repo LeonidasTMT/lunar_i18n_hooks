@@ -44,7 +44,7 @@ GLOSSARY = {
     "まんこ":      ["pussy", "pump"],
     "素股":        ["thigh job", "thigh-job", "plain thrust"],
     "足コキ":      ["footjob", "foot job"],
-    "本指名":      ["booking by name", "booking me by name", "main order"],
+    "本指名":      ["booking by name", "booking me by name", "main order", "by name"],
     "ゴム":        ["condom"],
     "コンドーム":  ["condom"],
     "ご奉仕":      ["serve", "service"],
