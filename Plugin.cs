@@ -146,7 +146,7 @@ namespace LunarI18n
             // Il2CppInterop type wrappers can lag plugin Load by seconds; a per-frame
             // runner installs the identity hook the instant the type resolves so even
             // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
-            Log.LogInfo($"LunarI18n v2.7 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+            Log.LogInfo($"LunarI18n v2.8 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
         }
 
         // Il2CppInterop generates game-type wrappers lazily: at plugin Load() time
@@ -1013,33 +1013,60 @@ namespace LunarI18n
             return null;
         }
 
+        // element-0 reader for both System and Il2Cpp list types (Il2Cpp List<T> has
+        // Count + Item[] but no IList implementation)
+        private static string FirstListItem(object listObj)
+        {
+            if (listObj == null) return null;
+            var si = listObj as System.Collections.IList;
+            if (si != null) { if (si.Count > 0) return si[0] as string; return null; }
+            try
+            {
+                var t = listObj.GetType();
+                var countP = t.GetProperty("Count", FieldFlags);
+                if (countP == null) return null;
+                object cv = countP.GetValue(listObj, null);
+                int count = cv is int ci ? ci : Convert.ToInt32(cv);
+                if (count <= 0) return null;
+                var itemP = t.GetProperty("Item", FieldFlags);
+                if (itemP == null) return null;
+                object v = itemP.GetValue(listObj, new object[] { 0 });
+                return v as string;
+            }
+            catch { return null; }
+        }
+
         private static string ReadListField(object conv, string listName)
         {
             if (conv == null) return null;
             try
             {
                 // AUTHORITATIVE (Cpp2IL dump, acsharp/ConvData.cs): What/WhatLove are
-                // PROPERTIES (List<string>) over NativeFieldInfoPtr_What/_WhatLove.
+                // PROPERTIES over NativeFieldInfoPtr_What/_WhatLove, typed
+                // Il2CppSystem.Collections.Generic.List<string> — which does NOT
+                // implement System.Collections.IList, so read via Count+Item indexer.
                 var pw = conv.GetType().GetProperty(listName, FieldFlags);
                 if (pw != null)
                 {
                     object vp;
                     try { vp = pw.GetValue(conv, null); } catch { vp = null; }
-                    var plist = vp as System.Collections.IList;
-                    if (plist != null && plist.Count > 0) return plist[0] as string;
+                    string s = FirstListItem(vp);
+                    if (s != null) return s;
                 }
                 var fw = conv.GetType().GetField(listName, FieldFlags);
                 if (fw != null)
                 {
-                    var list = fw.GetValue(conv) as System.Collections.IList;
-                    if (list != null && list.Count > 0) return list[0] as string;
+                    string s = FirstListItem(fw.GetValue(conv));
+                    if (s != null) return s;
                 }
-                // name-drift fallback: first list field whose name contains the target
+                // name-drift fallback: first list member whose name contains the target
                 foreach (var f in conv.GetType().GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
                 {
                     if (f.Name.IndexOf(listName, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    var list = f.GetValue(conv) as System.Collections.IList;
-                    if (list != null && list.Count > 0) return list[0] as string;
+                    object v;
+                    try { v = f.GetValue(conv); } catch { continue; }
+                    string s = FirstListItem(v);
+                    if (s != null) return s;
                 }
             }
             catch { }
