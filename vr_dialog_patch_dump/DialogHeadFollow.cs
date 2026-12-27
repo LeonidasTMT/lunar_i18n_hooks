@@ -51,7 +51,7 @@ namespace LunarI18n
         // guard makes double execution in one frame a no-op.
         private static bool _censused;
 
-        internal static void Pump(float dt)
+        internal static void Pump(float dt, string carrier)
         {
             if (DialogHeadFollow.DebugOn && Camera.allCameras.Length > 0 && !_censused && Ms() > 3000)
             {
@@ -66,19 +66,95 @@ namespace LunarI18n
                 _censused = true;
             }
             for (int i = 0; i < Active.Count; i++)
-                if (Active[i] != null) Active[i].Step(dt);
+                if (Active[i] != null) Active[i].Step(dt, carrier);
         }
 
         private long _lastStepMs;
         private long _lastDtMs;
 
-        public void Step(float dt)
+        public void Step(float dt) { Step(dt, "unmarked"); }
+
+        public void Step(float dt, string carrier)
         {
             long now = DialogHeadFollow.Ms();
             if (now - _lastStepMs < 8) return;   // ~per-frame at 120Hz
             float d = _lastDtMs == 0 ? 0.016f : (now - _lastDtMs) / 1000f;
             _lastStepMs = now; _lastDtMs = now;
+            _carrier = carrier;
             StepBodyReal(d);
+        }
+
+        private string _carrier = "unmarked";
+        private bool _keepAliveStarted;
+        internal bool _snapped;
+
+        // Immediate initial placement, separate from continuous damping (expert P3).
+        public void InitializeAndSnap()
+        {
+            var cam = ResolveCam();
+            var own = Owned;
+            if (cam == null)
+            {
+                _log.LogInfo("[dialog] snap FAIL: no camera");
+                return;
+            }
+            Vector3 fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
+            fwd.Normalize();
+            _anchorFwd = fwd;
+            _hasAnchor = true;
+            Vector3 target = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+            Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
+            Quaternion flat = Quaternion.LookRotation(_anchorFwd, Vector3.up);
+            Quaternion rot = Quaternion.Slerp(flat, full, PitchBlend);
+            Vector3 from = own.position;
+            if (!_collected) CollectMoves();
+            own.SetPositionAndRotation(target, rot);
+            foreach (var mv in _moves)
+            {
+                var t = mv.Item1;
+                if (t == null) continue;
+                t.position = own.TransformPoint(mv.Item2);
+                t.rotation = own.rotation * mv.Item3;
+            }
+            _snapped = true;
+            _log.LogInfo(string.Format(
+                "[dialog] snap OK rect={0} from={1} to={2} cam={3}({4})",
+                own.name, from, target, cam.GetInstanceID(), cam.name));
+            LogHierarchy(own, cam);
+            if (!_keepAliveStarted)
+            {
+                _keepAliveStarted = true;
+                InvokeRepeating("KeepAliveTick", 0.016f, 0.016f);
+            }
+        }
+
+        private void KeepAliveTick()
+        {
+            // InvokeRepeating: Unity message pump on the injected component; realtime-paced.
+            if (Active.Contains(this)) Step(0.016f, "keepalive");
+        }
+
+        private void LogHierarchy(Transform own, Camera cam)
+        {
+            try
+            {
+                var sb = new System.Text.StringBuilder("[dialog] hierarchy rect=");
+                sb.Append(own.name);
+                Transform t = own;
+                for (int d = 0; d < 6 && t != null; d++)
+                {
+                    sb.Append(" <- ");
+                    sb.Append(t.parent != null ? t.parent.name : "ROOT");
+                    t = t.parent;
+                }
+                var canvas = own.GetComponentInParent<Canvas>();
+                sb.Append(" canvas=").Append(canvas != null ? canvas.name + "/" + canvas.renderMode : "NULL");
+                sb.Append(" children=").Append(own.childCount);
+                for (int i = 0; i < own.childCount && i < 5; i++) sb.Append(' ').Append(own.GetChild(i).name);
+                _log.LogInfo(sb.ToString());
+            }
+            catch (System.Exception e) { _log.LogWarning("[dialog] hierarchy log fail: " + e.Message); }
         }
 
         private static readonly Collider[] HitBuffer = new Collider[4];
@@ -159,7 +235,7 @@ namespace LunarI18n
             return null;
         }
 
-        private void LateUpdate() { Step(Time.deltaTime); }
+        private void LateUpdate() { Step(0.016f, "late"); }
 
         private void StepBodyReal(float dt)
         {
@@ -233,8 +309,9 @@ namespace LunarI18n
                 if (Ms() - _dbgMs > 1000)
                 {
                     _dbgMs = Ms();
-                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} dist={1:F2} cone={2:F1} blocked={3}",
-                        own2.name, Vector3.Distance(own2.position, cam.transform.position),
+                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6}",
+                        own2.name, _carrier, own2.position, cam.transform.position,
+                        Vector3.Distance(own2.position, cam.transform.position),
                         Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0));
                 }
             }
@@ -272,19 +349,24 @@ namespace LunarI18n
 
         internal static void Poll()
         {
+            try { PollStatic(true); } catch (System.Exception e) { Plugin.DiagErr("Poll", e); }
+        }
+
+        internal static void PollMaintenance()
+        {
             try
             {
                 long now = DialogHeadFollow.Ms();
                 if (now - _tS < 300) return;
                 _tS = now;
-                PollStatic();
+                PollStatic(false);
             }
-            catch { /* never let the dialog poll kill a set_text translation */ }
+            catch (System.Exception e) { Plugin.DiagErr("PollMaintenance", e); }
         }
 
-        private static void PollStatic()
+        private static void PollStatic(bool attachNow)
         {
-            if (!Plugin.IsXrActive()) { ExitLog("IsXrActive=false (no stereo camera)"); return; }
+            if (!Plugin.IsXrActive()) { if (attachNow) return; ExitLog("IsXrActive=false (no stereo camera)"); return; }
             var ct2 = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
             if (ct2 == null) { ExitLog("convType null"); return; }
             if (_f2 == null)
@@ -317,16 +399,22 @@ namespace LunarI18n
                 }
                 if (rect.GetComponent<DialogHeadFollow>() == null)
                 {
-                    Plugin.AttachDialogFollower(rect);
+                    var comp = Plugin.AttachDialogFollower(rect);
                     DialogHeadFollow._log.LogInfo("[dialog] poll attached follower to conversationRect " + rect.name);
-                    return;
+                    if (comp != null) comp.InitializeAndSnap();
+                }
+                else if (attachNow)
+                {
+                    var ex = rect.GetComponent<DialogHeadFollow>();
+                    if (ex != null && !ex._snapped) ex.InitializeAndSnap();
                 }
             }
-            if (!anyRect && DialogHeadFollow.DebugOn && Time.unscaledTime - _exitT > 5f)
+            if (!anyRect && DialogHeadFollow.DebugOn && DialogHeadFollow.Ms() - _exitT > 5000)
                 ExitLog("no rect on " + Plugin.ConvInstances.Count + " instance(s) yet");
         }
 
         private float _t;
+        private long _tW;
         private long _dbgMs;
         private System.Reflection.FieldInfo _rectF;
 
@@ -337,9 +425,9 @@ namespace LunarI18n
 
         private void Update()
         {
-            _t += Time.deltaTime;
-            if (_t < 0.3f) return;
-            _t = 0f;
+            long nowW = DialogHeadFollow.Ms();
+            if (nowW - _tW < 300) return;
+            _tW = nowW;
             var ct = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
             Plugin.TryPatchConvHooks(); // lazy retry, same structure as identity hook
             bool dbg = DialogHeadFollow.DebugOn;

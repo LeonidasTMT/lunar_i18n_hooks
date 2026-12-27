@@ -481,7 +481,8 @@ namespace LunarI18n
             if (!_convHooksPatched && ++_convTryCounter % 10 == 0) TryPatchConvHooks();
             // carrier-independent VR follow: the setter tick is proven to run per frame
             try { DialogFollowBinder.Poll(); } catch (Exception e) { DiagErr("Poll", e); }
-            try { DialogHeadFollow.Pump(Time.deltaTime); } catch (Exception e) { DiagErr("Pump", e); }
+            try { DialogFollowBinder.PollMaintenance(); } catch (Exception e) { DiagErr("PollM", e); }
+            try { DialogHeadFollow.Pump(0.016f, "setter"); } catch (Exception e) { DiagErr("Pump", e); }
             if (++scanCounter % 120 == 0) ScanTexts();
             if (++padCounter % 240 == 0) EnsureVrPads();
             if (++convCounter >= 600) { convCounter = 0; LogConvState(); }
@@ -1466,12 +1467,13 @@ namespace LunarI18n
             return false;
         }
 
-        private static float _diagErrT;
+        private static long _diagErrT;
         internal static void DiagErr(string where, Exception e)
         {
-            if (Time.unscaledTime - _diagErrT < 10f)
+            long nowMs = DialogHeadFollow.Ms();
+            if (nowMs - _diagErrT < 10000)
             {
-                _diagErrT = Time.unscaledTime;
+                _diagErrT = nowMs;
                 Log.LogWarning("[dialog] " + where + ": " + e.GetType().Name + ": " + e.Message);
             }
         }
@@ -1535,6 +1537,7 @@ namespace LunarI18n
             if (rt == null) return true; // no rect yet: let vanilla place once
             var comp = AttachDialogFollower(rt);
             Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
+            if (comp != null) comp.InitializeAndSnap();
             return false; // skip vanilla anchor placement; follower owns the rect
         }
 

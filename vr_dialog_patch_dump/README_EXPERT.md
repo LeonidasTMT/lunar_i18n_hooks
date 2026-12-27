@@ -141,3 +141,27 @@ changing but the visual is static ⇒ suspect 1 or 2 confirmed.
 - Fix: all throttles/clocks now use Stopwatch.GetTimestamp (wall clock), Step
   re-guarded at 8ms, dt derived from wall clock. Unity Time only used where pumped
   (LateUpdate path, harmless).
+
+### v4.0 — full expert batch (single consolidated candidate)
+- P1 trace: every transition now logs (snap OK / hierarchy / carrier-tagged steps).
+- P2 throttle: `Poll()` = unthrottled attach check on EVERY setter call; maintenance
+  (scene-walk/dossier/exit logs) throttled 300 ms. A textbox created 150 ms after a
+  poll can no longer be missed (offline test T1/T2).
+- P3 initial positioning: `InitializeAndSnap()` on BOTH attach paths (PollStatic +
+  DialogXrPrefix) + re-snap if attached-but-never-snapped; snaps rect AND collected
+  visuals immediately; logs from→to + camera id/name.
+- P4 visual root: `LogHierarchy` prints parent chain, canvas renderMode, child names;
+  _moves rigid copy retained; expert can widen to common-root once hierarchy prints.
+- P5 camera: snap/follow lines carry selected camera id+name; IsXrActive three-layer.
+- P6 continuous: `InvokeRepeating` keepalive (realtime-paced) on the injected
+  component + setter-tick Pump + LateUpdate (if pumped); carrier tag in every step.
+- Wall-clock everywhere (Ms()); offline harness tests/ ALL PASS.
+- Build id: commit "v4.0: expert batch…", dll md5 82bd76576e8bb5f83494df750759f398.
+
+## Consolidated VR acceptance session (one launch)
+1. Trigger dialog while LOOKING AWAY from vanilla position → panel must snap in front.
+2. Turn head ±90° → smooth recenter after cone; no snap/oscillation.
+3. Let text finish typing, stay still → follow lines keep printing (keepalive carrier).
+4. Multi-line conversation → each new line attached+snapped.
+5. Pink frame + text move together (hierarchy children list).
+6. Close/reopen dialog, scene transition → no stale followers, flat mode unchanged.
