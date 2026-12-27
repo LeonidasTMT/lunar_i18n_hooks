@@ -465,6 +465,8 @@ namespace LunarI18n
             if (string.IsNullOrEmpty(result)) result = lastSet ?? stripped;
             __0 = result;
             if (!_identityHookPatched && ++patchTryCounter % 10 == 0) TryPatchIdentity();
+            // dialog hooks use the SAME lazy-retry cadence as the identity patch
+            if (!_convHooksPatched && ++_convTryCounter % 10 == 0) TryPatchConvHooks();
             if (++scanCounter % 120 == 0) ScanTexts();
             if (++padCounter % 240 == 0) EnsureVrPads();
             if (++convCounter >= 600) { convCounter = 0; LogConvState(); }
@@ -1423,6 +1425,7 @@ namespace LunarI18n
 
         // Prefix on the one-shot XR placement: take over only while an XR camera is live.
         internal static bool _convHooksPatched;
+        private static int _convTryCounter;
 
         // Lazy-type retry, mirroring the identity-hook structure: TypeByName can be
         // null at Load(); re-attempt the dialog patches from the binder tick until
