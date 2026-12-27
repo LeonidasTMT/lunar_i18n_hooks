@@ -72,8 +72,10 @@ namespace LunarI18n
             try
             {
                 // expert review #2: make dev-time corpus collection opt-outable
-                _corpusOn = Config.Bind("logging", "corpusLogging", true,
-                    "buffered write of unique JP setter frames to work/runtime_corpus.txt").Value;
+                _corpusOn = Config.Bind("logging", "corpusLogging", false,
+                    "buffered write of unique JP setter frames to work/runtime_corpus.txt (dev only)").Value;
+                _debugOn = Config.Bind("debug", "telemetry", false,
+                    "master switch for render_audit MISMATCH/STALL, miss files, [jp] tap and [identity] capture logs").Value;
             }
             catch { }
             // never lose buffered corpus lines on shutdown (BasePlugin has no OnDestroy)
@@ -461,6 +463,7 @@ namespace LunarI18n
         private static readonly HashSet<string> AuditedKeys = new HashSet<string>();
         private static void AuditRender(int id, string inputJp, string candidate, string prevSet, string result)
         {
+            if (!_debugOn) return;   // telemetry off by default; enable debug.telemetry
             try
             {
                 if (Map.TryGetValue(inputJp, out var want))
@@ -686,7 +689,8 @@ namespace LunarI18n
         private static readonly System.Collections.Generic.List<string> _corpusPending = new System.Collections.Generic.List<string>();
         private static System.DateTime _corpusLastFlush = System.DateTime.UtcNow;
         private const int CorpusFlushCount = 64;
-        private static bool _corpusOn = true;
+        private static bool _corpusOn = false;
+        private static bool _debugOn = false;
 
         private static void DumpCorpus(string s)
         {
@@ -711,7 +715,7 @@ namespace LunarI18n
             if (!isNew) return;
             // terminal tap: unique multi-char JP lines, so LogOutput.log shows true dialog order
             string clean = StripTags(s);
-            if (clean.Length > 2 && HasJp(clean))
+            if (_debugOn && clean.Length > 2 && HasJp(clean))
                 try { Log.LogInfo("[jp] " + clean.Replace("\n", " | ").Replace("\r", "")); } catch { }
         }
 
@@ -986,12 +990,14 @@ namespace LunarI18n
                     if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogWarning(msg); }
                 }
                 ExpectedKey = !string.IsNullOrEmpty(ExpectedJp) && Map.ContainsKey(ExpectedJp) ? ExpectedJp : null;
-                if (!string.IsNullOrEmpty(ExpectedJp))
+                if (!string.IsNullOrEmpty(ExpectedJp) && _debugOn)
                 {
                     string flat = ExpectedJp.Replace("\n", " | ");
-                    string msg = "[identity] captured " + ExpectedJp.Length + " chars, catalog-hit="
-                        + (ExpectedKey != null) + ": " + flat.Substring(0, Math.Min(60, flat.Length));
-                    if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogInfo(msg); }
+                    {
+                        string msg = "[identity] captured " + ExpectedJp.Length + " chars, catalog-hit="
+                            + (ExpectedKey != null) + ": " + flat.Substring(0, Math.Min(60, flat.Length));
+                        if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogInfo(msg); }
+                    }
                 }
                 // per-node epoch bump: the typewriter appends onto the EN we returned, so
                 // at node entry the retained LastSet (old EN) is the anchor; blank LastJp
@@ -1306,6 +1312,7 @@ namespace LunarI18n
 
         private static void LogMiss(string s)
         {
+            if (!_debugOn) return;   // miss files/warnings are dev telemetry
             try { lock (CorpLock) { File.AppendAllText(MissPath, s.Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8); } } catch { }
             Log.LogWarning("MISS: " + s.Replace("\n", "\\n"));
         }
