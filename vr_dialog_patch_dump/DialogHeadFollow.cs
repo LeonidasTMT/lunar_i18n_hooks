@@ -225,13 +225,18 @@ namespace LunarI18n
     public class DialogFollowBinder : MonoBehaviour
     {
         private static float _tS;
+        private static System.Reflection.FieldInfo _f2;
 
         internal static void Poll()
         {
-            _tS += Time.deltaTime;
-            if (_tS < 0.3f) return;
-            _tS = 0f;
-            PollStatic();
+            try
+            {
+                _tS += Time.deltaTime;
+                if (_tS < 0.3f) return;
+                _tS = 0f;
+                PollStatic();
+            }
+            catch { /* never let the dialog poll kill a set_text translation */ }
         }
 
         private static void PollStatic()
@@ -239,12 +244,15 @@ namespace LunarI18n
             if (!Plugin.IsXrActive()) return;
             var ct2 = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
             if (ct2 == null) return;
-            var f2 = ct2.GetField("conversationRect",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (_f2 == null)
+                _f2 = ct2.GetField("conversationRect",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (_f2 == null) return;
             foreach (var inst in Plugin.ConvInstances)
             {
                 if (inst == null) continue;
-                var rect = f2.GetValue(inst) as RectTransform;
+                var rect = null as RectTransform;
+                try { rect = _f2.GetValue(inst) as RectTransform; } catch { continue; }
                 if (rect == null) continue;
                 if (rect.GetComponent<DialogHeadFollow>() == null)
                 {
