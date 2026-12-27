@@ -4,8 +4,6 @@
 [Info   : LunarI18n] [dialog] custom components registered with IL2CPP
 [Warning: LunarI18n] [identity] ScenarioController type not resolvable yet — retrying
 [Info   : LunarI18n] LunarI18n v3.0 loaded: 1470 pairs, identity-hook-patched=False
-[Error  : LunarDump] ERR: Unload 'extrapatch_freecamera': System.NullReferenceException: Object reference not set to an instance of an object.
-System.NullReferenceException: Object reference not set to an instance of an object.
 [Info   : LunarI18n] [identity] OnEventEnter patched (deferred install ok) on ScenarioController::OnEventEnter
 [Info   : LunarI18n] [dialog] conv hooks installed via lazy retry (xr=True, screen=True, start=True)
 [Info   : LunarI18n] [i18n] pairs reloaded: 1470 entries

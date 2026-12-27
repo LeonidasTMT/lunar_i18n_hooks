@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace LunarI18n
@@ -20,7 +21,7 @@ namespace LunarI18n
         internal static readonly BepInEx.Logging.ManualLogSource _log =
             new BepInEx.Logging.ManualLogSource("LunarI18n");
 
-        private float _dbgT;
+        private long _dbgMs;
 
         // The visual is the world-space conversation rect, NOT the controller's own
         // transform. Plugin assigns conversationRect here at attach time; until then
@@ -28,6 +29,13 @@ namespace LunarI18n
         public RectTransform Target;
 
         private Transform Owned { get { return Target != null ? (Transform)Target : transform; } }
+
+        private static readonly long _bootTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+        internal static long Ms()
+        {
+            return (System.Diagnostics.Stopwatch.GetTimestamp() - _bootTicks) * 1000L
+                 / System.Diagnostics.Stopwatch.Frequency;
+        }
 
         internal static readonly System.Collections.Generic.List<DialogHeadFollow> Active =
             new System.Collections.Generic.List<DialogHeadFollow>();
@@ -45,7 +53,7 @@ namespace LunarI18n
 
         internal static void Pump(float dt)
         {
-            if (DialogHeadFollow.DebugOn && Camera.allCameras.Length > 0 && !_censused && Time.unscaledTime > 3f)
+            if (DialogHeadFollow.DebugOn && Camera.allCameras.Length > 0 && !_censused && Ms() > 3000)
             {
                 var sb = new System.Text.StringBuilder("[dialog] cam census:");
                 foreach (var c in Camera.allCameras)
@@ -61,11 +69,16 @@ namespace LunarI18n
                 if (Active[i] != null) Active[i].Step(dt);
         }
 
+        private long _lastStepMs;
+        private long _lastDtMs;
+
         public void Step(float dt)
         {
-            if (Time.frameCount == _lastFrame) return;
-            _lastFrame = Time.frameCount;
-            StepBodyReal(dt);
+            long now = DialogHeadFollow.Ms();
+            if (now - _lastStepMs < 8) return;   // ~per-frame at 120Hz
+            float d = _lastDtMs == 0 ? 0.016f : (now - _lastDtMs) / 1000f;
+            _lastStepMs = now; _lastDtMs = now;
+            StepBodyReal(d);
         }
 
         private static readonly Collider[] HitBuffer = new Collider[4];
@@ -217,10 +230,9 @@ namespace LunarI18n
 
             if (DebugOn)
             {
-                _dbgT += dt;
-                if (_dbgT > 1f)
+                if (Ms() - _dbgMs > 1000)
                 {
-                    _dbgT = 0f;
+                    _dbgMs = Ms();
                     DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} dist={1:F2} cone={2:F1} blocked={3}",
                         own2.name, Vector3.Distance(own2.position, cam.transform.position),
                         Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0));
@@ -244,6 +256,7 @@ namespace LunarI18n
     // overwrites the transform every LateUpdate regardless of who placed it first.
     public class DialogFollowBinder : MonoBehaviour
     {
+        private static long _binderDbgMs;
         private static float _tS;
         private static System.Reflection.FieldInfo _f2;
         private static float _exitT;
@@ -251,8 +264,9 @@ namespace LunarI18n
         private static void ExitLog(string msg)
         {
             if (!DialogHeadFollow.DebugOn) return;
-            if (Time.unscaledTime - _exitT < 5f) return;
-            _exitT = Time.unscaledTime;
+            long now = DialogHeadFollow.Ms();
+            if (now - _exitT < 5000) return;
+            _exitT = now;
             DialogHeadFollow._log.LogInfo("[dialog] poll exit: " + msg);
         }
 
@@ -260,9 +274,9 @@ namespace LunarI18n
         {
             try
             {
-                _tS += Time.deltaTime;
-                if (_tS < 0.3f) return;
-                _tS = 0f;
+                long now = DialogHeadFollow.Ms();
+                if (now - _tS < 300) return;
+                _tS = now;
                 PollStatic();
             }
             catch { /* never let the dialog poll kill a set_text translation */ }
@@ -285,9 +299,9 @@ namespace LunarI18n
                 try { rect = _f2.GetValue(inst) as RectTransform; } catch { continue; }
                 if (rect == null) continue;
                 anyRect = true;
-                if (DialogHeadFollow.DebugOn && Time.unscaledTime - _dossierT > 1f)
+                if (DialogHeadFollow.DebugOn && DialogHeadFollow.Ms() - _dossierT > 1000)
                 {
-                    _dossierT = Time.unscaledTime;
+                    _dossierT = DialogHeadFollow.Ms();
                     var canvas = rect.GetComponentInParent<Canvas>();
                     var rcF = inst.GetType().GetField("rootCanvas",
                         System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -313,7 +327,7 @@ namespace LunarI18n
         }
 
         private float _t;
-        private float _dbgT;
+        private long _dbgMs;
         private System.Reflection.FieldInfo _rectF;
 
         private void Start()
@@ -329,9 +343,9 @@ namespace LunarI18n
             var ct = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
             Plugin.TryPatchConvHooks(); // lazy retry, same structure as identity hook
             bool dbg = DialogHeadFollow.DebugOn;
-            _dbgT += Time.deltaTime;
-            bool log1s = dbg && _dbgT > 1f;
-            if (log1s) _dbgT = 0f;
+            long nowMs = DialogHeadFollow.Ms();
+            bool log1s = dbg && nowMs - _binderDbgMs > 1000;
+            if (log1s) _binderDbgMs = nowMs;
             if (ct == null) { if (log1s) DialogHeadFollow._log.LogInfo("[dialog] binder tick: ct=null"); return; }
             if (_rectF == null)
                 _rectF = ct.GetField("conversationRect",

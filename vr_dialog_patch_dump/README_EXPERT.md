@@ -132,3 +132,12 @@ changing but the visual is static ⇒ suspect 1 or 2 confirmed.
   throw (`[dialog] Poll: <Type>: <msg>`); census per-field try.
 - v3.11b: `poll exit: no rect on N instance(s) yet` closes the last silent branch.
 - Exhaustive branch matrix now in NOTES.md; ONE run discriminates every path.
+
+### v3.13 — Time.* unreliable in DMD prefix trampoline
+- 21:42 run: tick block AFTER the Poll/Pump lines executes (LogConvState, instance
+  registration) yet Poll/Pump emit NOTHING — not even the unthrottled census.
+  ⇒ Time.deltaTime/unscaledTime/frameCount do not advance inside the Harmony DMD
+  trampoline; every accumulator/gate stayed at zero.
+- Fix: all throttles/clocks now use Stopwatch.GetTimestamp (wall clock), Step
+  re-guarded at 8ms, dt derived from wall clock. Unity Time only used where pumped
+  (LateUpdate path, harmless).
