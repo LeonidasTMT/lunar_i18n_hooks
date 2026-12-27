@@ -89,7 +89,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 構いませんが…変なことに使わないでくださいね\nあら、変なことに使わないでくださいね	I don't mind...but don't use it for weird things, okay\nOh my, don't use it for weird things, okay	D	dash:scn:chapter1_alt:LN-0617
 「童貞マスターと初エッチしちゃいました」\n「マスターと初エッチしちゃいました」	"I had my first sex with a virgin Master"\n"I had my first sex with Master"	D	dash:scn:chapter1_alt:LN-1045
 「今度はもっと頑張ってくださいね、マスター」\n「今度はもっとゆっくり楽しみましょう、マスター」	"Try harder next time, Master"\n"Let's enjoy it slower next time, Master"	D	dash:scn:chapter1_alt:LN-1028
-い、今のはヴィルデルラーナがそう言えと…///\nい、今のはヴィータがそう言えと…///	Th-that was Vieldelrana telling me to say that…///	D	dash:scn:chapter1_alt:LN-1038
+い、今のはヴィルデルラーナがそう言えと…///\nい、今のはヴィータがそう言えと…///	Th-that was Vieldelrana telling me to say that…///\nTh-that was Vita telling me to say that…///	D	dash:scn:chapter1_alt:LN-1038
 少しだけサービスです\nフフ、少しだけサービスしましょう	Just a little service\nHehe, let's give a little service	D	dash:scn:chapter1_alt:LN-1186
 フフ	Hehe	D	dash:scn:chapter1_love:LN-0703
 よだれ出てますよ、お客様	You're drooling, sir	D	dash:scn:chapter1_love:LN-0759
@@ -143,7 +143,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 オプションありがとうございます♡\nあ、顔はNGですよ	Thank you for the option♡\nAh, no faces, okay	D	dash:scn:chapter1_love:LN-1338
 「マスターのおちんちん、たくましすぎて濡れちゃいました♡」	"Master's cock is so sturdy I got wet♡"	D	dash:scn:chapter1_love:LN-1044
 「次は標準の60分コースでもーっと楽しみましょうね、マスター♡」	"Next time let's enjoy the standard 60-minute course even more, Master♡"	D	dash:scn:chapter1_love:LN-1027
-本指名待ってます♪	Waiting for your real booking♪	D	dash:scn:chapter1_love:LN-1037
+本指名待ってます♪	Waiting for your booking by name♪	D	dash:scn:chapter1_love:LN-1037
 ここからはサービスです♡	From here on it's service♡	D	dash:scn:chapter1_love:LN-1185
 池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイド	Affiliated with Ikebukuro Sexaroid Girls Academy, full-intelligence-class android	D	dash:scn:chapter1_love:LN-1098
 …コホン	…Ahem	D	dash:scn:chapter1_love:LN-0688
@@ -169,14 +169,14 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 い、いきなり挿入しないでください！	D-don't just insert without warning!	D	dash:scn:chapter2:LN-0404
 え？ぐしょぐしょに濡れてたから問題なかった？	Huh? It was already soaked so it was fine?	D	dash:scn:chapter2:LN-0405
 お、おのれ童貞のくせに…！	Y-you damn virgin…!	D	dash:scn:chapter2:LN-0406
-あ…♡あう…！	Ah…♡au…!	D	dash:scn:chapter2:LN-0409
+あ…♡あう…！	Ah…♡ au…!	D	dash:scn:chapter2:LN-0409
 ホント最低…	Truly the worst…	D	dash:scn:chapter2:LN-0400
 あとその肉棒でスカートをめくらないでください	And don't flip my skirt up with that cock	D	dash:scn:chapter2:LN-0781
 …ちゃんとゴムしてくださいね	…Use a condom properly	D	dash:scn:chapter2:LN-0401
 んあっ…♡	Nahh…♡	D	dash:scn:chapter2:LN-1379
 あ、あう…♡	A, au…♡	D	dash:scn:chapter2:LN-0412
 ゴ、ゴム…！	C-condom…!	D	dash:scn:chapter2:LN-0414
-ちょっと！ゴムしてるんですよね！？	Hey! You're wearing one, right?!	D	dash:scn:chapter2:LN-0415
+ちょっと！ゴムしてるんですよね！？	Hey! You're wearing a condom, right?!	D	dash:scn:chapter2:LN-0415
 ま、待って…動かないで…♡	W-wait… don't move…♡	D	dash:scn:chapter2:LN-0413
 だ、ダメです！抜いて…♡	N-no! Pull out…♡	D	dash:scn:chapter2:LN-0416
 ダメって言ってるのに…！	I said no…!	D	dash:scn:chapter2:LN-0418
@@ -259,7 +259,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 ……ん	……Nn	D	dash:scn:chapter2_love:LN-1182
 えーと	Uh	D	dash:scn:chapter2_love:LN-0833
 ゴム	Condom	D	dash:scn:chapter2_love:LN-0969
-再び本指名をいただきまして、誠にありがとうございます。\nまた本指名をいただきまして、誠にありがとうございます♪\nマスター♪	Thank you once more for booking me again.\nThank you again for booking me, truly ♪\nMaster ♪	D	dash:scn:chapter2_ura:LN-0433
+再び本指名をいただきまして、誠にありがとうございます。\nまた本指名をいただきまして、誠にありがとうございます♪\nマスター♪	Thank you once more for booking me by name.\nThank you again for booking me by name ♪\nMaster ♪	D	dash:scn:chapter2_ura:LN-0433
 やれやれ、またあなたですか\n今日も時間までたっぷり楽しみましょうね♡	Goodness, it's you again\nLet's make the most of today too, until time's up♡	D	dash:scn:chapter2_ura:LN-0434
 …好きですね、メイド服\nフフフ、マスターはメイドさん大好きなんですね	…You like the maid outfit\nFufufu, you love maids so much, Master	D	dash:scn:chapter2_ura:LN-0435
 フ…やはりあなたのような童貞にお似合いのオプションですね\n本日も時間までたっぷりご奉仕しちゃいます♡	Fu… an option fitting for a virgin like you, then\nToday too I'll serve you fully until time's up♡	D	dash:scn:chapter2_ura:LN-0436
@@ -309,7 +309,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 は？なぜ扉を閉じているのか…？	Huh? Why is the door closed…?	D	dash:scn:chapter3:LN-0474
 あなた、レイプの前科がありますよね	You do have a rape record, don't you?	D	dash:scn:chapter3:LN-0475
 通報しなかったことに感謝してください	Be grateful I didn't report you	D	dash:scn:chapter3:LN-0476
-ふう…	Phew	D	dash:scn:chapter3:LN-1364
+ふう…	Phew…	D	dash:scn:chapter3:LN-1364
 ああ、そういえば	Ah, right	D	dash:scn:chapter3:LN-0477
 扉越しで鑑賞していただきましょうか	Shall we let you admire it from behind the door?	D	dash:scn:chapter3:LN-0479
 フ、見えていませんね…	Y-you can't see it, can you…	D	dash:scn:chapter3:LN-0480
@@ -349,7 +349,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 はー♡♡はー♡♡	Haa♡♡Haa♡♡	D	dash:scn:chapter3:LN-0589
 フフ、無事に外でお射精できましたね♡	Fufu, you cummed outside without a hitch♡	D	dash:scn:chapter3:LN-0521
 とても情けない顔でしたよ	You looked so pathetic	D	dash:scn:chapter3:LN-0522
-何の役にも立たないロリコンちんちんを使えてよかったですね	Glad you got to use that useless lolicon dick	D	dash:scn:chapter3:LN-0523
+何の役にも立たないロリコンちんちんを使えてよかったですね	Glad you got to use that useless lolicon cock	D	dash:scn:chapter3:LN-0523
 …は？写真撮影オプション？	…Huh? Photo shoot option?	D	dash:scn:chapter3:LN-0524
 またですか…まあいいでしょう	Again… fine, whatever	D	dash:scn:chapter3:LN-0525
 少しサービスしましょう	Let me give a little service	D	dash:scn:chapter3:LN-0526
@@ -361,7 +361,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 なぜ扉を閉じているのか…ですか？	Why is the door closed…?	D	dash:scn:chapter3_love:LN-1051
 ご主人様…レイプの前科がありますよね	Mister… you do have a rape record, don't you?	D	dash:scn:chapter3_love:LN-0925
 だからこれは罰ゲームですよ♪	That's why this is a penalty game♪	D	dash:scn:chapter3_love:LN-0612
-ふう…	Phew	D	dash:scn:chapter3_love:LN-0867
+ふう…	Phew…	D	dash:scn:chapter3_love:LN-0867
 そのまま扉越しで鑑賞してくださいね、ご主人様♡	Enjoy the view through the door, Mister♡	D	dash:scn:chapter3_love:LN-0739
 フフ、何しているかわからないですよねー	Fufu, you can't tell what I'm doing~	D	dash:scn:chapter3_love:LN-1106
 いまとーってもエッチなことしてますよぉ♡	We're doing something naughty right now~♡	D	dash:scn:chapter3_love:LN-0718
@@ -378,7 +378,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 ダメです、本番禁止ですよ	That's forbidden — no sex for real.	D	dash:scn:chapter3_love:LN-0984
 前回のようにレイプされちゃうと困りますからね♡	I wouldn't want to get raped like last time, you know♡	D	dash:scn:chapter3_love:LN-0670
 でははじめます、ご主人様♡	Let's begin, Mister♡	D	dash:scn:chapter3_love:LN-0962
-「さきっぽ」だけでもダメですよ	Even just the "tip" isn't allowed.	D	dash:scn:chapter3_love:LN-0954
+「さきっぽ」だけでもダメですよ	Even just the "tip" is no good	D	dash:scn:chapter3_love:LN-0954
 めっ、です	I-it is	D	dash:scn:chapter3_love:LN-0751
 ふふふ、甘やかしちゃいましたね♡	Fufufu, I spoiled you, didn't I~♡	D	dash:scn:chapter3_love:LN-0659
 やれやれですね	Goodness, you	D	dash:scn:chapter3_love:LN-0824
@@ -404,7 +404,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 はふー♡♡はふー♡♡	Haa~♡♡Haa~♡♡	D	dash:scn:chapter3_love:LN-0590
 ちゃんとお射精できてえらいですよー、ご主人様♡	You cummed properly, well done, Mister♡	D	dash:scn:chapter3_love:LN-0697
 とーってもカッコよかったですよ♡	That was s-so cool~♡	D	dash:scn:chapter3_love:LN-1008
-ご主人様のちんちん、びゅーびゅーお射精して満足でちゅねー♡	Mister's dick went squirt-squirt and cum — all satisfied, desu~♡	D	dash:scn:chapter3_love:LN-0779
+ご主人様のちんちん、びゅーびゅーお射精して満足でちゅねー♡	Mister's cock went squirt-squirt and cum — all satisfied, desu~♡	D	dash:scn:chapter3_love:LN-0779
 フフ、いつもの写撮影真オプションですね	Fufu, the usual photo shoot option again	D	dash:scn:chapter3_love:LN-1074
 いつもオプションありがとうございます♡	Thank you for the option, as always♡	D	dash:scn:chapter3_love:LN-0721
 ちょっとだけサービスしちゃいます♡	I'll give you a little service♡	D	dash:scn:chapter3_love:LN-0808
@@ -417,7 +417,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 なぜまた扉を閉じているのか…？\nなぜまた扉を閉じているのか…ですか？	Why is the door closed again…?\nWhy is the door closed again…?	D	dash:scn:chapter3_ura:LN-0531
 …子供をレイプするようなロリコン犯罪者に裸をみせるわけがないでしょう\n子供をレイプするようなロリコン犯罪者にとって、ルナの裸は毒だと思うんですよね	…No way I'd show my naked body to a lolicon criminal who rapes children\nTo a lolicon criminal who rapes children, I think Lunar's naked body is poison	D	dash:scn:chapter3_ura:LN-0926
 フ、音だけで我慢してください\nフフ、音だけ楽しんでくださいね♡	Hah… just bear it with sound alone\nHehe, enjoy just the sounds~♡	D	dash:scn:chapter3_ura:LN-0533
-ふう…	Phew	D	dash:scn:chapter3_ura:LN-1365
+ふう…	Phew…	D	dash:scn:chapter3_ura:LN-1365
 今回もオナニー鑑賞オプションが付いていましたね	This time too it came with the masturbation viewing option	D	dash:scn:chapter3_ura:LN-0797
 覗いちゃだめですよ\n覗いちゃめっ、ですよ♡	No peeking\nDo keep peeking, okay~♡	D	dash:scn:chapter3_ura:LN-0535
 ほら、わかりますか？\nほーら、わかりますか～？	See, can you tell?\nThere, can you tell~?	D	dash:scn:chapter3_ura:LN-0536
@@ -465,12 +465,12 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 ご主人様♡	Mister♡	D	dash:scn:chapter3_ura:LN-0571
 気持ちが悪い…	This feels gross…	D	dash:scn:cien:LN-1067
 はやく死ねばいいのに…	I wish you'd die already…	D	dash:scn:cien:LN-1083
-んあ…ん	Nga…	D	dash:scn:cien:LN-0704
+んあ…ん	Ngh… mm	D	dash:scn:cien:LN-0704
 んんんん♡	Nnnnn♡	D	dash:scn:cien:LN-0950
 うえぇぇ…	Yuweee…	D	dash:scn:cien:LN-1077
 アハッ♡	Aheh~♡	D	dash:scn:cien:LN-1068
 マスターってばホントにクズですね♡	Master, you really are trash~♡	D	dash:scn:cien:LN-1084
-んんんん♡	Nnnnn~♡	D	dash:scn:cien:LN-0951
+んんんん♡	Nnnnn♡	D	dash:scn:cien:LN-0951
 っはああ♡	Haaaah♡	D	dash:scn:cien:LN-1078
 んあ…♡	Nga…♡	D	dash:scn:cien:LN-0705
 チャプター１	Chapter 1	D	dash:scn:scene_select:LN-0119
@@ -486,7 +486,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 ・シーン Chapter1をクリア	・Clear Ch.1	D	dash:scn:scene_select:LN-4000
 ・シーン Chapter2をクリア	・Clear Ch.2	D	dash:scn:scene_select:LN-4001
 ・シーン Chapter3をクリア	・Clear Ch.3	D	dash:scn:scene_select:LN-4002
-本指名、誠にありがとうございます\nああ、あなたでしたか\n\nそして今度はメイド服のコスプレオプションですか\n童貞ご主人様が好きそうな服です\n\nではとっとと終わらせましょう\n\nルナより\n\n\n時間：スタンダート60分コース\nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you sincerely for booking me by name\nOh, it was you\n\nAnd now a maid-outfit cosplay option? It's an outfit a virgin customer would like\nWell then, let's wrap this up quick\n\nFrom Lunar\n\n\nTime: Standard 60-minute course\nPlay: Back\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9028
+本指名、誠にありがとうございます\nああ、あなたでしたか\n\nそして今度はメイド服のコスプレオプションですか\n童貞ご主人様が好きそうな服です\n\nではとっとと終わらせましょう\n\nルナより\n\n\n時間：スタンダート60分コース\nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you sincerely for booking me by name\nOh, it was you\n\nAnd now a maid-outfit cosplay option?\nIt's an outfit a virgin customer would like\n\nWell then, let's wrap this up quick\n\nFrom Lunar\n\n\nTime: Standard 60-minute course\nPlay: Back\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9028
 いつも本指名ありがとうございます\nロリコンご主人様\n\nこの前はよくもやってくれましたね\n生挿入なんてマスターにもさせてあげてないのに…！\n\n罰としてオナニーは音だけのお預けです\nそして素股で無様に射精させてあげますよ\n\nルナより\n\n\n時間：プレミアム90分コース\nプレイ：オナニー、素股、にゅるん\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you sincerely for booking me by name\nLolicon customer\n\nYou really did something to me last time, didn't you\nI don't even let the Master have real insertion...!\n\nAs punishment, handjob only, no sounds\nAnd I'll make you cum pathetically on a plain thrust\n\nFrom Lunar\n\n\nTime: Premium 90-minute course\nPlay: Handjob, Plain thrust, Nyurun\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9029
 いつも本指名ありがとうございます\nロリコン変態ご主人様\n\nは？童貞ちんちんで気持ちよくなるなんて、そんなはずがありませんが？\nエロ同人の見過ぎでは？\n\n素股で無様に射精させてあげますよ\n浮気セックスなんて絶対にしない\n\n私にはマスターがいるから\n浮気セックスで膣出しされて気持ちよくなるなんて、絶対にありえない\n\nルナより\n\n\n時間：プレミアム90分コース\nプレイ：オナニー、素股、にゅるん\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you sincerely for booking me by name\nLolicon pervert customer\n\nHuh? There's no way I'd feel good with a virgin's cock\nWatched too many erodoujin, didn't you?\n\nI'll make you cum pathetically on a plain thrust\nI'd never do cheating sex\n\nBecause I have a Master\nThere's no way I'd feel good getting my pussy filled by cheating sex\n\nFrom Lunar\n\n\nTime: Premium 90-minute course\nPlay: Handjob, Plain thrust, Nyurun\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9030
 本指名、誠にありがとうございます…ってまたあなたですか\nまったく物好きですね\n\nこの前はよくも…いえ、なんでもありません\nは？童貞相手なんかに気持ちよくなんかなってませんが？\n\nあなたみたいなロリコン変態ご主人様なんて、足で充分ですよ\n\nルナより\n\n\n時間：スタンダート60分コース\nプレイ：バック、足コキ\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you sincerely for booking me by name... wait, it's you again\nHow peculiar of you\n\nLast time you really... no, it's nothing\nHuh? I didn't feel a thing with a virgin or anything, did I?\n\nA lolicon pervert Mister like you is satisfied with just my feet\n\nFrom Lunar\n\n\nTime: Standard 60-minute course\nPlay: Back, Footjob\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9031
@@ -495,14 +495,14 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 それ以上近寄らないでください。	Don't come any closer.	D	dash:pool:lunar_sys:LN-0027
 トップ画面に戻りますか？	Return to the title screen?	D	dash:pool:lunar_sys:LN-0030
 おーと	Auto	D	dash:pool:lunar_sys:LN-0031
-挿入前 睨み	Glare before insertion	D	dash:pool:lunar_sys:LN-0033
+挿入前 睨み	Pre-insertion glare	D	dash:pool:lunar_sys:LN-0033
 事後2	After 2	D	dash:pool:lunar_sys:LN-0034
 挿入後 快感	After-insertion pleasure	D	dash:pool:lunar_sys:LN-0036
 すけすけON	Risque ON	D	dash:pool:lunar_sys:LN-0038
 ピース	Peace	D	dash:pool:lunar_sys:LN-0039
 誘い	Invitation	D	dash:pool:lunar_sys:LN-0040
 フェラ2	Blowjob 2	D	dash:pool:lunar_sys:LN-0041
-おちんちんなんて大したことないですね♡	Your little dick isn't that impressive♡	D	dash:pool:lunar_sys:LN-0042
+おちんちんなんて大したことないですね♡	Your little cock isn't that impressive♡	D	dash:pool:lunar_sys:LN-0042
 びでおふれーむOFF	Video frame OFF	D	dash:pool:lunar_sys:LN-0082
 びでおふれーむON	Video frame ON	D	dash:pool:lunar_sys:LN-0083
 ふりーかめらOFF	Free camera OFF	D	dash:pool:lunar_sys:LN-0084
@@ -523,7 +523,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 すぴーど	Speed	D	dash:pool:lunar_sys:LN-0139
 あれんじ	Motion blend	D	dash:pool:lunar_sys:LN-0140
 おーばーどーず	Intensity	D	dash:pool:lunar_sys:LN-0141
-フェラ 1_2	Blowjob 1	D	dash:pool:lunar_sys:LN-0142
+フェラ 1_2	Blowjob 1_2	D	dash:pool:lunar_sys:LN-0142
 フェラ1	Blowjob 1	D	dash:pool:lunar_sys:LN-0143
 ぎみっく1	Gimmick 1	D	dash:pool:lunar_sys:LN-0144
 りせっと	Reset	D	dash:pool:lunar_sys:LN-0145
@@ -531,7 +531,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 ホライゾンブルー	Horizon Blue	D	dash:pool:lunar_sys:LN-0147
 ゲームを終了しますか？	Quit the game?	D	dash:pool:lunar_sys:LN-0150
 カスタムロード	Custom Load	D	dash:pool:lunar_sys:LN-0151
-カスタムリセット	Custom Reset	D	dash:pool:lunar_sys:LN-0152
+カスタムリセット	Custom reset	D	dash:pool:lunar_sys:LN-0152
 立ち上がり	Standing up	D	dash:pool:lunar_sys:LN-0153
 女性セリフ自動送り（ON推奨）	Auto-advance Female Lines (ON recommended)	D	dash:pool:lunar_sys:LN-0155
 アイスグレー	Ice Grey	D	dash:pool:lunar_sys:LN-0240
@@ -553,7 +553,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 外射精し	Cumming outside	D	dash:pool:lunar_sys:LN-0465
 シャワー1	Shower 1	D	dash:pool:lunar_sys:LN-0472
 ぎみっく2	Gimmick 2	D	dash:pool:lunar_sys:LN-0473
-ベッド素股準備2	Bed thigh-job prep	D	dash:pool:lunar_sys:LN-0489
+ベッド素股準備2	Bed thigh-job prep 2	D	dash:pool:lunar_sys:LN-0489
 騎乗位1 快感	Cowgirl 1 pleasure	D	dash:pool:lunar_sys:LN-0490
 だいっきらい♡	I hate you♡	D	dash:pool:lunar_sys:LN-0527
 かすたむ	Custom	D	dash:pool:lunar_sys:LN-0573
@@ -768,7 +768,7 @@ Type-AL0、リリィです	Type-AL0, I'm Lily	D	dash:pool:runtime:LN-2003
 あなたは私のマスターなのですから…どのような要求にもお答えします	You are my Master…so I'll answer any request	D	dash:pool:runtime:LN-2012
 望むものすべて…かなえて見せます、マスター	Everything you wish for…I'll make it come true, Master	D	dash:pool:runtime:LN-2013
 なんで脱ぐのかって…汚されたら帰れないからですよ	You asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:pool:runtime:LN-2014
-始める前にいくつか確認しておきますね	Let me confirm a few things before we start	D	dash:pool:runtime:LN-2015
+始める前にいくつか確認しておきますね	Let me confirm a few things before we start, okay	D	dash:pool:runtime:LN-2015
 本日は初めてなので、その…コホン	It's my first day, so um… Ahem	D	dash:pool:runtime:LN-2016
 口淫にとどめておきましょうか	Shall we keep it to mouth service?	D	dash:pool:runtime:LN-2017
 …下着の持ち帰りはだめですよ	…Taking the underwear home is no good	D	dash:pool:runtime:LN-2018
@@ -827,8 +827,8 @@ Type-ZR7、リリィです	Type-ZR7, I'm Lily	D	dash:pool:runtime:LN-2040
 フフ、少しだけサービスしましょう	Hehe, let's give a little service	D	dash:pool:runtime:LN-2071
 フフッ、顔はNGですよ♪	Fufu, no faces, okay♪	D	dash:pool:runtime:LN-2072
 ふー、ふー♡	Huu, huu♡	D	dash:pool:runtime:LN-2073
-ふー、ふー♡	Fuu, fuu♡	D	dash:pool:runtime:LN-2074
-再び本指名をいただきまして、誠にありがとうございます。	Thank you once more for booking me again.	D	dash:pool:runtime:LN-2075
+ふー、ふー♡	Huu, huu♡	D	dash:pool:runtime:LN-2074
+再び本指名をいただきまして、誠にありがとうございます。	Thank you once more for booking me by name.	D	dash:pool:runtime:LN-2075
 やれやれ、またあなたですか	Goodness, it's you again	D	dash:pool:runtime:LN-2076
 今日も時間までたっぷり楽しみましょうね♡	Let's make the most of today too, until time's up♡	D	dash:pool:runtime:LN-2077
 …好きですね、メイド服	…You like the maid outfit	D	dash:pool:runtime:LN-2078
@@ -941,7 +941,7 @@ Type-ZR7、リリィです	Type-ZR7, I'm Lily	D	dash:pool:runtime:LN-2040
 （ご主人のおちんちん、挿入れたらホントに浮気になっちゃうぅ♡）	(Mister's cock, if I let it in, this really is cheating…♡)	D	dash:pool:runtime:LN-2185
 （ダメ♡ダメ♡浮気ダメ♡）	(No♡No♡Cheating's no good♡)	D	dash:pool:runtime:LN-2186
 （ダメ♡ダメ♡浮気ダメ♡浮気セックスダメ♡）	(No♡No♡Cheating's no good♡Cheating sex is no good♡)	D	dash:pool:runtime:LN-2187
-あ…♡あう…！	Ah…♡	D	dash:pool:runtime:LN-2188
+あ…♡あう…！	Ah…♡ au…!	D	dash:pool:runtime:LN-2188
 あふ…♡	Afu…♡	D	dash:pool:runtime:LN-2189
 （や、やっちゃった…♡自分で知らない人のデカチン挿入れちゃった♡）	(I-I did it…♡ I-inserted a stranger's huge cock myself♡)	D	dash:pool:runtime:LN-2190
 （や、やっちゃった…♡自分でご主人様のおちんちん挿入れちゃった♡）	(I-i did it…♡I let Mister's cock in myself♡)	D	dash:pool:runtime:LN-2191
@@ -1208,19 +1208,19 @@ J[Encrypter] マニフェストファイル「{0}」が見つかりませんで�
 …	…	D	dash:pool:runtime:LN-2701
 「おーきくなーれ、おーきくなーれ」って、舌でペロペロされながらお射精すると気持ちいいですよ♡	It feels so good cumming while my tongue licks and chants "bigger, bigger"♡	D	dash:pool:runtime:LN-2712
 相変わらずスカート短かすぎてお尻見えそう…	Same as always — skirt so short my butt's showing…	D	dash:pool:runtime:LN-2730
-そう、あなたの望むものすべてをかなえます\nマスター	Yes — I'll grant everything you wish for.<NL>Master	D	dash:pool:runtime:LN-2736
+そう、あなたの望むものすべてをかなえます\nマスター	Yes — I'll grant everything you wish for.\nMaster	D	dash:pool:runtime:LN-2736
 だ、大丈夫ですよ\n標準的だと思います	I-it's alright.\nI think it's quite standard.	D	dash:pool:runtime:LN-2754
-ペニスが震えていますよ\nさっきまでの威勢はどうしたのです？	Your penis is trembling.<NL>Where did that earlier bravado go?	D	dash:pool:runtime:LN-2755
+ペニスが震えていますよ\nさっきまでの威勢はどうしたのです？	Your penis is trembling.\nWhere did that earlier bravado go?	D	dash:pool:runtime:LN-2755
 マスターのおちんちん、震えていますよ\nさっきまでの威勢はどうしたのですか？	Master's cock is trembling, you know.\nWhere did that earlier confidence go?	D	dash:pool:runtime:LN-2756
 い、いえなんでもありませんよ\nお疲れ様でした	N-nothing at all.\nYou've done well today.	D	dash:pool:runtime:LN-2757
 …もういいでしょう\n始めますよ	…fine, that's enough.\nI'll begin now.	D	dash:pool:runtime:LN-2758
-そう、あなたの望むものすべてをかなえます\nマスター	Yes — I'll grant you everything you wish for.\nMaster	D	dash:pool:runtime:LN-2759
+そう、あなたの望むものすべてをかなえます\nマスター	Yes — I'll grant everything you wish for.\nMaster	D	dash:pool:runtime:LN-2759
 そのような変態だったとは…\n幻滅です、マスター	To think you were such a pervert…\nI'm disillusioned, Master.	D	dash:pool:runtime:LN-2761
 変態が入っていると思います\nそれは少しダメですよ	I think there's a pervert in there.\nThat's a bit too much for me.	D	dash:pool:runtime:LN-2762
 そ、そうです\nマスターから愛の告白を受けてそのまま…	I-is that so.\nAfter Master confessed his love and then…	D	dash:pool:runtime:LN-2764
 おや、もう我慢できないのですか？\nもう少し耐えてください	Oh my, can't you hold it any longer?\nPlease endure a little longer.	D	dash:pool:runtime:LN-2765
 あら、もう我慢できないのですか？\nもう少し耐えてくださいね	Oh dear, can't you hold it anymore?\nPlease endure just a bit more, yes?	D	dash:pool:runtime:LN-2766
-また本指名をいただきまして、誠にありがとうございます♪\nマスター♪	Thank you again for booking me, truly ♪\nMaster ♪	D	dash:pool:runtime:LN-2768
+また本指名をいただきまして、誠にありがとうございます♪\nマスター♪	Thank you again for booking me by name♪\nMaster ♪	D	dash:pool:runtime:LN-2768
 頭悪いですね\nなんで脱ぐのかって…汚されたら帰れないからですよ	You're so dumb.\nYou asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:pool:runtime:LN-2769
 ちゃぷたー２　うら	Chapter 2 Extra	D	dash:pool:runtime:LN-2775
 ちゃぷたー３　うら	Chapter 3 Extra	D	dash:pool:runtime:LN-2777
