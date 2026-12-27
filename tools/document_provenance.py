@@ -100,7 +100,10 @@ for lid, (f, ln) in all_lines.items():
     if not drop and not is_independent_source(raw) and len(raw) >= 4:
         for olid, (of, oln) in all_lines.items():
             oraw = norm(oln.get("raw") or "")
-            if olid != lid and len(oraw) > len(raw) and raw in oraw:
+            # only fragment-of-COMPOSED-BLOCK collapses: the superstring must be
+            # multi-line (a composed block); single-line superstrings are
+            # independent lines that merely contain the child's text
+            if olid != lid and len(oraw) > len(raw) and raw in oraw and "\n" in oraw:
                 drop = True
                 break
     if drop:

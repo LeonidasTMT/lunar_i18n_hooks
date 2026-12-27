@@ -44,6 +44,7 @@
 「次は標準の60分コースでルナを屈服させてくださいね」	"Next time, break Lunar with the standard 60-minute course"	D	dash:scn:chapter1:LN-1026
 こ、これはテンプレートですから///	Th-this is just a template///	D	dash:scn:chapter1:LN-0081
 …ここからは少しサービスです	…From here it's a little service	D	dash:scn:chapter1:LN-0078
+まったく…	Good grief…	D	dash:scn:chapter1:LN-0061
 本日もお仕事お疲れ様でした	Good work today too	D	dash:scn:chapter1_alt:LN-0760
 は？私がだれか…ですか？\nえ？私がだれか…ですか？	Huh? Who am I…?\nHuh? Who am I…?	D	dash:scn:chapter1_alt:LN-1112
 マスター、寝ぼけないで下さい\nマスター…大丈夫ですか？	Master, don't be half-asleep\nMaster…are you alright?	D	dash:scn:chapter1_alt:LN-0666
@@ -144,6 +145,8 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 「次は標準の60分コースでもーっと楽しみましょうね、マスター♡」	Next time let's enjoy the Standard 60 course even more, Master~	D	dash:scn:chapter1_love:LN-1027
 本指名待ってます♪	Waiting for your real booking♪	D	dash:scn:chapter1_love:LN-1037
 ここからはサービスです♡	From here on it's service~	D	dash:scn:chapter1_love:LN-1185
+池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイド	Affiliated with Ikebukuro Sexaroid Girls Academy, full-intelligence-class android	D	dash:scn:chapter1_love:LN-1098
+…コホン	…Ahem	D	dash:scn:chapter1_love:LN-0688
 この度は、本指名をいただきまして、誠にありがとうございます。	Thank you so much for booking me by name this time.	D	dash:scn:chapter2:LN-0380
 全く物好きですね	How odd of you	D	dash:scn:chapter2:LN-0381
 そして今日はメイド服のコスプレオプションですか	And today it's the maid cosplay option?	D	dash:scn:chapter2:LN-1108
@@ -191,6 +194,10 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 は？オナニーでぶっかける？	Huh? Cum on your wank?	D	dash:scn:chapter2:LN-0852
 気持ちわる…	That feels… wrong…	D	dash:scn:chapter2:LN-0431
 あ♡あ♡あ♡あ♡あ♡あ♡あ♡あ♡あ♡	Ah~Ah~Ah~Ah~Ah~Ah~Ah~Ah~Ah~	D	dash:scn:chapter2:LN-1032
+フッ	Hmph.	D	dash:scn:chapter2:LN-0770
+最低なご主人様…	What an awful Master…	D	dash:scn:chapter2:LN-0393
+う…	Uu…	D	dash:scn:chapter2:LN-0802
+ううぅ…♡	Uuu…	D	dash:scn:chapter2:LN-0417
 この度は…	Welcome back…	D	dash:scn:chapter2_love:LN-0379
 今日はたっぷり60分コース♡	Today's a full 60-minute course~	D	dash:scn:chapter2_love:LN-0689
 そしてメイド服のコスプレオプションですね♡	"And the maid-outfit cosplay option as well~"	D	dash:scn:chapter2_love:LN-1109
@@ -244,6 +251,14 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 やっぱりホントに、クズでサイテーなご主人様♡	You really are a worthless, terrible Master~	D	dash:scn:chapter2_love:LN-0653
 ふー、ふー\nふー、ふー♡	Huu, huu\nFuu, fuu~	D	dash:scn:chapter2_love:LN-0682
 お"♡お"♡お"♡お"♡お"♡お"♡お"♡お"♡お"♡	"O~O~O~…"	D	dash:scn:chapter2_love:LN-1033
+コホン	Ahem	D	dash:scn:chapter2_love:LN-1014
+本指名をいただきまして、誠にありがとうございます♪\nマスター♪	Thank you truly for booking me again ♪\nMaster ♪	D	dash:scn:chapter2_love:LN-1351
+フフフ	Fufufu	D	dash:scn:chapter2_love:LN-0865
+フフッ	Fufu	D	dash:scn:chapter2_love:LN-0771
+サイテーなご主人様♡	You're the worst, Master~	D	dash:scn:chapter2_love:LN-0965
+……ん	……Nn	D	dash:scn:chapter2_love:LN-1182
+えーと	Uh	D	dash:scn:chapter2_love:LN-0833
+ゴム	Condom	D	dash:scn:chapter2_love:LN-0969
 再び本指名をいただきまして、誠にありがとうございます。\nまた本指名をいただきまして、誠にありがとうございます♪\nマスター♪	Thank you once more for booking me again.\nThank you again for booking me, truly ♪\nMaster ♪	D	dash:scn:chapter2_ura:LN-0433
 やれやれ、またあなたですか\n今日も時間までたっぷり楽しみましょうね♡	Goodness, it's you again\nLet's make the most of today too, until time's up~	D	dash:scn:chapter2_ura:LN-0434
 …好きですね、メイド服\nフフフ、マスターはメイドさん大好きなんですね	…You like the maid outfit\nFufufu, you love maids so much, Master	D	dash:scn:chapter2_ura:LN-0435
@@ -289,6 +304,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 …は？他の嬢で練習してきた？\nえ、他の嬢で練習してきた…ですか？	…Huh? Practiced on another girl?\nEh, you practiced on other girls…?	D	dash:scn:chapter2_ura:LN-0470
 む…別に怒る理由はないのですが…少し複雑ですね\nそれはちょっと複雑です…むー	Mm… no reason to be angry… but it's a bit complicated\nThat's a bit complicated…Muu	D	dash:scn:chapter2_ura:LN-0471
 あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡あ"♡\nんお"♡お"お"♡お"お"お"♡お"♡お"♡お"♡	Ah~Ah~Ah~Ah~Ah~Ah~Ah~Ah~Ah~\nNn o~o o~o o o~o~o~o~	D	dash:scn:chapter2_ura:LN-1034
+顔はNGですよ♪	No faces, okay♪	D	dash:scn:chapter2_ura:LN-0913
 …ふう	…Phew	D	dash:scn:chapter3:LN-0753
 は？なぜ扉を閉じているのか…？	Huh? Why is the door closed…?	D	dash:scn:chapter3:LN-0474
 あなた、レイプの前科がありますよね	You do have a rape record, don't you?	D	dash:scn:chapter3:LN-0475
@@ -339,6 +355,9 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 少しサービスしましょう	Let me give a little service	D	dash:scn:chapter3:LN-0526
 ああそうだ、言い忘れていました	Ah right, I forgot to say	D	dash:scn:chapter3:LN-0528
 子供相手に本気でレイプしようとした情けないご主人様♡\nご主人様♡	A pathetic Master who really tried to rape a child~\nMaster~	D	dash:scn:chapter3:LN-0530
+ちゃんと膣外で射精せますか？	Can you cum outside properly?	D	dash:scn:chapter3:LN-0503
+うぅ♡	Uuu~	D	dash:scn:chapter3:LN-1063
+あ♡あ♡あ♡あ♡	Ah~Ah~Ah~Ah~	D	dash:scn:chapter3:LN-0841
 なぜ扉を閉じているのか…ですか？	Why is the door closed…?	D	dash:scn:chapter3_love:LN-1051
 ご主人様…レイプの前科がありますよね	Master… you do have a rape record, don't you?	D	dash:scn:chapter3_love:LN-0925
 だからこれは罰ゲームですよ♪	That's why this is a penalty game♪	D	dash:scn:chapter3_love:LN-0612
@@ -392,6 +411,9 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 フフフ、では最後に一言	Fufufu, one last word then	D	dash:scn:chapter3_love:LN-0709
 この度はルナを本指名いただき誠にありがとうございます	Thank you sincerely for booking Lunar for real.	D	dash:scn:chapter3_love:LN-0529
 本気の勃起を見せつけてくれた、かーっこいいご主人様♡\nご主人様♡	You showed me a real erection — such a c-cool Master~\nMaster~	D	dash:scn:chapter3_love:LN-0827
+ふふっ	Fufu	D	dash:scn:chapter3_love:LN-0754
+そういえば	Now that I think of it	D	dash:scn:chapter3_love:LN-0999
+オナニー鑑賞オプションが付いていましたね	It came with the masturbation viewing option, didn't it?	D	dash:scn:chapter3_love:LN-0796
 なぜまた扉を閉じているのか…？\nなぜまた扉を閉じているのか…ですか？	Why is the door closed again…?\nWhy is the door closed again… I wonder?	D	dash:scn:chapter3_ura:LN-0531
 …子供をレイプするようなロリコン犯罪者に裸をみせるわけがないでしょう\n子供をレイプするようなロリコン犯罪者にとって、ルナの裸は毒だと思うんですよね	…No way I'd show my naked body to a lolicon criminal who rapes children\nTo a lolicon criminal who rapes children, I think Lunar's naked body is poison	D	dash:scn:chapter3_ura:LN-0926
 フ、音だけで我慢してください\nフフ、音だけ楽しんでくださいね♡	Hah… just bear it with sound alone\nHehe, enjoy just the sounds~	D	dash:scn:chapter3_ura:LN-0533
@@ -440,6 +462,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 今日の浮気セックスは絶対内緒ですよ\n浮気セックスのことは内緒ですよ、ご主人様♡	Today's cheating sex stays a secret, okay?\nOur cheating sex stays secret, Master~	D	dash:scn:chapter3_ura:LN-0569
 あの…\nえーと…	Um…\nUh…	D	dash:scn:chapter3_ura:LN-0710
 できればまた指名してください…♡\nまたご指名いただけると嬉しいです♡	Book me again if you can…~\nI'd be happy if you'd book me again~	D	dash:scn:chapter3_ura:LN-0570
+ご主人様♡	Master~	D	dash:scn:chapter3_ura:LN-0571
 気持ちが悪い…	This feels gross…	D	dash:scn:cien:LN-1067
 はやく死ねばいいのに…	I wish you'd die already…	D	dash:scn:cien:LN-1083
 んあ…ん	Nga…	D	dash:scn:cien:LN-0704
@@ -449,6 +472,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 マスターってばホントにクズですね♡	Master, you really are trash~	D	dash:scn:cien:LN-1084
 んんんん♡	Nnnnn~	D	dash:scn:cien:LN-0951
 っはああ♡	Haaaah~	D	dash:scn:cien:LN-1078
+んあ…♡	Nga…~	D	dash:scn:cien:LN-0705
 チャプター１	Chapter 1	D	dash:scn:scene_select:LN-0119
 チャプター1	Chapter 1	D	dash:scn:scene_select:LN-0577
 店長より一言\n\n本日より期待の大型新人嬢「ルナ」さんが入店です！\n小柄ながら、くびれのあるボディと透き通った肌で、触れただけで昇天してしまいそうです。\n\nまだ研修期間中で少し態度に硬さはありますが、お客様のワカらせ棒で矯正してください！\n（当店は本番禁止でございます）\n\n\n時間：お試し40分コース\nプレイ：ゴムなしフェラ\nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射	A word from the manager\n\nToday the highly-anticipated new girl, Lunar, joins the shop! Small-framed, with a curvy body and translucent skin — just touching her could make you ascend.\n\nShe's still in training and a bit stiff, so please correct her with your cum-addling rod!\n(No intercourse, please)\n\n\nTime: Trial 40-minute course\nPlay: bare blow-job\nOptions: underwear to take home, commemorative photo (face NG), deep-throating, facials	D	dash:scn:scene_select:LN-0582
@@ -467,6 +491,7 @@ Type-AL0、リリィです\nType-ZR7、リリィです	Type-AL0, I'm Lily\nType-
 いつも本指名ありがとうございます\nロリコン変態ご主人様\n\nは？童貞ちんちんで気持ちよくなるなんて、そんなはずがありませんが？\nエロ同人の見過ぎでは？\n\n素股で無様に射精させてあげますよ\n浮気セックスなんて絶対にしない\n\n私にはマスターがいるから\n浮気セックスで膣出しされて気持ちよくなるなんて、絶対にありえない\n\nルナより\n\n\n時間：プレミアム90分コース\nプレイ：オナニー、素股、にゅるん\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Always thank you for your main order\nLoli-con pervert Master\n\nHuh? There's no way I'd feel good with a virgin's cock\nWatched too many erodoujin, didn't you?\n\nI'll make you cum pathetically on a plain thrust\nI'd never do cheating sex\n\nBecause I have a Master\nThere's no way I'd feel good getting my pussy filled by cheating sex\n\nFrom Luna\n\n\nTime: Premium 90-minute course\nPlay: Handjob, Plain thrust, Nyurun\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9030
 本指名、誠にありがとうございます…ってまたあなたですか\nまったく物好きですね\n\nこの前はよくも…いえ、なんでもありません\nは？童貞相手なんかに気持ちよくなんかなってませんが？\n\nあなたみたいなロリコン変態ご主人様なんて、足で充分ですよ\n\nルナより\n\n\n時間：スタンダート60分コース\nプレイ：バック、足コキ\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you so much for your main order... wait, it's you again\nHow peculiar of you\n\nLast time you really... no, it's nothing\nHuh? I didn't feel a thing with a virgin or anything, did I?\n\nA loli-con pervert Master like you is satisfied with just my feet\n\nFrom Luna\n\n\nTime: Standard 60-minute course\nPlay: Back, Footjob\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9031
 店長より一言\n\n本日より期待の大型新人嬢「ルナ」さんが入店です！\n小柄ながら、くびれのあるボディと透き通った肌で、触れただけで昇天してしまいそうです。\n\nまだ研修期間中で少し態度に硬さはありますが、お客様のワカらせ棒で矯正してください！\n（当店は本番禁止でございます）\n\n\n時間：お試し40分コース\nプレイ：ゴムなしフェラ\nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射	A word from the manager\n\nToday marks the arrival of our eagerly awaited rookie, 'Luna'!\nSmall of stature, but with a curvy figure and translucent skin — just touching her seems enough to send you to heaven.\n\nShe's still in training, so she's a bit stiff — please break her in with your customer seasoning rod!\n(This establishment prohibits the real thing)\n\n\nTime: Trial 40-minute course\nPlay: Condomless blowjob\nOption: Take-home underwear, Commemorative photo (no face), Iremama, Facial	D	dash:scn:scene_select:LN-9032
+シーン Chapter2をクリア	Clear Ch.2	D	dash:scn:scene_select:LN-1303
 それ以上近寄らないでください。	Don't come any closer.	D	dash:pool:lunar_sys:LN-0027
 トップ画面に戻りますか？	Return to the title screen?	D	dash:pool:lunar_sys:LN-0030
 おーと	Auto	D	dash:pool:lunar_sys:LN-0031
@@ -677,6 +702,44 @@ Hえふぇくと	H effect	D	dash:pool:lunar_sys:LN-1139
 インナー2	Inner 2	D	dash:pool:lunar_sys:LN-9022
 アクセ1	Accessories 1	D	dash:pool:lunar_sys:LN-9023
 トップス1	Top 1	D	dash:pool:lunar_sys:LN-9025
+ルナ	LUNAR	D	dash:pool:lunar_sys:LN-0090
+素股	Thigh-job	D	dash:pool:lunar_sys:LN-0101
+条件	Requirements	D	dash:pool:lunar_sys:LN-0110
+もーしょん	Motion	D	dash:pool:lunar_sys:LN-0129
+終了	Exit	D	dash:pool:lunar_sys:LN-0130
+しろ	White	D	dash:pool:lunar_sys:LN-0137
+フェラ	Blowjob	D	dash:pool:lunar_sys:LN-0149
+変態	Pervert	D	dash:pool:lunar_sys:LN-0157
+エクストラ	Extra	D	dash:pool:lunar_sys:LN-0253
+なし	None	D	dash:pool:lunar_sys:LN-0265
+をクリア	Cleared (or drop the line)	D	dash:pool:lunar_sys:LN-0266
+ローリング	Grinding	D	dash:pool:lunar_sys:LN-0408
+フィニッシュ	Finish	D	dash:pool:lunar_sys:LN-0421
+オナニー2	Masturbation 2	D	dash:pool:lunar_sys:LN-0482
+トップ	Title	D	dash:pool:lunar_sys:LN-0572
+トップ画面	Title screen	D	dash:pool:lunar_sys:LN-0578
+基本	Basic	D	dash:pool:lunar_sys:LN-0579
+睨み	Glare	D	dash:pool:lunar_sys:LN-0585
+ベッド騎乗位2	Bed cowgirl 2	D	dash:pool:lunar_sys:LN-0608
+む…	Muu…	D	dash:pool:lunar_sys:LN-0631
+ベッド素股準備	Bed thigh-job	D	dash:pool:lunar_sys:LN-0640
+足コキ	Footjob	D	dash:pool:lunar_sys:LN-0655
+カメラ	Camera	D	dash:pool:lunar_sys:LN-0687
+メイド	Maid	D	dash:pool:lunar_sys:LN-0738
+ふりーかめら	Free camera	D	dash:pool:lunar_sys:LN-0762
+ジト目	Sidelong glare	D	dash:pool:lunar_sys:LN-0840
+フェラ 3	Blowjob 3	D	dash:pool:lunar_sys:LN-0860
+オナニー	Masturbation	D	dash:pool:lunar_sys:LN-0874
+ご主人様専用	Master-exclusive	D	dash:pool:lunar_sys:LN-0876
+バニー	Bunny	D	dash:pool:lunar_sys:LN-0905
+キス	Kiss	D	dash:pool:lunar_sys:LN-0915
+立ち	Standing	D	dash:pool:lunar_sys:LN-0997
+画面	Screen	D	dash:pool:lunar_sys:LN-1120
+フリーモード	Free Mode	D	dash:pool:lunar_sys:LN-1121
+ゲームを終了	Quit game	D	dash:pool:lunar_sys:LN-1135
+えふぇくと	Effect	D	dash:pool:lunar_sys:LN-1140
+イラマ	Deep-throat	D	dash:pool:lunar_sys:LN-1183
+せってい	Settings	D	dash:pool:lunar_sys:LN-1216
 DLC未導入	DLC not installed	D	dash:pool_recovered:LN-9003
 度/秒	degrees/sec	D	dash:pool_recovered:LN-9004
 スロット1	Slot 1	D	dash:pool_recovered:LN-9006
@@ -1162,6 +1225,140 @@ J[Encrypter] マニフェストファイル「{0}」が見つかりませんで�
 ちゃぷたー２　うら	Chapter 2 Extra	D	dash:pool:runtime:LN-2775
 ちゃぷたー３　うら	Chapter 3 Extra	D	dash:pool:runtime:LN-2777
 うっ！うっ！…うぅっ！…	Ugh! Ugh!… Uuuh!…	D	dash:pool:runtime:LN-9017
+移動速度	Move speed	D	dash:pool:runtime:LN-2355
+開始時に着せるコスチュームのキー	Key of the costume worn at start	D	dash:pool:runtime:LN-2452
+開始時のシルフィードキー	Sylpheed key at start	D	dash:pool:runtime:LN-2453
+。空文字でシルフィードなし	. Empty string means no Sylpheed	D	dash:pool:runtime:LN-2454
+t開始時のカラーキー	Color key at start	D	dash:pool:runtime:LN-2455
+キャラクターの水平回転速度	Character horizontal rotation speed	D	dash:pool:runtime:LN-2456
+。左右矢印キーまたはA/Dで回転	. Rotate with left/right arrow keys or A/D	D	dash:pool:runtime:LN-2457
+LilyAsset 配下のバーチャルカメラ。全て Priority 0 に落とし、シーン側の InitialCamera	Virtual camera under LilyAsset. Drop all to Priority 0 and enable the scene's InitialCamera	D	dash:pool:runtime:LN-2458
+を有効にする	to enable	D	dash:pool:runtime:LN-2459
+hフリーカメラ	Free camera	D	dash:pool:runtime:LN-2460
+$開始時に選択状態にするカテゴリキー	Category key selected at start	D	dash:pool:runtime:LN-2461
+。空文字でシーン側 InitialCamera のまま	. Empty string keeps the scene's InitialCamera	D	dash:pool:runtime:LN-2462
+XR時にカスタムUIキャンバス	Custom UI canvas in XR	D	dash:pool:runtime:LN-2463
+を常時配置するルート	root always placed	D	dash:pool:runtime:LN-2464
+キャラクター横	Beside the character	D	dash:pool:runtime:LN-2465
+ワールド座標をスクリーンに投影する基準	Reference for projecting world coordinates to screen	D	dash:pool:runtime:LN-2466
+キャラの頭など	Such as the character's head	D	dash:pool:runtime:LN-2467
+スクリーン座標での X 距離	X distance in screen coordinates	D	dash:pool:runtime:LN-2468
+会話UIのX	Conversation UI X	D	dash:pool:runtime:LN-2469
+キャラ基準のスクリーンX	Screen X relative to character	D	dash:pool:runtime:LN-2470
+。ピクセル。マイナスでキャラより左	. In pixels. Negative is left of the character	D	dash:pool:runtime:LN-2471
+x平面ディスプレイ時の補正基準解像度	Reference resolution for correction on flat display	D	dash:pool:runtime:LN-2472
+ワールドスペース	World space	D	dash:pool:runtime:LN-2473
+親のローカル +Z	Parent local +Z	D	dash:pool:runtime:LN-2474
+screenOffsetX を横方向ワールドオフセットへ換算する係数	Factor converting screenOffsetX to a horizontal world offset	D	dash:pool:runtime:LN-2475
+メートル/ピクセル	meters/pixel	D	dash:pool:runtime:LN-2476
+Y軸回頭の向き補正。1 = そのまま、-1 = 反転	Orientation correction for Y-axis look. 1 = as-is, -1 = inverted	D	dash:pool:runtime:LN-2477
+裏返り対策	Anti-flip	D	dash:pool:runtime:LN-2478
+j会話UIのローカル前後厚み	Local front-back thickness of the conversation UI	D	dash:pool:runtime:LN-2479
+メートル	meters	D	dash:pool:runtime:LN-2480
+r最短退避探索の初期ステップ	Initial step of the shortest push-out search	D	dash:pool:runtime:LN-2481
+l最短退避探索の最大移動量	Maximum move of the shortest push-out search	D	dash:pool:runtime:LN-2482
+`退避後に追加する余白	Margin added after push-out	D	dash:pool:runtime:LN-2483
+カテゴリキー	Category key	D	dash:pool:runtime:LN-2484
+スライダーの表示名ラベル	Display-name label of the slider	D	dash:pool:runtime:LN-2485
+日焼け率スライダーの要素ルート	Element root of the tan-rate slider	D	dash:pool:runtime:LN-2486
+日焼け選択時のみ表示	Shown only when tan is selected	D	dash:pool:runtime:LN-2487
+基本オーディオボリューム	Base audio volume	D	dash:pool:runtime:LN-2488
+Zオーディオ再生の遅延時間	Audio playback delay	D	dash:pool:runtime:LN-2489
+高速クリップ寄り	Toward the fast clip	D	dash:pool:runtime:LN-2490
+に近いフェードアウト時間	fade-out time close to	D	dash:pool:runtime:LN-2491
+低速クリップ寄り	Toward the slow clip	D	dash:pool:runtime:LN-2492
+この感情表現で使用するAudioClip	AudioClip used by this emotion	D	dash:pool:runtime:LN-2493
+低速用と高速用の両方に同じクリップが使用されます	The same clip is used for both slow and fast	D	dash:pool:runtime:LN-2494
+0オン時は CurrentScenario が設定されている場合のみギミックボタンを表示する	When on, show the gimmick button only if CurrentScenario is set	D	dash:pool:runtime:LN-2495
+デバッグ時など未設定なら非表示	Hidden when unset, e.g. during debug	D	dash:pool:runtime:LN-2496
+オン時はシナリオモードでループ確定	When on, run revert only when the loop is confirmed in scenario mode	D	dash:pool:runtime:LN-2497
+したときのみリバート処理を実行する	run the revert processing only when this happens.	D	dash:pool:runtime:LN-2498
+j距離比較の基準となる Transform	Transform used as the reference for distance comparison	D	dash:pool:runtime:LN-2499
+頭のピッチ角に対する髪の逆向き追従係数	Reverse hair-follow coefficient against head pitch angle	D	dash:pool:runtime:LN-2504
+マイナス方向に回したいので通常は正の値	Positive value normally, since we want it to turn the negative direction	D	dash:pool:runtime:LN-2505
+l髪が逆回転する最小角度	Minimum angle at which hair reverse-rotates	D	dash:pool:runtime:LN-2506
+下向き制限	Downward limit	D	dash:pool:runtime:LN-2507
+l髪が逆回転する最大角度	Maximum angle at which hair reverse-rotates	D	dash:pool:runtime:LN-2508
+上向き制限	Upward limit	D	dash:pool:runtime:LN-2509
+制御対象のHBAOコンポーネント	HBAO component to control	D	dash:pool:runtime:LN-2510
+未設定の場合は自動取得	Auto-acquired when unset	D	dash:pool:runtime:LN-2511
+制御対象のSSCCコンポーネント	SSCC component to control	D	dash:pool:runtime:LN-2512
+制御対象のPostProcessVolumeコンポーネント	PostProcessVolume component to control	D	dash:pool:runtime:LN-2513
+この距離でIntensity最小値を適用	Apply the minimum Intensity at this distance	D	dash:pool:runtime:LN-2514
+この距離でIntensity最大値を適用	Apply the maximum Intensity at this distance	D	dash:pool:runtime:LN-2515
+近距離時	At close range	D	dash:pool:runtime:LN-2516
+遠距離時	At far range	D	dash:pool:runtime:LN-2517
+。0の場合は毎フレーム更新	. Update every frame when 0	D	dash:pool:runtime:LN-2518
+Hフェードアウト時間	Fade-out time	D	dash:pool:runtime:LN-2519
+lX軸の移動範囲	X-axis move range	D	dash:pool:runtime:LN-2523
+初期位置からの	from the initial position	D	dash:pool:runtime:LN-2524
+lY軸の移動範囲	Y-axis move range	D	dash:pool:runtime:LN-2526
+lZ軸の移動範囲	Z-axis move range	D	dash:pool:runtime:LN-2527
+d対象メッシュ名	Target mesh name	D	dash:pool:runtime:LN-2528
+駆動するシェイプキー名	Shape key name to drive	D	dash:pool:runtime:LN-2529
+メッシュ側の実キー名	Actual key name on the mesh side	D	dash:pool:runtime:LN-2530
+Tシェイプキー名	Shape key name	D	dash:pool:runtime:LN-2531
+$コスチュームメッシュ側の同義シェイプキー名	Synonym shape key name on the costume mesh side	D	dash:pool:runtime:LN-2532
+。Key が無いメッシュはこちらで探す	. Meshes without the key are searched here	D	dash:pool:runtime:LN-2533
+,メッシュ別の変換定義。ここに登録されたメッシュは Key/AliasKeys ではなくこちらの定義	Per-mesh conversion definition. Meshes registered here use this definition instead of Key/AliasKeys.	D	dash:pool:runtime:LN-2534
+で駆動される	driven by	D	dash:pool:runtime:LN-2536
+例: 胸サイズ	e.g. breast size	D	dash:pool:runtime:LN-2537
+ここに登録したシェイプ情報キー	Shape-info key registered here	D	dash:pool:runtime:LN-2538
+を ShapeInfoKeyList に持つコスパーツの装着中は、適用値を0に固定する。カスタム値自体は保持され、脱ぐと戻る	While wearing a costume part that has this in ShapeInfoKeyList, the applied value is fixed at 0. The custom value is kept and restored on removal	D	dash:pool:runtime:LN-2539
+T表示キー	Display key	D	dash:pool:runtime:LN-2540
+例: 通常、日焼け1	e.g. normal, tan 1	D	dash:pool:runtime:LN-2541
+f同じ音源を再生できる最小間隔	Minimum interval at which the same source can play	D	dash:pool:runtime:LN-2546
+OFF にすると変形を停止	Stops deformation when OFF	D	dash:pool:runtime:LN-2547
+Zボイス再生までの遅延時間	Delay until voice playback	D	dash:pool:runtime:LN-2548
+有効時は同一優先度で後発を再生しない	When enabled, do not play a later one at the same priority	D	dash:pool:runtime:LN-2549
+先発優先	First-play priority	D	dash:pool:runtime:LN-2550
+後発再生許容正規時間	Normalized time allowed for later playback	D	dash:pool:runtime:LN-2551
+。再生中クリップの正規時間がこの値未満なら後発は再生しない	. Do not play the later one if the playing clip's normalized time is below this	D	dash:pool:runtime:LN-2552
+優先順位	Priority	D	dash:pool:runtime:LN-2553
+大きいほど優先	Higher means higher priority	D	dash:pool:runtime:LN-2554
+。例: シナリオ=100, 共通ボイス=10	. e.g. scenario=100, common voice=10	D	dash:pool:runtime:LN-2555
+ターゲットオブジェクトの向き	Orientation of the target object	D	dash:pool:runtime:LN-2556
+ローカル空間	Local space	D	dash:pool:runtime:LN-2557
+Xウェイトの最大値	Maximum X weight	D	dash:pool:runtime:LN-2558
+1の範囲	range of 1	D	dash:pool:runtime:LN-2559
+~角度差の最大値	Maximum angle difference	D	dash:pool:runtime:LN-2560
+この角度差でmaxWeightになる	maxWeight at this angle difference	D	dash:pool:runtime:LN-2561
+連続ドラッグ中の過剰発火を抑える	Suppress excess firing during continuous drag	D	dash:pool:runtime:LN-2562
+。0で毎フレーム発火	. Fire every frame at 0	D	dash:pool:runtime:LN-2563
+連続実行防止の待機時間	Repeat-prevention wait time	D	dash:pool:runtime:LN-2564
+。0の場合はアニメーションの長さを使用	. Uses the animation length when 0.	D	dash:pool:runtime:LN-2565
+\前後左右の移動速度	Forward/back/left/right move speed	D	dash:pool:runtime:LN-2566
+ストレイフ	strafe	D	dash:pool:runtime:LN-2567
+を有効にするか。	whether to enable	D	dash:pool:runtime:LN-2568
+移動の前方向の基準となる Transform	Transform used as the forward reference for movement	D	dash:pool:runtime:LN-2569
+未設定時は XR Origin のカメラ	XR Origin camera when unset	D	dash:pool:runtime:LN-2570
+スティック左右に対する旋回の角速度	Angular velocity of rotation against stick left/right	D	dash:pool:runtime:LN-2571
+J左手の移動入力	Left-hand move input	D	dash:pool:runtime:LN-2572
+J右手の移動入力	Right-hand move input	D	dash:pool:runtime:LN-2573
+t左手の上下移動	Left-hand vertical move	D	dash:pool:runtime:LN-2574
+。正が上、負が下。	. Positive is up, negative is down.	D	dash:pool:runtime:LN-2575
+t右手の上下移動	Right-hand vertical move	D	dash:pool:runtime:LN-2576
+P上下移動の速度	Vertical move speed	D	dash:pool:runtime:LN-2577
+左手の旋回入力	Left-hand rotation input	D	dash:pool:runtime:LN-2578
+。東西方向が旋回に使われます。	. The east-west direction is used for rotation.	D	dash:pool:runtime:LN-2579
+J右手の旋回入力	Right-hand rotation input	D	dash:pool:runtime:LN-2580
+は？ぶっかけたい？	Huh? You want to cum on me?	D	dash:pool:runtime:LN-2708
+…クズですね	…you're such a scumbag.	D	dash:pool:runtime:LN-2709
+…それもオプションです	…that's an option too.	D	dash:pool:runtime:LN-2713
+あと顔はNG	And no faces, please.	D	dash:pool:runtime:LN-2714
+オプションありがとうございます♡	Thank you for the option, ~	D	dash:pool:runtime:LN-2715
+あ、顔はNGですよ	Ah, no faces, remember?	D	dash:pool:runtime:LN-2716
+ペニスが膨らんできましたね	Your cock's swelling up, hasn't it.	D	dash:pool:runtime:LN-2717
+…まだ射精してはいけませんよ	…you're not allowed to cum yet.	D	dash:pool:runtime:LN-2718
+ほらほら、おちんちんがビクビク喜んでますよ	Look, look — your dick's twitching with joy.	D	dash:pool:runtime:LN-2719
+でもまだイッちゃめ！ですよ♡	But no cumming just yet! ~	D	dash:pool:runtime:LN-2720
+言っておきますが、私は喉奥NGです	For the record, deepthroating is a no for me.	D	dash:pool:runtime:LN-2728
+サイズによっては入りきらないので	Depending on the size, it won't all fit.	D	dash:pool:runtime:LN-2729
+ごめんなさい、マスター	I'm sorry, Master.	D	dash:pool:runtime:LN-2732
+服が汚れたら帰れないので…	If my clothes get stained, I can't go home…	D	dash:pool:runtime:LN-2733
+ナニに使うんですか？	What am I supposed to use it for?	D	dash:pool:runtime:LN-2738
+マスター♡	Master ~	D	dash:pool:runtime:LN-2739
+やれやれ、もう我慢できないのですか？	Goodness, can't you hold it any longer?	D	dash:pool:runtime:LN-2746
 \nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you so much for your main order	D	extra
 \nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Always thank you for your main order	D	extra
 \nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射	A word from the manager\n\nToday marks the arrival of our eagerly awaited rookie, 'Luna'!	D	extra

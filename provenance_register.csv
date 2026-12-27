@@ -177,11 +177,11 @@ LN-1101,pool_lunar_sys.json,立ちバック パニック,bundle,sceneresourcesvo
 LN-1104,pool_lunar_sys.json,Hもーしょん,bundle,sceneresourcesvol1.bundle|title,prov:vol1|8723614383796030303|Michsky.UI.Heat.SettingsDescription.title | provdoc:bundle=sceneresourcesvol1.bundle|title
 LN-1105,pool_lunar_sys.json,Hモーションを選んでください,bundle,sceneresourcesvol1.bundle|description,prov:vol1|8723614383796030303|Michsky.UI.Heat.SettingsDescription.description | provdoc:bundle=sceneresourcesvol1.bundle
 LN-1119,pool_lunar_sys.json,立ちバックH2,bundle,sceneresourcesvol1.bundle|ShowName,prov:vol1|9179058181121192193|MotionInfo.ShowName parent:LN-0961 | completed-from-source (tail was in literal) | provdoc
-LN-1122,pool_lunar_sys.json,ストーリー続き,register,F-level1,
-LN-1125,pool_lunar_sys.json,・Chapter1をクリア,register,F-level1,
+LN-1122,pool_lunar_sys.json,ストーリー続き,register,F-level1,provdoc:register=F-level1
+LN-1125,pool_lunar_sys.json,・Chapter1をクリア,register,F-level1,provdoc:register=F-level1
 LN-1127,pool_lunar_sys.json,ホテル記録,corpus,work/runtime_corpus.txt,prov:multi-scene|also-in=pool_runtime | provdoc:corpus=work/runtime_corpus.txt
 LN-1128,pool_lunar_sys.json,個別撮影会,corpus,work/runtime_corpus.txt,provdoc:corpus=work/runtime_corpus.txt
-LN-1129,pool_lunar_sys.json,東都女子学園3年生の,register,F-level1,
+LN-1129,pool_lunar_sys.json,東都女子学園3年生の,register,F-level1,provdoc:register=F-level1
 LN-1133,pool_lunar_sys.json,フレームレート,bundle,sceneresourcesvol1.bundle|m_text,prov:vol1|5910647194182573838|TMPro.TextMeshProUGUI.m_text | provdoc:bundle=sceneresourcesvol1.bundle|m_text
 LN-1134,pool_lunar_sys.json,画質レベル,bundle,sceneresourcesvol1.bundle|m_text,prov:vol1|4537762234911339492|TMPro.TextMeshProUGUI.m_text | provdoc:bundle=sceneresourcesvol1.bundle|m_text
 LN-1136,pool_lunar_sys.json,えもーしょんえふぇくと,bundle,sceneresourcesvol1.bundle|m_text,prov:vol1|2532882513524468561|TMPro.TextMeshProUGUI.m_text | provdoc:bundle=sceneresourcesvol1.bundle|m_text
@@ -209,6 +209,44 @@ LN-9021,pool_lunar_sys.json,インナー1,corpus,work/runtime_corpus.txt,rec:ext
 LN-9022,pool_lunar_sys.json,インナー2,corpus,work/runtime_corpus.txt,rec:extraction-audit-2026-12-27-round2 | provdoc:corpus=work/runtime_corpus.txt
 LN-9023,pool_lunar_sys.json,アクセ1,corpus,work/runtime_corpus.txt,rec:extraction-audit-2026-12-27-round2 | provdoc:corpus=work/runtime_corpus.txt
 LN-9025,pool_lunar_sys.json,トップス1,corpus,work/runtime_corpus.txt,rec:extraction-audit-2026-12-27-round2 | provdoc:corpus=work/runtime_corpus.txt
+LN-0090,pool_lunar_sys.json,ルナ,register,F-vol1,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0101,pool_lunar_sys.json,素股,bundle,sceneresourcesvol1.bundle|Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0110,pool_lunar_sys.json,条件,register,F-level1,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0129,pool_lunar_sys.json,もーしょん,bundle,sceneresourcesvol1.bundle|m_text,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0130,pool_lunar_sys.json,終了,bundle,sceneresourcesvol1.bundle|m_text,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0137,pool_lunar_sys.json,しろ,bundle,sceneresourcesvol1.bundle|m_text,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0149,pool_lunar_sys.json,フェラ,bundle,sceneresourcesvol1.bundle|Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0157,pool_lunar_sys.json,変態,register,F-vol1,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0253,pool_lunar_sys.json,エクストラ,register,F-vol1,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0265,pool_lunar_sys.json,なし,register,F-vol1,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0266,pool_lunar_sys.json,をクリア,register,F-level1,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0408,pool_lunar_sys.json,ローリング,bundle,sceneresourcesvol1.bundle|Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0421,pool_lunar_sys.json,フィニッシュ,bundle,sceneresourcesvol1.bundle|Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0482,pool_lunar_sys.json,オナニー2,bundle,sceneresourcesvol1.bundle|Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0572,pool_lunar_sys.json,トップ,bundle,sceneresourcesvol1.bundle|buttonText,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0578,pool_lunar_sys.json,トップ画面,bundle,sceneresourcesvol1.bundle|titleText,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0579,pool_lunar_sys.json,基本,bundle,sceneresourcesvol1.bundle|ShowName,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0585,pool_lunar_sys.json,睨み,bundle,sceneresourcesvol1.bundle|ShowName,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0608,pool_lunar_sys.json,ベッド騎乗位2,bundle,sceneresourcesvol1.bundle|ShowName,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0631,pool_lunar_sys.json,む…,bundle,sceneresourcesvol1.bundle|ShowName,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0640,pool_lunar_sys.json,ベッド素股準備,bundle,sceneresourcesvol1.bundle|ShowName,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0655,pool_lunar_sys.json,足コキ,bundle,sceneresourcesvol1.bundle|Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0687,pool_lunar_sys.json,カメラ,bundle,sceneresourcesvol1.bundle|Events.m_PersistentCalls.m_Calls.[0].m_Arguments.m_StringArgument,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0738,pool_lunar_sys.json,メイド,bundle,sceneresourcesvol1.bundle|CostumeKey,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0762,pool_lunar_sys.json,ふりーかめら,bundle,sceneresourcesvol1.bundle|title,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0840,pool_lunar_sys.json,ジト目,bundle,sceneresourcesvol1.bundle|ShowName,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0860,pool_lunar_sys.json,フェラ 3,bundle,sceneresourcesvol1.bundle|ShowName,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0874,pool_lunar_sys.json,オナニー,bundle,sceneresourcesvol1.bundle|Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0876,pool_lunar_sys.json,ご主人様専用,bundle,sceneresourcesvol1.bundle|SpriteList.[3].Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0905,pool_lunar_sys.json,バニー,bundle,sceneresourcesvol1.bundle|CostumeList.[7].Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0915,pool_lunar_sys.json,キス,bundle,sceneresourcesvol1.bundle|m_Name,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0997,pool_lunar_sys.json,立ち,bundle,sceneresourcesvol1.bundle|ShowName,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1120,pool_lunar_sys.json,画面,bundle,sceneresourcesvol1.bundle|m_text,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1121,pool_lunar_sys.json,フリーモード,register,F-level1,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1135,pool_lunar_sys.json,ゲームを終了,bundle,sceneresourcesvol1.bundle|titleText,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1140,pool_lunar_sys.json,えふぇくと,bundle,sceneresourcesvol1.bundle|m_text,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1183,pool_lunar_sys.json,イラマ,bundle,sceneresourcesvol1.bundle|Key,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1216,pool_lunar_sys.json,せってい,corpus,work/runtime_corpus.txt,restored: independent line (over-broad fragment rule collapsed it in error)
 LN-9003,pool_recovered.json,DLC未導入,UNRESOLVED,,rec:extraction-audit-2026-12-27
 LN-9004,pool_recovered.json,度/秒,UNRESOLVED,,rec:extraction-audit-2026-12-27 | prov:multi-scene|also-in=pool_runtime
 LN-9006,pool_recovered.json,スロット1,corpus,work/runtime_corpus.txt,rec:extraction-audit-2026-12-27 | provdoc:corpus=work/runtime_corpus.txt
@@ -452,7 +490,7 @@ LN-2226,pool_runtime.json,できればまた指名してください…♡,bundl
 LN-2227,pool_runtime.json,またご指名いただけると嬉しいです♡,bundle,sceneresourcesvol1.bundle|ConvRoute2.WhatLove.[0],prov:bundle|-4661024742449960315|ConvRoute2.WhatLove[0] | prov:multi-scene|also-in=scn_chapter3_ura | provdoc:bundle=sce
 LN-2230,pool_runtime.json,ふつう,UNRESOLVED,,prov:asset|RAW:global-metadata.dat:164
 LN-2231,pool_runtime.json,すき,UNRESOLVED,,"prov:asset|RAW:global-metadata.dat:165 | prov:multi-scene|also-in=scn_chapter2_ura,scn_chapter3_ura"
-LN-2232,pool_runtime.json,<登録先の CostumeController,unity-inspector,inspector-string,prov:asset|RAW2:Lunar_Data/il2cpp_data/Metadata/global-metadata.dat:None
+LN-2232,pool_runtime.json,<登録先の CostumeController,unity-inspector,inspector-string,prov:asset|RAW2:Lunar_Data/il2cpp_data/Metadata/global-metadata.dat:None | provdoc:unity-inspector=inspector-string
 LN-2233,pool_runtime.json,\移動させるオブジェクトの Transform,UNRESOLVED,,prov:asset|RAW:global-metadata.dat:167
 LN-2234,pool_runtime.json,移動先（この Transform の position / rotation を適用）,UNRESOLVED,,prov:asset|RAW2:Lunar_Data/il2cpp_data/Metadata/global-metadata.dat:None
 LN-2235,pool_runtime.json,ホテル,UNRESOLVED,,"prov:asset|RAW:global-metadata.dat:169 | prov:multi-scene|also-in=pool_lunar_sys,scn_chapter1_alt"
@@ -591,7 +629,7 @@ LN-2368,pool_runtime.json,"""AudioSource設定",UNRESOLVED,,prov:asset|RAW2:Luna
 LN-2369,pool_runtime.json,.低速用のAudioSource,UNRESOLVED,,prov:asset|RAW2:Lunar_Data/il2cpp_data/Metadata/global-metadata.dat:None
 LN-2370,pool_runtime.json,.高速用のAudioSource,UNRESOLVED,,prov:asset|RAW2:Lunar_Data/il2cpp_data/Metadata/global-metadata.dat:None
 LN-2371,pool_runtime.json,dスピード（0.1～3.0）に対するボリュームブレンドのカーブ\nX軸: スピード（0.1～3.0）\nY軸: 高速用Aud,UNRESOLVED,,prov:asset|RAW2:Lunar_Data/il2cpp_data/Metadata/global-metadata.dat:None|fix:multi-line-EN-2026-12-27
-LN-2372,pool_runtime.json,<スピードブレンド設定,unity-inspector,inspector-string,prov:asset|RAW:global-metadata.dat:328 | prov:multi-scene|also-in=pool_lunar_sys
+LN-2372,pool_runtime.json,<スピードブレンド設定,unity-inspector,inspector-string,prov:asset|RAW:global-metadata.dat:328 | prov:multi-scene|also-in=pool_lunar_sys | provdoc:unity-inspector=inspector-str
 LN-2373,pool_runtime.json,f同じ音源を再生できる最小間隔（秒）,UNRESOLVED,,prov:asset|RAW2:Lunar_Data/il2cpp_data/Metadata/global-metadata.dat:None
 LN-2374,pool_runtime.json,(Pitch揺らぎ設定,UNRESOLVED,,prov:asset|RAW:global-metadata.dat:330 | prov:multi-scene|also-in=pool_lunar_sys
 LN-2375,pool_runtime.json,"""Pitchの最小値",UNRESOLVED,,prov:asset|RAW:global-metadata.dat:331
@@ -694,6 +732,140 @@ LN-2769,pool_runtime.json,頭悪いですね\nなんで脱ぐのかって…汚�
 LN-2775,pool_runtime.json,ちゃぷたー２　うら,corpus,work/runtime_corpus.txt,prov:asset|level1@1020984 | provdoc:corpus=work/runtime_corpus.txt
 LN-2777,pool_runtime.json,ちゃぷたー３　うら,corpus,work/runtime_corpus.txt,prov:asset|level1@1019936 | provdoc:corpus=work/runtime_corpus.txt
 LN-9017,pool_runtime.json,うっ！うっ！…うぅっ！…,UNRESOLVED,,rec:extraction-audit-2026-12-27
+LN-2355,pool_runtime.json,移動速度,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2452,pool_runtime.json,開始時に着せるコスチュームのキー,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2453,pool_runtime.json,開始時のシルフィードキー,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2454,pool_runtime.json,。空文字でシルフィードなし,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2455,pool_runtime.json,t開始時のカラーキー,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2456,pool_runtime.json,キャラクターの水平回転速度,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2457,pool_runtime.json,。左右矢印キーまたはA/Dで回転,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2458,pool_runtime.json,LilyAsset 配下のバーチャルカメラ。全て Priority 0 に落とし、シーン側の InitialCamera,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2459,pool_runtime.json,を有効にする,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2460,pool_runtime.json,hフリーカメラ,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2461,pool_runtime.json,$開始時に選択状態にするカテゴリキー,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2462,pool_runtime.json,。空文字でシーン側 InitialCamera のまま,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2463,pool_runtime.json,XR時にカスタムUIキャンバス,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2464,pool_runtime.json,を常時配置するルート,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2465,pool_runtime.json,キャラクター横,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2466,pool_runtime.json,ワールド座標をスクリーンに投影する基準,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2467,pool_runtime.json,キャラの頭など,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2468,pool_runtime.json,スクリーン座標での X 距離,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2469,pool_runtime.json,会話UIのX,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2470,pool_runtime.json,キャラ基準のスクリーンX,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2471,pool_runtime.json,。ピクセル。マイナスでキャラより左,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2472,pool_runtime.json,x平面ディスプレイ時の補正基準解像度,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2473,pool_runtime.json,ワールドスペース,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2474,pool_runtime.json,親のローカル +Z,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2475,pool_runtime.json,screenOffsetX を横方向ワールドオフセットへ換算する係数,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2476,pool_runtime.json,メートル/ピクセル,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2477,pool_runtime.json,Y軸回頭の向き補正。1 = そのまま、-1 = 反転,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2478,pool_runtime.json,裏返り対策,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2479,pool_runtime.json,j会話UIのローカル前後厚み,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2480,pool_runtime.json,メートル,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2481,pool_runtime.json,r最短退避探索の初期ステップ,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2482,pool_runtime.json,l最短退避探索の最大移動量,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2483,pool_runtime.json,`退避後に追加する余白,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2484,pool_runtime.json,カテゴリキー,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2485,pool_runtime.json,スライダーの表示名ラベル,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2486,pool_runtime.json,日焼け率スライダーの要素ルート,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2487,pool_runtime.json,日焼け選択時のみ表示,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2488,pool_runtime.json,基本オーディオボリューム,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2489,pool_runtime.json,Zオーディオ再生の遅延時間,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2490,pool_runtime.json,高速クリップ寄り,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2491,pool_runtime.json,に近いフェードアウト時間,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2492,pool_runtime.json,低速クリップ寄り,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2493,pool_runtime.json,この感情表現で使用するAudioClip,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2494,pool_runtime.json,低速用と高速用の両方に同じクリップが使用されます,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2495,pool_runtime.json,0オン時は CurrentScenario が設定されている場合のみギミックボタンを表示する,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2496,pool_runtime.json,デバッグ時など未設定なら非表示,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2497,pool_runtime.json,オン時はシナリオモードでループ確定,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2498,pool_runtime.json,したときのみリバート処理を実行する,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2499,pool_runtime.json,j距離比較の基準となる Transform,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2504,pool_runtime.json,頭のピッチ角に対する髪の逆向き追従係数,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2505,pool_runtime.json,マイナス方向に回したいので通常は正の値,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2506,pool_runtime.json,l髪が逆回転する最小角度,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2507,pool_runtime.json,下向き制限,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2508,pool_runtime.json,l髪が逆回転する最大角度,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2509,pool_runtime.json,上向き制限,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2510,pool_runtime.json,制御対象のHBAOコンポーネント,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2511,pool_runtime.json,未設定の場合は自動取得,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2512,pool_runtime.json,制御対象のSSCCコンポーネント,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2513,pool_runtime.json,制御対象のPostProcessVolumeコンポーネント,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2514,pool_runtime.json,この距離でIntensity最小値を適用,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2515,pool_runtime.json,この距離でIntensity最大値を適用,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2516,pool_runtime.json,近距離時,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2517,pool_runtime.json,遠距離時,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2518,pool_runtime.json,。0の場合は毎フレーム更新,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2519,pool_runtime.json,Hフェードアウト時間,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2523,pool_runtime.json,lX軸の移動範囲,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2524,pool_runtime.json,初期位置からの,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2526,pool_runtime.json,lY軸の移動範囲,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2527,pool_runtime.json,lZ軸の移動範囲,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2528,pool_runtime.json,d対象メッシュ名,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2529,pool_runtime.json,駆動するシェイプキー名,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2530,pool_runtime.json,メッシュ側の実キー名,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2531,pool_runtime.json,Tシェイプキー名,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2532,pool_runtime.json,$コスチュームメッシュ側の同義シェイプキー名,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2533,pool_runtime.json,。Key が無いメッシュはこちらで探す,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2534,pool_runtime.json,",メッシュ別の変換定義。ここに登録されたメッシュは Key/AliasKeys ではなくこちらの定義",UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2536,pool_runtime.json,で駆動される,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2537,pool_runtime.json,例: 胸サイズ,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2538,pool_runtime.json,ここに登録したシェイプ情報キー,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2539,pool_runtime.json,を ShapeInfoKeyList に持つコスパーツの装着中は、適用値を0に固定する。カスタム値自体は保持され、脱ぐと,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2540,pool_runtime.json,T表示キー,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2541,pool_runtime.json,例: 通常、日焼け1,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2546,pool_runtime.json,f同じ音源を再生できる最小間隔,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2547,pool_runtime.json,OFF にすると変形を停止,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2548,pool_runtime.json,Zボイス再生までの遅延時間,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2549,pool_runtime.json,有効時は同一優先度で後発を再生しない,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2550,pool_runtime.json,先発優先,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2551,pool_runtime.json,後発再生許容正規時間,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2552,pool_runtime.json,。再生中クリップの正規時間がこの値未満なら後発は再生しない,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2553,pool_runtime.json,優先順位,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2554,pool_runtime.json,大きいほど優先,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2555,pool_runtime.json,"。例: シナリオ=100, 共通ボイス=10",UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2556,pool_runtime.json,ターゲットオブジェクトの向き,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2557,pool_runtime.json,ローカル空間,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2558,pool_runtime.json,Xウェイトの最大値,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2559,pool_runtime.json,1の範囲,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2560,pool_runtime.json,~角度差の最大値,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2561,pool_runtime.json,この角度差でmaxWeightになる,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2562,pool_runtime.json,連続ドラッグ中の過剰発火を抑える,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2563,pool_runtime.json,。0で毎フレーム発火,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2564,pool_runtime.json,連続実行防止の待機時間,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2565,pool_runtime.json,。0の場合はアニメーションの長さを使用,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2566,pool_runtime.json,\前後左右の移動速度,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2567,pool_runtime.json,ストレイフ,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2568,pool_runtime.json,を有効にするか。,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2569,pool_runtime.json,移動の前方向の基準となる Transform,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2570,pool_runtime.json,未設定時は XR Origin のカメラ,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2571,pool_runtime.json,スティック左右に対する旋回の角速度,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2572,pool_runtime.json,J左手の移動入力,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2573,pool_runtime.json,J右手の移動入力,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2574,pool_runtime.json,t左手の上下移動,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2575,pool_runtime.json,。正が上、負が下。,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2576,pool_runtime.json,t右手の上下移動,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2577,pool_runtime.json,P上下移動の速度,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2578,pool_runtime.json,左手の旋回入力,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2579,pool_runtime.json,。東西方向が旋回に使われます。,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2580,pool_runtime.json,J右手の旋回入力,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2708,pool_runtime.json,は？ぶっかけたい？,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2709,pool_runtime.json,…クズですね,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2713,pool_runtime.json,…それもオプションです,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2714,pool_runtime.json,あと顔はNG,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2715,pool_runtime.json,オプションありがとうございます♡,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2716,pool_runtime.json,あ、顔はNGですよ,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2717,pool_runtime.json,ペニスが膨らんできましたね,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2718,pool_runtime.json,…まだ射精してはいけませんよ,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2719,pool_runtime.json,ほらほら、おちんちんがビクビク喜んでますよ,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2720,pool_runtime.json,でもまだイッちゃめ！ですよ♡,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2728,pool_runtime.json,言っておきますが、私は喉奥NGです,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2729,pool_runtime.json,サイズによっては入りきらないので,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2732,pool_runtime.json,ごめんなさい、マスター,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2733,pool_runtime.json,服が汚れたら帰れないので…,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2738,pool_runtime.json,ナニに使うんですか？,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2739,pool_runtime.json,マスター♡,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-2746,pool_runtime.json,やれやれ、もう我慢できないのですか？,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
 LN-0758,scn_chapter1.json,気持ちが悪いですね…,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|-3886495703855159809|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bundle
 LN-0044,scn_chapter1.json,は？自己紹介しろ…？,bundle,sceneresourcesvol1.bundle|Conv.What.[0],"prov:vol1|8935496324794834189|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_lunar_sys,pool_runtime | "
 LN-0005,scn_chapter1.json,…池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイド,bundle,sceneresourcesvol1.bundle|Conv.What.[0],"prov:vol1|8312981493554129503|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime,scn_chapter1_love"
@@ -740,6 +912,7 @@ LN-1043,scn_chapter1.json,「お客様のペニスなんて大したことない
 LN-1026,scn_chapter1.json,「次は標準の60分コースでルナを屈服させてくださいね」,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|5660399830157673935|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_lunar_sys | provdoc:bundl
 LN-0081,scn_chapter1.json,こ、これはテンプレートですから///,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|5914177182158789971|EventStateBehaviour.Conv.What[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What.[0]
 LN-0078,scn_chapter1.json,…ここからは少しサービスです,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|-8398523839883458310|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bundle
+LN-0061,scn_chapter1.json,まったく…,bundle,sceneresourcesvol1.bundle|Conv.What.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-0760,scn_chapter1_alt.json,本日もお仕事お疲れ様でした,bundle,sceneresourcesvol1.bundle|ConvRoute2.WhatLove.[0],prov:vol1|-3886495703855159809|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:
 LN-1112,scn_chapter1_alt.json,は？私がだれか…ですか？\nえ？私がだれか…ですか？,register,F-vol1|chapter1_alt,prov:vol1|8935496324794834189|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:b
 LN-0666,scn_chapter1_alt.json,マスター、寝ぼけないで下さい\nマスター…大丈夫ですか？,register,F-vol1|chapter1_alt,prov:vol1|-6795031263485275682|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:
@@ -840,6 +1013,8 @@ LN-1044,scn_chapter1_love.json,「マスターのおちんちん、たくまし�
 LN-1027,scn_chapter1_love.json,「次は標準の60分コースでもーっと楽しみましょうね、マスター♡」,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|5660399830157673935|EventStateBehaviour.Conv.WhatLove[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bun
 LN-1037,scn_chapter1_love.json,本指名待ってます♪,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|5914177182158789971|EventStateBehaviour.Conv.WhatLove[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.WhatL
 LN-1185,scn_chapter1_love.json,ここからはサービスです♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|-8398523839883458310|EventStateBehaviour.Conv.WhatLove[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What
+LN-1098,scn_chapter1_love.json,池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイド,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0688,scn_chapter1_love.json,…コホン,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-0380,scn_chapter2.json,この度は、本指名をいただきまして、誠にありがとうございます。,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|7685082392670863498|EventStateBehaviour.Conv.What[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What.[0]
 LN-0381,scn_chapter2.json,全く物好きですね,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|-5844203061711461470|EventStateBehaviour.Conv.What[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What.[0]
 LN-1108,scn_chapter2.json,そして今日はメイド服のコスプレオプションですか,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|8915914178555931492|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_lunar_sys | provdoc:bundl
@@ -887,6 +1062,10 @@ LN-0428,scn_chapter2.json,…写真撮って何に使うんですか？,bundle,s
 LN-0852,scn_chapter2.json,は？オナニーでぶっかける？,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|-749012002259451943|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_lunar_sys | provdoc:bundl
 LN-0431,scn_chapter2.json,気持ちわる…,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|-7009676122232638410|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bundle
 LN-1032,scn_chapter2.json,あ♡あ♡あ♡あ♡あ♡あ♡あ♡あ♡あ♡,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|5896871848933859326|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=scn_chapter3 | provdoc:bundle=
+LN-0770,scn_chapter2.json,フッ,bundle,sceneresourcesvol1.bundle|ConvRoute2.What.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0393,scn_chapter2.json,最低なご主人様…,bundle,sceneresourcesvol1.bundle|Conv.What.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0802,scn_chapter2.json,う…,bundle,sceneresourcesvol1.bundle|Conv.What.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0417,scn_chapter2.json,ううぅ…♡,bundle,sceneresourcesvol1.bundle|ConvRoute2.What.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-0379,scn_chapter2_love.json,この度は…,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|6104103117713146438|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bundle=
 LN-0689,scn_chapter2_love.json,今日はたっぷり60分コース♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|-5844203061711461470|EventStateBehaviour.Conv.WhatLove[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What
 LN-1109,scn_chapter2_love.json,そしてメイド服のコスプレオプションですね♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|8915914178555931492|EventStateBehaviour.Conv.WhatLove[0] | prov:multi-scene|also-in=pool_lunar_sys | provdoc:b
@@ -940,6 +1119,14 @@ LN-0853,scn_chapter2_love.json,え？オナニーでぶっかける？,bundle,sc
 LN-0653,scn_chapter2_love.json,やっぱりホントに、クズでサイテーなご主人様♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],"prov:vol1|-7009676122232638410|EventStateBehaviour.Conv.WhatLove[0] | prov:multi-scene|also-in=pool_runtime,scn_chapter3"
 LN-0682,scn_chapter2_love.json,ふー、ふー\nふー、ふー♡,register,F-vol1|chapter2_love,prov:vol1|-6155647313324424493|EventStateBehaviour.Conv.What[0] parent:LN-0683 | prov:multi-scene|also-in=pool_runtime |
 LN-1033,scn_chapter2_love.json,"お""♡お""♡お""♡お""♡お""♡お""♡お""♡お""♡お""♡",bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|5896871848933859326|EventStateBehaviour.Conv.WhatLove[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.WhatL
+LN-1014,scn_chapter2_love.json,コホン,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1351,scn_chapter2_love.json,本指名をいただきまして、誠にありがとうございます♪\nマスター♪,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0865,scn_chapter2_love.json,フフフ,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0771,scn_chapter2_love.json,フフッ,bundle,sceneresourcesvol1.bundle|ConvRoute2.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0965,scn_chapter2_love.json,サイテーなご主人様♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1182,scn_chapter2_love.json,……ん,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0833,scn_chapter2_love.json,えーと,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0969,scn_chapter2_love.json,ゴム,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-0433,scn_chapter2_ura.json,再び本指名をいただきまして、誠にありがとうございます。\nまた本指名をいただきまして、誠にありがとうございます♪\nマス,register,F-vol1|chapter2_ura,"prov:vol1|7685082392670863498|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime,scn_chapter"
 LN-0434,scn_chapter2_ura.json,やれやれ、またあなたですか\n今日も時間までたっぷり楽しみましょうね♡,register,F-vol1|chapter2_ura,prov:vol1|-5844203061711461470|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:
 LN-0435,scn_chapter2_ura.json,…好きですね、メイド服\nフフフ、マスターはメイドさん大好きなんですね,register,F-vol1|chapter2_ura,"prov:vol1|8915914178555931492|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_lunar_sys,pool_runt"
@@ -985,6 +1172,7 @@ LN-0469,scn_chapter2_ura.json,…なんか前回より上手になっていま�
 LN-0470,scn_chapter2_ura.json,…は？他の嬢で練習してきた？\nえ、他の嬢で練習してきた…ですか？,register,F-vol1|chapter2_ura,prov:vol1|-749012002259451943|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:b
 LN-0471,scn_chapter2_ura.json,む…別に怒る理由はないのですが…少し複雑ですね\nそれはちょっと複雑です…むー,register,F-vol1|chapter2_ura,"prov:vol1|-7009676122232638410|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_lunar_sys,pool_run"
 LN-1034,scn_chapter2_ura.json,"あ""♡あ""♡あ""♡あ""♡あ""♡あ""♡あ""♡あ""♡あ""♡\nんお""♡お""お""♡お""お""お""♡お""♡お""♡お""♡",register,F-vol1|chapter2_ura,prov:vol1|5896871848933859326|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:b
+LN-0913,scn_chapter2_ura.json,顔はNGですよ♪,bundle,sceneresourcesvol1.bundle|ConvRoute2.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-0753,scn_chapter3.json,…ふう,bundle,sceneresourcesvol1.bundle|Conv.What.[0],"prov:vol1|-4309944198269567673|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime,scn_chapter3_lov"
 LN-0474,scn_chapter3.json,は？なぜ扉を閉じているのか…？,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|6583624582128614562|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bundle=
 LN-0475,scn_chapter3.json,あなた、レイプの前科がありますよね,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|1697845162072565118|EventStateBehaviour.Conv.What[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What.[0]
@@ -1035,6 +1223,9 @@ LN-0525,scn_chapter3.json,またですか…まあいいでしょう,bundle,scen
 LN-0526,scn_chapter3.json,少しサービスしましょう,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|-1882168916345120085|EventStateBehaviour.Conv.What[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What.[0]
 LN-0528,scn_chapter3.json,ああそうだ、言い忘れていました,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|-5306585713836813262|EventStateBehaviour.Conv.What[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What.[0]
 LN-0530,scn_chapter3.json,子供相手に本気でレイプしようとした情けないご主人様♡\nご主人様♡,register,F-vol1|chapter3,"prov:vol1|-1513964455298387812|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime,scn_chapter3_ura"
+LN-0503,scn_chapter3.json,ちゃんと膣外で射精せますか？,bundle,sceneresourcesvol1.bundle|Conv.What.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-1063,scn_chapter3.json,うぅ♡,bundle,sceneresourcesvol1.bundle|Conv.What.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0841,scn_chapter3.json,あ♡あ♡あ♡あ♡,bundle,sceneresourcesvol1.bundle|Conv.What.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-1051,scn_chapter3_love.json,なぜ扉を閉じているのか…ですか？,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|6583624582128614562|EventStateBehaviour.Conv.WhatLove[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bun
 LN-0925,scn_chapter3_love.json,ご主人様…レイプの前科がありますよね,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|1697845162072565118|EventStateBehaviour.Conv.WhatLove[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bun
 LN-0612,scn_chapter3_love.json,だからこれは罰ゲームですよ♪,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|-8515413867915516066|EventStateBehaviour.Conv.WhatLove[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.What
@@ -1088,6 +1279,9 @@ LN-0808,scn_chapter3_love.json,ちょっとだけサービスしちゃいます�
 LN-0709,scn_chapter3_love.json,フフフ、では最後に一言,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],"prov:vol1|-5306585713836813262|EventStateBehaviour.Conv.WhatLove[0] | prov:multi-scene|also-in=scn_chapter1_love,scn_cha"
 LN-0529,scn_chapter3_love.json,この度はルナを本指名いただき誠にありがとうございます,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|-4661024742449960315|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_lunar_sys | provdoc:bund
 LN-0827,scn_chapter3_love.json,本気の勃起を見せつけてくれた、かーっこいいご主人様♡\nご主人様♡,register,F-vol1|chapter3_love,"prov:vol1|-1513964455298387812|EventStateBehaviour.Conv.WhatLove[0] | prov:multi-scene|also-in=pool_runtime,scn_chapter3"
+LN-0754,scn_chapter3_love.json,ふふっ,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0999,scn_chapter3_love.json,そういえば,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
+LN-0796,scn_chapter3_love.json,オナニー鑑賞オプションが付いていましたね,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-0531,scn_chapter3_ura.json,なぜまた扉を閉じているのか…？\nなぜまた扉を閉じているのか…ですか？,register,F-vol1|chapter3_ura,prov:vol1|6583624582128614562|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:b
 LN-0926,scn_chapter3_ura.json,…子供をレイプするようなロリコン犯罪者に裸をみせるわけがないでしょう\n子供をレイプするようなロリコン犯罪者にとって、ル,register,F-vol1|chapter3_ura,"prov:vol1|1697845162072565118|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_lunar_sys,pool_reco"
 LN-0533,scn_chapter3_ura.json,フ、音だけで我慢してください\nフフ、音だけ楽しんでくださいね♡,register,F-vol1|chapter3_ura,"prov:vol1|-8515413867915516066|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime,scn_chapte"
@@ -1136,6 +1330,7 @@ LN-0722,scn_chapter3_ura.json,…むう\n…えへへ,register,F-vol1|chapter3_u
 LN-0569,scn_chapter3_ura.json,今日の浮気セックスは絶対内緒ですよ\n浮気セックスのことは内緒ですよ、ご主人様♡,register,F-vol1|chapter3_ura,prov:vol1|-1882168916345120085|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:
 LN-0710,scn_chapter3_ura.json,あの…\nえーと…,register,F-vol1|chapter3_ura,"prov:vol1|-5306585713836813262|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime,scn_chapte"
 LN-0570,scn_chapter3_ura.json,できればまた指名してください…♡\nまたご指名いただけると嬉しいです♡,register,F-vol1|chapter3_ura,prov:vol1|-4661024742449960315|EventStateBehaviour.ConvRoute2.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:
+LN-0571,scn_chapter3_ura.json,ご主人様♡,bundle,sceneresourcesvol1.bundle|ConvRoute2.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-1067,scn_cien.json,気持ちが悪い…,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|7065333727619559453|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bundle=
 LN-1083,scn_cien.json,はやく死ねばいいのに…,bundle,sceneresourcesvol1.bundle|Conv.What.[0],prov:vol1|7667271769887490758|EventStateBehaviour.Conv.What[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bundle=
 LN-0704,scn_cien.json,んあ…ん,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],"prov:vol1|-5497038266095969362|EventStateBehaviour.Conv.What[0] parent:LN-0062 | prov:multi-scene|also-in=pool_runtime,s"
@@ -1145,9 +1340,10 @@ LN-1068,scn_cien.json,アハッ♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLov
 LN-1084,scn_cien.json,マスターってばホントにクズですね♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|7667271769887490758|EventStateBehaviour.Conv.WhatLove[0] | prov:multi-scene|also-in=pool_runtime | provdoc:bun
 LN-0951,scn_cien.json,んんんん♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|2282917288618700772|EventStateBehaviour.Conv.WhatLove[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.WhatL
 LN-1078,scn_cien.json,っはああ♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],prov:vol1|7568851296573017324|EventStateBehaviour.Conv.WhatLove[0] | provdoc:bundle=sceneresourcesvol1.bundle|Conv.WhatL
+LN-0705,scn_cien.json,んあ…♡,bundle,sceneresourcesvol1.bundle|Conv.WhatLove.[0],restored: independent line (over-broad fragment rule collapsed it in error)
 LN-0119,scn_scene_select.json,チャプター１,corpus,work/runtime_corpus.txt,provdoc:corpus=work/runtime_corpus.txt
 LN-0577,scn_scene_select.json,チャプター1,corpus,work/runtime_corpus.txt,provdoc:corpus=work/runtime_corpus.txt
-LN-0582,scn_scene_select.json,店長より一言\n\n本日より期待の大型新人嬢「ルナ」さんが入店です！\n小柄ながら、くびれのあるボディと透き通った肌で、,register,F-level1|scene_select,"prov:multi-scene|also-in=pool_lunar_sys,scn_chapter1,scn_chapter2_love"
+LN-0582,scn_scene_select.json,店長より一言\n\n本日より期待の大型新人嬢「ルナ」さんが入店です！\n小柄ながら、くびれのあるボディと透き通った肌で、,register,F-level1|scene_select,"prov:multi-scene|also-in=pool_lunar_sys,scn_chapter1,scn_chapter2_love | provdoc:register=F-level1|scene_select"
 LN-0120,scn_scene_select.json,チャプター２,corpus,work/runtime_corpus.txt,provdoc:corpus=work/runtime_corpus.txt
 LN-1123,scn_scene_select.json,チャプター2,corpus,work/runtime_corpus.txt,provdoc:corpus=work/runtime_corpus.txt
 LN-0276,scn_scene_select.json,ちゃぷたー２うら,corpus,work/runtime_corpus.txt,provdoc:corpus=work/runtime_corpus.txt
@@ -1163,3 +1359,4 @@ LN-9029,scn_scene_select.json,いつも本指名ありがとうございます\n
 LN-9030,scn_scene_select.json,いつも本指名ありがとうございます\nロリコン変態ご主人様\n\nは？童貞ちんちんで気持ちよくなるなんて、そんなはずがありません,UNRESOLVED,,"rec:extraction-audit-2026-12-27-round2 | prov:multi-scene|also-in=pool_lunar_sys,pool_runtime"
 LN-9031,scn_scene_select.json,本指名、誠にありがとうございます…ってまたあなたですか\nまったく物好きですね\n\nこの前はよくも…いえ、なんでもありません,UNRESOLVED,,"rec:extraction-audit-2026-12-27-round2 | prov:multi-scene|also-in=pool_lunar_sys,pool_runtime,scn_chapter1"
 LN-9032,scn_scene_select.json,店長より一言\n\n本日より期待の大型新人嬢「ルナ」さんが入店です！\n小柄ながら、くびれのあるボディと透き通った肌で、触れた,UNRESOLVED,,"rec:extraction-audit-2026-12-27-round2 | prov:multi-scene|also-in=pool_lunar_sys,scn_chapter1,scn_chapter2_love"
+LN-1303,scn_scene_select.json,シーン Chapter2をクリア,UNRESOLVED,,restored: independent line (over-broad fragment rule collapsed it in error)
