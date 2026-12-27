@@ -53,7 +53,7 @@ Type-AL0、リリィです	Type-AL0, I'm Lily	D	dash:scn:chapter1_alt:LN-0946
 さらなる詳細…ですか	Still can't remember?	D	dash:scn:chapter1_alt:LN-0819
 本当に寝ぼけていますね	You're really half-asleep	D	dash:scn:chapter1_alt:LN-0920
 …スリーサイズ？セクハラですよ	…Measurements? That's sexual harassment	D	dash:scn:chapter1_alt:LN-0676
-やれやれ…童貞はデリカシーがありませんね	Hehe, I'm happy Master invited me to such a place	D	dash:scn:chapter1_alt:LN-1049
+やれやれ…童貞はデリカシーがありませんね	Goodness…virgins have no delicacy, do they	D	dash:scn:chapter1_alt:LN-1049
 なぜラブホテルなのか…？	Why are we in a love hotel…?	D	dash:scn:chapter1_alt:LN-0733
 ここには…その…性交渉のために来ました	I'm here…um…for intercourse	D	dash:scn:chapter1_alt:LN-0707
 マスターがどうしてもと言うから来たんじゃないですか…	Didn't I come here because Master insisted so hard…?	D	dash:scn:chapter1_alt:LN-1003
@@ -61,7 +61,7 @@ Type-AL0、リリィです	Type-AL0, I'm Lily	D	dash:scn:chapter1_alt:LN-0946
 いきなり性交渉だなどと…デリカシーがなさすぎです！	Jumping straight to intercourse…how insensitive!	D	dash:scn:chapter1_alt:LN-1189
 …それでも	…Even so	D	dash:scn:chapter1_alt:LN-0664
 あなたは私のマスターなのですから…どのような要求にもお答えします	You are my Master…so I'll answer any request	D	dash:scn:chapter1_alt:LN-1055
-望むものすべて…かなえて見せます、マスター	Yes — I'll grant you everything you wish for.	D	dash:scn:chapter1_alt:LN-0890
+望むものすべて…かなえて見せます、マスター	I'll make all your wishes come true, Master.	D	dash:scn:chapter1_alt:LN-0890
 服は脱ぎますね	You asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:scn:chapter1_alt:LN-0870
 脱いだ下着を見せてほしい…ですか？	You want to see the underwear I take off…?	D	dash:scn:chapter1_alt:LN-0693
 そのような変態だったとは…\n幻滅です、マスター\n変態が入っていると思います\nそれは少しダメですよ	To think you were such a pervert…\nI'm disillusioned, Master.\nI think there's a pervert in there.\nThat's a bit too much for me.	D	dash:scn:chapter1_alt:LN-1314
@@ -283,7 +283,7 @@ Type-AL0、リリィです	Type-AL0, I'm Lily	D	dash:scn:chapter1_alt:LN-0946
 待ってください、今度こそゴムを…	No you can't, Mister, put on a condom…	D	dash:scn:chapter2_ura:LN-0454
 ちょ…！やめっ…！…あっ、やっ…！	Wh…! Stop…!…Ah, sto…!	D	dash:scn:chapter2_ura:LN-0455
 ちょ、ちょっといくら何でも乱暴です！	Wh, that's too rough no matter what!	D	dash:scn:chapter2_ura:LN-0456
-だ、誰がご主人様専用おまんこですか！	Hehe, does it feel better than last time?	D	dash:scn:chapter2_ura:LN-0457
+だ、誰がご主人様専用おまんこですか！	D-don't be absurd! Like I'd be some Master's exclusive pussy!	D	dash:scn:chapter2_ura:LN-0457
 く、童貞のくせにペニスだけはでかい…！	Y-you're a virgin but only your penis is big…!	D	dash:scn:chapter2_ura:LN-0458
 あ…♡あう…！\nあ…♡あう…♡	Ah…♡au…!\nAh…♡Auu…♡	D	dash:scn:chapter2_ura:LN-1374
 バキバキのペニスをこすりつけないでください	Don't grind that rock-hard penis	D	dash:scn:chapter2_ura:LN-0452
@@ -760,13 +760,13 @@ Type-AL0、リリィです	Type-AL0, I'm Lily	D	dash:pool:runtime:LN-2003
 さらなる詳細…ですか	Still can't remember?	D	dash:pool:runtime:LN-2004
 本当に寝ぼけていますね	You're really half-asleep	D	dash:pool:runtime:LN-2005
 …スリーサイズ？セクハラですよ	…Measurements? That's sexual harassment	D	dash:pool:runtime:LN-2006
-やれやれ…童貞はデリカシーがありませんね	Hehe, I'm happy Master invited me to such a place	D	dash:pool:runtime:LN-2007
+やれやれ…童貞はデリカシーがありませんね	Goodness…virgins have no delicacy, do they	D	dash:pool:runtime:LN-2007
 なぜラブホテルなのか…？	Why are we in a love hotel…?	D	dash:pool:runtime:LN-2008
 ここには…その…性交渉のために来ました	I'm here…um…for intercourse	D	dash:pool:runtime:LN-2009
 マスターがどうしてもと言うから来たんじゃないですか…	Didn't I come here because Master insisted so hard…?	D	dash:pool:runtime:LN-2010
 いきなり性交渉だなどと…デリカシーがなさすぎです！	Jumping straight to intercourse…how insensitive!	D	dash:pool:runtime:LN-2011
 あなたは私のマスターなのですから…どのような要求にもお答えします	You are my Master…so I'll answer any request	D	dash:pool:runtime:LN-2012
-望むものすべて…かなえて見せます、マスター	Yes — I'll grant you everything you wish for.	D	dash:pool:runtime:LN-2013
+望むものすべて…かなえて見せます、マスター	I'll make all your wishes come true, Master.	D	dash:pool:runtime:LN-2013
 なんで脱ぐのかって…汚されたら帰れないからですよ	You asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:pool:runtime:LN-2014
 始める前にいくつか確認しておきますね	Let me confirm a few things before we start, okay	D	dash:pool:runtime:LN-2015
 本日は初めてなので、その…コホン	It's my first day, so um…	D	dash:pool:runtime:LN-2016
@@ -867,7 +867,7 @@ Type-ZR7、リリィです	Type-ZR7, I'm Lily	D	dash:pool:runtime:LN-2040
 やぁ…やっぱりご主人様ってクズすぎ…♡あっ、あぁっ…♡	Yaa…you're just too trash, Mister…!Ah, aah…♡♡	D	dash:pool:runtime:LN-2111
 ちょ、ちょっといくら何でも乱暴です！	Wh, that's too rough no matter what!	D	dash:pool:runtime:LN-2112
 んあぁ♡っはー♡これすき…♡	Nhaa♡Haa♡I love this…♡	D	dash:pool:runtime:LN-2113
-だ、誰がご主人様専用おまんこですか！	Hehe, does it feel better than last time?	D	dash:pool:runtime:LN-2114
+だ、誰がご主人様専用おまんこですか！	D-don't be absurd! Like I'd be some Master's exclusive pussy!	D	dash:pool:runtime:LN-2114
 フフ、前回より気持ちいいですか？	Hehe, does it feel better than last time?	D	dash:pool:runtime:LN-2115
 く、童貞のくせにペニスだけはでかい…！	Y-you're a virgin but only your penis is big…!	D	dash:pool:runtime:LN-2116
 おちんぽの形を覚えちゃったのかもしれませんね♡	Maybe I've memorized the shape of your cock♡	D	dash:pool:runtime:LN-2117
