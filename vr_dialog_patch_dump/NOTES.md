@@ -34,3 +34,9 @@
    pink frame/text separate roots (then _moves radius 1.4m must grow)?
 3. ParentLocal mode parents the rect under xrPlacementParent — world-space
    SetPositionAndRotation should still win, but confirm no layout group rewrites it.
+
+## Doctrine (added v3.9)
+On IL2CPP, never ship a new carrier (MonoBehaviour, prefix tick, reflection field)
+without a heartbeat log at creation + first success/failure. "Silence" is not
+evidence of absence. Gates that can fail silently (stereoEnabled, GetField,
+TypeByName lazy wrappers) must each log their exit reason, throttled.
