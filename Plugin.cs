@@ -47,6 +47,9 @@ namespace LunarI18n
         private static string ExpectedJp;   // full JP of the line the AC just entered (call-time identity)
         private static string ExpectedJpLove;
         private static string ExpectedKey;
+        // longest catalog key that is a prefix of an UNMAPPED identity with a
+        // <=3-char decorative tail (e.g. フッ / …N): enables proportional render
+        private static string IdentityTailKey;
         private static readonly HashSet<int> Widened = new HashSet<int>();
         private static readonly object CorpLock = new object();
         private static int diagCount;
@@ -338,8 +341,11 @@ namespace LunarI18n
                         {
                             // Expert rule #1: the positively identified FULL line has no
                             // catalog entry. Even a mapped intermediate key must not steal
-                            // the compatible fragment — stay Japanese while compatible.
-                            result = candidate;
+                            // the compatible fragment — stay Japanese while compatible,
+                            // unless the identity is a mapped core + small tail.
+                            string tpref = IdentityTailKey != null
+                                ? ProportionalFromKey(IdentityTailKey, candidate) : null;
+                            result = tpref ?? candidate;
                             lastJp = candidate;
                             hits++;
                         }
@@ -620,12 +626,20 @@ namespace LunarI18n
                     string ipref = ProportionalFromKey(ExpectedKey, stripped);
                     if (ipref != null) { lastJp = stripped; lastKey = ExpectedKey; hits++; return ipref; }
                 }
+                else if (IdentityTailKey != null)
+                {
+                    // identity = catalog core + small decorative tail: render the core
+                    // key proportionally across the whole line so the tail is covered.
+                    string tpref = ProportionalFromKey(IdentityTailKey, stripped);
+                    if (tpref != null) { lastJp = stripped; lastKey = IdentityTailKey; hits++; return tpref; }
+                    lastJp = stripped;
+                    return stripped;
+                }
                 else
                 {
-                    // Expert rule: the FULL line is positively identified but UNMAPPED.
-                    // An unrelated shorter catalog entry must never translate it while the
-                    // fragment stays compatible with the identity — leave it Japanese.
-                    // (Once the frame reaches/exceeds the identity, normal fallbacks resume.)
+                    // Expert rule: the FULL line is positively identified but UNMAPPED
+                    // (big unmapped remainder). An unrelated shorter catalog entry must
+                    // never translate it while the fragment stays compatible — leave JP.
                     lastJp = stripped;
                     return stripped;
                 }
@@ -990,6 +1004,21 @@ namespace LunarI18n
                     if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogWarning(msg); }
                 }
                 ExpectedKey = !string.IsNullOrEmpty(ExpectedJp) && Map.ContainsKey(ExpectedJp) ? ExpectedJp : null;
+                IdentityTailKey = null;
+                if (ExpectedKey == null && !string.IsNullOrEmpty(ExpectedJp))
+                {
+                    string bestTail = null;
+                    foreach (var kv in Map)
+                    {
+                        string k = kv.Key;
+                        if (k.Length >= 2 && k.Length <= ExpectedJp.Length
+                            && ExpectedJp.StartsWith(k)
+                            && ExpectedJp.Length - k.Length <= 3
+                            && (bestTail == null || k.Length > bestTail.Length))
+                            bestTail = k;
+                    }
+                    IdentityTailKey = bestTail;
+                }
                 if (!string.IsNullOrEmpty(ExpectedJp) && _debugOn)
                 {
                     string flat = ExpectedJp.Replace("\n", " | ");

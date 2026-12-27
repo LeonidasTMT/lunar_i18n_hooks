@@ -78,12 +78,25 @@ def sim(line, exp, new):
     global pend
     pend = {}
     """new=True -> v2.9 logic (incl. unmapped-identity rule); False -> v2.0.0 logic."""
+    # tail-mapping: unmapped identity = catalog core + <=3-char decorative tail
+    tailkey = None
+    if new and exp and exp not in MAP:
+        best = None
+        for k in MAP:
+            if 2 <= len(k) <= len(exp) and exp.startswith(k) and len(exp) - len(k) <= 3:
+                if best is None or len(k) > len(best):
+                    best = k
+        tailkey = best
     lastSet = lastJp = lastKey = None
     frames = [line[:i] for i in range(1, len(line)+1)] + [line, line]
     for cand in frames:
         if lastSet is None:
             if new and exp and len(exp) > len(cand) and exp.startswith(cand):
                 if exp not in MAP:
+                    if tailkey:
+                        # core+tail identity: render the core key proportionally
+                        pref = prop(tailkey, cand, True)
+                        out = pref or cand; lastJp = cand; lastKey = tailkey; lastSet = out; continue
                     # expert rule: positively identified but UNMAPPED full line —
                     # never let an unrelated shorter key translate a compatible fragment
                     lastJp = cand; lastKey = None; lastSet = cand; continue
@@ -108,9 +121,13 @@ def sim(line, exp, new):
             candidate = app
         if exp and exp.startswith(candidate):
             if exp not in MAP:
-                # unmapped identity: even a MAPPED intermediate key must not steal the
-                # compatible fragment — stay Japanese until incompatible (expert rule #1)
-                out = candidate
+                if tailkey:
+                    pref = prop(tailkey, candidate, new)
+                    out = pref or candidate
+                else:
+                    # unmapped identity: even a MAPPED intermediate key must not steal the
+                    # compatible fragment — stay Japanese until incompatible (expert rule #1)
+                    out = candidate
             else:
                 ek = exp
                 pref = prop(ek, candidate, new)
@@ -196,3 +213,11 @@ assert MAPPED in MAP, "control needs a mapped identity"
 out_ctl = sim("フフッ、", MAPPED, True)
 assert out_ctl != "フフッ、", "mapped identity should render EN proportionally"
 print("regression unmapped-identity: PASS (mid frames stay JP, mapped control renders EN)")
+# ---- Regression #2: unmapped identity = mapped core + small tail (フッ) must render EN ----
+TAIL_ID = MAPPED + "フッ"          # remainder 2 chars <= 3 → tail-mapped to MAPPED
+assert TAIL_ID not in MAP
+out_tail = sim(MAPPED + "フ", TAIL_ID, True)
+assert out_tail != MAPPED + "フ", f"tail-mapping leak: {out_tail!r} stayed Japanese"
+out_tail_full = sim(TAIL_ID, TAIL_ID, True)
+assert out_tail_full != TAIL_ID, f"tail-mapping full-frame leak: {out_tail_full!r}"
+print("regression tail-mapping: PASS (core+tail renders proportional EN)")
