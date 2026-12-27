@@ -201,7 +201,13 @@ namespace LunarI18n
     public class DialogFollowBinder : MonoBehaviour
     {
         private float _t;
+        private float _dbgT;
         private System.Reflection.FieldInfo _rectF;
+
+        private void Start()
+        {
+            DialogHeadFollow._log.LogInfo("[dialog] binder alive");
+        }
 
         private void Update()
         {
@@ -210,33 +216,49 @@ namespace LunarI18n
             _t = 0f;
             var ct = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
             Plugin.TryPatchConvHooks(); // lazy retry, same structure as identity hook
-            if (ct == null) return; // lazy IL2CPP wrapper: resolves after first scene load
+            bool dbg = DialogHeadFollow.DebugOn;
+            _dbgT += Time.deltaTime;
+            bool log1s = dbg && _dbgT > 1f;
+            if (log1s) _dbgT = 0f;
+            if (ct == null) { if (log1s) DialogHeadFollow._log.LogInfo("[dialog] binder tick: ct=null"); return; }
             if (_rectF == null)
                 _rectF = ct.GetField("conversationRect",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            // scene-walk supplement: the Start postfix may never have been installed
-            // (type was null at plugin Load), so discover instances by walking roots
             int n0 = Plugin.ConvInstances.Count;
-            for (int s = 0; s < UnityEngine.SceneManagement.SceneManager.sceneCount; s++)
+            for (int sc = 0; sc < UnityEngine.SceneManagement.SceneManager.sceneCount; sc++)
             {
-                foreach (var root in UnityEngine.SceneManagement.SceneManager.GetSceneAt(s).GetRootGameObjects())
+                foreach (var root in UnityEngine.SceneManagement.SceneManager.GetSceneAt(sc).GetRootGameObjects())
                     foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
                         if (mb != null && ct.IsInstanceOfType(mb) && !Plugin.ConvInstances.Contains(mb))
                             Plugin.ConvInstances.Add(mb);
             }
-            if (DialogHeadFollow.DebugOn && Plugin.ConvInstances.Count > n0)
-                DialogHeadFollow._log.LogInfo("[dialog] scene-walk registered controller instance(s)");
+            if (log1s)
+                DialogHeadFollow._log.LogInfo(string.Format(
+                    "[dialog] binder tick: ct=ok inst={0} (+{1}) rectF={2}",
+                    Plugin.ConvInstances.Count, Plugin.ConvInstances.Count - n0, _rectF != null));
             foreach (var inst in Plugin.ConvInstances)
             {
                 if (inst == null) continue;
-                var rect = _rectF.GetValue(inst) as RectTransform;
+                var rect = _rectF != null ? _rectF.GetValue(inst) as RectTransform : null;
                 if (rect == null) continue;
+                if (dbg)
+                {
+                    var canvas = rect.GetComponentInParent<Canvas>();
+                    var rcF = inst.GetType().GetField("rootCanvas",
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var rc = rcF != null ? rcF.GetValue(inst) as Canvas : null;
+                    DialogHeadFollow._log.LogInfo(string.Format(
+                        "[dialog] rect={0} parent={1} canvas={2} renderMode={3} worldPos={4} children={5} rootCanvasField={6}",
+                        rect.name, rect.parent != null ? rect.parent.name : "NULL",
+                        canvas != null ? canvas.name : "NULL",
+                        canvas != null ? canvas.renderMode.ToString() : "NULL",
+                        rect.position, rect.childCount,
+                        rc != null ? rc.renderMode.ToString() : "NULL"));
+                }
                 if (rect.GetComponent<DialogHeadFollow>() == null)
                 {
-                    var comp = rect.gameObject.AddComponent<DialogHeadFollow>();
-                    comp.Target = rect;
-                    if (DialogHeadFollow.DebugOn)
-                        DialogHeadFollow._log.LogInfo("[dialog] binder attached follower to conversationRect " + rect.name);
+                    Plugin.AttachDialogFollower(rect);
+                    DialogHeadFollow._log.LogInfo("[dialog] binder attached follower to conversationRect " + rect.name);
                 }
             }
         }
