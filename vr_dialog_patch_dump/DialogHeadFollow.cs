@@ -237,6 +237,7 @@ namespace LunarI18n
         private static float _tS;
         private static System.Reflection.FieldInfo _f2;
         private static float _exitT;
+        private static float _dossierT;
         private static void ExitLog(string msg)
         {
             if (!DialogHeadFollow.DebugOn) return;
@@ -272,6 +273,22 @@ namespace LunarI18n
                 var rect = null as RectTransform;
                 try { rect = _f2.GetValue(inst) as RectTransform; } catch { continue; }
                 if (rect == null) continue;
+                if (DialogHeadFollow.DebugOn && Time.unscaledTime - _dossierT > 1f)
+                {
+                    _dossierT = Time.unscaledTime;
+                    var canvas = rect.GetComponentInParent<Canvas>();
+                    var rcF = inst.GetType().GetField("rootCanvas",
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var rc = rcF != null ? rcF.GetValue(inst) as Canvas : null;
+                    DialogHeadFollow._log.LogInfo(string.Format(
+                        "[dialog] dossier rect={0} parent={1} canvas={2} renderMode={3} worldPos={4} children={5} rootCanvasField={6} inst={7}",
+                        rect.name, rect.parent != null ? rect.parent.name : "NULL",
+                        canvas != null ? canvas.name : "NULL",
+                        canvas != null ? canvas.renderMode.ToString() : "NULL",
+                        rect.position, rect.childCount,
+                        rc != null ? rc.renderMode.ToString() : "NULL",
+                        inst.GetType().Name));
+                }
                 if (rect.GetComponent<DialogHeadFollow>() == null)
                 {
                     Plugin.AttachDialogFollower(rect);
