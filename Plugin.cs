@@ -146,23 +146,7 @@ namespace LunarI18n
             // Il2CppInterop type wrappers can lag plugin Load by seconds; a per-frame
             // runner installs the identity hook the instant the type resolves so even
             // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
-            try
-            {
-                var runnerGo = new UnityEngine.GameObject("[LunarI18n]IdentityInstaller");
-                UnityEngine.Object.DontDestroyOnLoad(runnerGo);
-                runnerGo.AddComponent<IdentityInstaller>();
-            }
-            catch (System.Exception e) { Log.LogWarning("[identity] installer runner err " + e.Message); }
-            Log.LogInfo($"LunarI18n v2.4 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
-        }
-
-        private class IdentityInstaller : UnityEngine.MonoBehaviour
-        {
-            private void Update()
-            {
-                if (Plugin._identityHookPatched) { UnityEngine.Object.Destroy(gameObject); return; }
-                Plugin.TryPatchIdentity();
-            }
+            Log.LogInfo($"LunarI18n v2.5 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
         }
 
         // Il2CppInterop generates game-type wrappers lazily: at plugin Load() time
@@ -171,7 +155,7 @@ namespace LunarI18n
         // RETRY from ScanTexts until it succeeds; log one detailed failure reason.
         private static Harmony _harmony;
         private static bool _identityFailureLogged = false;
-        private static void TryPatchIdentity()
+        internal static void TryPatchIdentity()
         {
             if (_identityHookPatched || _harmony == null) return;
             try
@@ -204,7 +188,8 @@ namespace LunarI18n
                 }
                 _harmony.Patch(onEnter, prefix: new HarmonyMethod(typeof(Plugin), nameof(EventEnterPrefix)), postfix: null);
                 _identityHookPatched = true;
-                Log.LogInfo("[identity] OnEventEnter patched (deferred install ok)");
+                Log.LogInfo("[identity] OnEventEnter patched (deferred install ok) on "
+                    + onEnter.DeclaringType.FullName + "::" + onEnter.Name);
             }
             catch (System.Exception e) { Log.LogWarning("[identity] patch retry err " + e.Message); }
         }
@@ -427,6 +412,7 @@ namespace LunarI18n
             // which the engine can read as "line finished/skipped" and reset voice
             if (string.IsNullOrEmpty(result)) result = lastSet ?? stripped;
             __0 = result;
+            if (!_identityHookPatched && ++patchTryCounter % 10 == 0) TryPatchIdentity();
             if (++scanCounter % 120 == 0) ScanTexts();
             if (++padCounter % 240 == 0) EnsureVrPads();
             if (++convCounter >= 600) { convCounter = 0; LogConvState(); }
@@ -671,6 +657,7 @@ namespace LunarI18n
         {
             try { System.IO.File.AppendAllText(_logPath, _log.ToString()); _log.Clear(); } catch { }
         }
+        private static int patchTryCounter = 0;
         private static int scanCounter = 0;
         private static readonly System.Collections.Generic.HashSet<string> _seenText = new System.Collections.Generic.HashSet<string>();
         // baked-label pass: serialized m_text (settings/menu labels) never trips the
@@ -885,7 +872,8 @@ namespace LunarI18n
         }
 
         private static string _lastIdentityLog = null;
-        private static bool _identityHookPatched = false;
+        internal static bool _identityHookPatched = false;
+        private static bool _prefixErrLogged = false;
         private static void EventEnterPrefix(object eventState)
         {
             try
@@ -923,7 +911,16 @@ namespace LunarI18n
                 LastKey.Clear();
                 PendingExact.Clear();
             }
-            catch { }
+            catch (System.Exception e)
+            {
+                // never swallow: a throwing prefix looks identical to a hook that never fired
+                if (!_prefixErrLogged)
+                {
+                    _prefixErrLogged = true;
+                    Log.LogWarning("[identity] EventEnterPrefix threw: " + e.GetType().Name + ": " + e.Message
+                        + " | " + (e.StackTrace ?? "").Split('\n')[0]);
+                }
+            }
         }
 
         private static string FirstNonEmpty(params string[] s)
