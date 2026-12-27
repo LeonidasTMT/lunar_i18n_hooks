@@ -480,8 +480,8 @@ namespace LunarI18n
             // dialog hooks use the SAME lazy-retry cadence as the identity patch
             if (!_convHooksPatched && ++_convTryCounter % 10 == 0) TryPatchConvHooks();
             // carrier-independent VR follow: the setter tick is proven to run per frame
-            try { DialogFollowBinder.Poll(); } catch { }
-            try { DialogHeadFollow.Pump(Time.deltaTime); } catch { }
+            try { DialogFollowBinder.Poll(); } catch (Exception e) { DiagErr("Poll", e); }
+            try { DialogHeadFollow.Pump(Time.deltaTime); } catch (Exception e) { DiagErr("Pump", e); }
             if (++scanCounter % 120 == 0) ScanTexts();
             if (++padCounter % 240 == 0) EnsureVrPads();
             if (++convCounter >= 600) { convCounter = 0; LogConvState(); }
@@ -1443,8 +1443,18 @@ namespace LunarI18n
         {
             // CameraType.VR is an EDITOR-only flag; a real headset renders CameraType.Game
             foreach (var cam in Camera.allCameras)
-                if (cam != null && cam.isActiveAndEnabled && cam.stereoEnabled) return true;
+                if (DialogHeadFollow.SafeStereo(cam)) return true;
             return false;
+        }
+
+        private static float _diagErrT;
+        internal static void DiagErr(string where, Exception e)
+        {
+            if (Time.unscaledTime - _diagErrT < 10f)
+            {
+                _diagErrT = Time.unscaledTime;
+                Log.LogWarning("[dialog] " + where + ": " + e.GetType().Name + ": " + e.Message);
+            }
         }
 
         internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)

@@ -124,3 +124,11 @@ changing but the visual is static ⇒ suspect 1 or 2 confirmed.
    telemetry so a false-negative gate is visible, not silent (census printed once).
 3. Follower `Step` is frame-guarded so both carriers (LateUpdate if pumped, setter
    tick always) can run without double-stepping.
+
+### v3.10–v3.11b (final telemetry pass, pre-handoff)
+- 21:33 run proved v3.10 strings present in dll yet census/exit/dossier all absent
+  ⇒ Poll/Pump were throwing and the blanket try/catch swallowed it.
+- v3.11: `SafeStereo()` exception-safe camera probes; `DiagErr` names any swallowed
+  throw (`[dialog] Poll: <Type>: <msg>`); census per-field try.
+- v3.11b: `poll exit: no rect on N instance(s) yet` closes the last silent branch.
+- Exhaustive branch matrix now in NOTES.md; ONE run discriminates every path.

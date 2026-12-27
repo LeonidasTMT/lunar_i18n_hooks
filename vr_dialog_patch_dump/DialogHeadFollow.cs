@@ -49,7 +49,11 @@ namespace LunarI18n
             {
                 var sb = new System.Text.StringBuilder("[dialog] cam census:");
                 foreach (var c in Camera.allCameras)
-                    sb.Append(string.Format(" {0}(stereo={1},type={2})", c.name, c.stereoEnabled, c.cameraType));
+                {
+                    string nm = "?", ty = "?"; bool st = false;
+                    try { nm = c.name; st = c.stereoEnabled; ty = c.cameraType.ToString(); } catch { }
+                    sb.Append(string.Format(" {0}(stereo={1},type={2})", nm, st, ty));
+                }
                 _log.LogInfo(sb.ToString());
                 _censused = true;
             }
@@ -122,11 +126,17 @@ namespace LunarI18n
             CollectSelf();
         }
 
+        internal static bool SafeStereo(Camera c)
+        {
+            try { return c != null && c.isActiveAndEnabled && c.stereoEnabled; }
+            catch { return false; }
+        }
+
         private static Camera ResolveCam()
         {
             // stereo (real headset) first — CameraType.VR is editor-only
             foreach (var cam in Camera.allCameras)
-                if (cam != null && cam.isActiveAndEnabled && cam.stereoEnabled) return cam;
+                if (cam != null && SafeStereo(cam)) return cam;
             var c = Camera.main;
             if (c != null && c.isActiveAndEnabled) return c;
             foreach (var cam in Camera.allCameras)
@@ -267,12 +277,14 @@ namespace LunarI18n
                 _f2 = ct2.GetField("conversationRect",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             if (_f2 == null) { ExitLog("conversationRect field null"); return; }
+            bool anyRect = false;
             foreach (var inst in Plugin.ConvInstances)
             {
                 if (inst == null) continue;
                 var rect = null as RectTransform;
                 try { rect = _f2.GetValue(inst) as RectTransform; } catch { continue; }
                 if (rect == null) continue;
+                anyRect = true;
                 if (DialogHeadFollow.DebugOn && Time.unscaledTime - _dossierT > 1f)
                 {
                     _dossierT = Time.unscaledTime;
@@ -296,6 +308,8 @@ namespace LunarI18n
                     return;
                 }
             }
+            if (!anyRect && DialogHeadFollow.DebugOn && Time.unscaledTime - _exitT > 5f)
+                ExitLog("no rect on " + Plugin.ConvInstances.Count + " instance(s) yet");
         }
 
         private float _t;

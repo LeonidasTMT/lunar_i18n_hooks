@@ -1,3 +1,4 @@
+[Info   :Il2CppInterop] Registered mono type Il2CppInterop.Runtime.DelegateSupport+Il2CppToMonoDelegateReference in il2cpp domain
 [Info   :Il2CppInterop] Registered mono type LunarI18n.DialogHeadFollow in il2cpp domain
 [Info   :Il2CppInterop] Registered mono type LunarI18n.DialogFollowBinder in il2cpp domain
 [Info   : LunarI18n] [dialog] custom components registered with IL2CPP
