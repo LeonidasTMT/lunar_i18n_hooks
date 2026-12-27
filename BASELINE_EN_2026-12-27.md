@@ -66,7 +66,14 @@ Project-local additions (sec 8) cover only what the doctrine can't know.
   EN unless JP source is over-budget too.
 - NSFW seed glossary (corpus-established; consistency governs, variation OK):
   膣→pussy · 犯す→rape (挿入→insert) · 喘ぐ→pant/gasp · 乳→breast/nipple
-  (UI stat "Nipple length") · フェラ→mouth service · 主→Master (addressed).
+  (UI stat "Nipple length") · フェラ→mouth service.
+- **Person split (user-confirmed)**: マスター (owner) → "Master";
+  ご主人様/ご主人/ごしゅじん (customer) → vocative "Mister",
+  noun phrases "customer"; never render customer terms as Master,
+  never render owner terms as you/your. No honorific in ED unless the
+  raw carries one (hiragana ごしゅじん counts).
+- **Loanword directness**: ペニス→penis (never cock/dick/shaft); native
+  terms おちんちん/おちんぽ→cock may stay cock; 射精→cum/se-men.
 - Interjection family: ちっ/フッ→ Tch./Hmph./Fufu (established mappings);
   ♡/♥ glyphs preserved.
 - Love-route (WhatLove) lines keep the same voice as their What twin.
