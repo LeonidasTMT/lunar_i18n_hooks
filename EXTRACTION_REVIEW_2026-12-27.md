@@ -54,7 +54,7 @@ Encrypter/XrPass/EmotionParticle engine errors (not player-visible). No action.
   (dead keys: multi-line JP never matches a single-frame string, but they are
   misleading and would display if ever matched)
 - **duplicate JP keys: 5** (んあっ…♡ ×3, あうぅぅぅ…♡ ×3, ふう ×3,
-  んん…んあ…♡ ×3, ロリコン変态ご主人様 ×2) — NOT accidental: they are
+  んん…んあ…♡ ×3, ロリコン変態ご主人様 ×2) — NOT accidental: they are
   intentional SCENARIO-ROUTE reuse (chapterN / chapterN_love / chapterN_ura,
   plus scene_select+pool for the last one). All carry IDENTICAL EN.
   DECISION: keep every row so each route's review shows full dialog; enforce
