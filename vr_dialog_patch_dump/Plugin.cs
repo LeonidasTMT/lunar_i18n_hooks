@@ -1439,11 +1439,30 @@ namespace LunarI18n
 
 
         // Prefix on the one-shot XR placement: take over only while an XR camera is live.
+        private static System.Reflection.PropertyInfo _vrProp;
+
         internal static bool IsXrActive()
         {
             // CameraType.VR is an EDITOR-only flag; a real headset renders CameraType.Game
             foreach (var cam in Camera.allCameras)
                 if (DialogHeadFollow.SafeStereo(cam)) return true;
+            foreach (var cam in Camera.allCameras)
+                if (cam != null && cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return true;
+            // engine-level flag (dump.cs RuntimeUtilities.isVREnabled, TypeDefIndex 11059)
+            try
+            {
+                if (_vrProp == null)
+                {
+                    var t = HarmonyLib.AccessTools.TypeByName("RuntimeUtilities");
+                    if (t != null) _vrProp = t.GetProperty("isVREnabled");
+                }
+                if (_vrProp != null)
+                {
+                    var v = _vrProp.GetValue(null);
+                    if (v is bool b && b) return true;
+                }
+            }
+            catch { }
             return false;
         }
 
