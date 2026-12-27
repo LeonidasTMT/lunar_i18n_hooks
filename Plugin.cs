@@ -146,7 +146,7 @@ namespace LunarI18n
             // Il2CppInterop type wrappers can lag plugin Load by seconds; a per-frame
             // runner installs the identity hook the instant the type resolves so even
             // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
-            Log.LogInfo($"LunarI18n v2.6 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+            Log.LogInfo($"LunarI18n v2.7 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
         }
 
         // Il2CppInterop generates game-type wrappers lazily: at plugin Load() time
@@ -979,6 +979,16 @@ namespace LunarI18n
             if (owner == null) return null;
             try
             {
+                // AUTHORITATIVE (Cpp2IL dump, acsharp/EventStateBehaviour.cs): Conv and
+                // ConvRoute2 are PROPERTIES over NativeFieldInfoPtr — GetField always
+                // missed. Property first, then field, then type-driven scans.
+                var pv = owner.GetType().GetProperty(fieldName, FieldFlags);
+                if (pv != null)
+                {
+                    object vp;
+                    try { vp = pv.GetValue(owner, null); } catch { vp = null; }
+                    if (vp != null) return vp;
+                }
                 var fv = owner.GetType().GetField(fieldName, FieldFlags);
                 if (fv != null)
                 {
@@ -1008,6 +1018,16 @@ namespace LunarI18n
             if (conv == null) return null;
             try
             {
+                // AUTHORITATIVE (Cpp2IL dump, acsharp/ConvData.cs): What/WhatLove are
+                // PROPERTIES (List<string>) over NativeFieldInfoPtr_What/_WhatLove.
+                var pw = conv.GetType().GetProperty(listName, FieldFlags);
+                if (pw != null)
+                {
+                    object vp;
+                    try { vp = pw.GetValue(conv, null); } catch { vp = null; }
+                    var plist = vp as System.Collections.IList;
+                    if (plist != null && plist.Count > 0) return plist[0] as string;
+                }
                 var fw = conv.GetType().GetField(listName, FieldFlags);
                 if (fw != null)
                 {
