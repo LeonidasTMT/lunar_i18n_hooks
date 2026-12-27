@@ -486,7 +486,7 @@ Type-AL0、リリィです	Type-AL0, I'm Lily	D	dash:scn:chapter1_alt:LN-0946
 ・シーン Chapter1をクリア	・Clear Ch.1	D	dash:scn:scene_select:LN-4000
 ・シーン Chapter2をクリア	・Clear Ch.2	D	dash:scn:scene_select:LN-4001
 ・シーン Chapter3をクリア	・Clear Ch.3	D	dash:scn:scene_select:LN-4002
-プレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Play: back\nOptions: cosplay (maid outfit), roleplay, commemorative photos (no faces)	D	dash:scn:scene_select:LN-9028
+本指名、誠にありがとうございます\nああ、あなたでしたか\n\nそして今度はメイド服のコスプレオプションですか\n童貞ご主人様が好きそうな服です\n\nではとっとと終わらせましょう\n\nルナより\n\n\n時間：スタンダート60分コース\nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you sincerely for booking me by name\nOh, it was you\n\nAnd now a maid-outfit cosplay option?\nIt's an outfit a virgin customer would like\n\nWell then, let's wrap this up quick\n\nFrom Lunar\n\n\nTime: Standard 60-minute course\nPlay: Back\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)	D	dash:scn:scene_select:LN-9028
 オプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Options: cosplay (maid outfit), roleplay, commemorative photos (no faces)	D	dash:scn:scene_select:LN-9029
 オプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Options: cosplay (maid outfit), roleplay, commemorative photos (no faces)	D	dash:scn:scene_select:LN-9030
 オプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Options: cosplay (maid outfit), roleplay, commemorative photos (no faces)	D	dash:scn:scene_select:LN-9031
@@ -1359,6 +1359,7 @@ J右手の旋回入力	Right-hand rotation input	D	dash:pool:runtime:LN-2580
 ナニに使うんですか？	What am I supposed to use it for?	D	dash:pool:runtime:LN-2738
 マスター♡	Master♡	D	dash:pool:runtime:LN-2739
 やれやれ、もう我慢できないのですか？	Goodness, can't you hold it any longer?	D	dash:pool:runtime:LN-2746
+本指名、誠にありがとうございます\n\nああ、あなたでしたか	Thank you so much for your main order	D	extra
 \nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you so much for your main order	D	extra
 \nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Always thank you for your main order	D	extra
 \nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射	A word from the manager\n\nToday marks the arrival of our eagerly awaited rookie, 'Luna'!	D	extra

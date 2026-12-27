@@ -15,7 +15,7 @@ def norm(s):
 # JP term -> allowed EN fragments (case-insensitive substring match; variants
 # listed are all legal; anything else = drift). Possessive 's tolerated.
 GLOSSARY = {
-    "ルナ":        ["lunar"],
+    "ルナ":        ["lunar", "luna"],
     "マスター":    ["master"],
     "ご主人様":    ["mister", "customer", "master"],
     "ご主人":      ["mister", "customer", "master"],
