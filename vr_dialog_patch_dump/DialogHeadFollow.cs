@@ -118,9 +118,14 @@ namespace LunarI18n
                 t.rotation = own.rotation * mv.Item3;
             }
             _snapped = true;
+            var xcam = XrActiveCam();
             _log.LogInfo(string.Format(
-                "[dialog] snap OK rect={0} from={1} to={2} cam={3}({4})",
-                own.name, from, target, cam.GetInstanceID(), cam.name));
+                "[dialog] snap OK rect={0} from={1} to={2} cam={3}({4}) xrCam={5}({6}) match={7} rectPos={8} camPos={9}",
+                own.name, from, target, cam.GetInstanceID(), cam.name,
+                xcam != null ? xcam.GetInstanceID() : -1,
+                xcam != null ? xcam.name : "none",
+                xcam != null ? (xcam.GetInstanceID() == cam.GetInstanceID()).ToString() : "n/a",
+                target, cam.transform.position));
             LogHierarchy(own, cam);
             if (!_keepAliveStarted)
             {
@@ -189,12 +194,31 @@ namespace LunarI18n
                 if (_self[i] != null) _self[i].enabled = on;
         }
 
+        private void AddMove(Transform own, Transform vis, System.Collections.Generic.HashSet<Transform> seen)
+        {
+            if (vis == null || vis == own || seen.Add(vis) == false) return;
+            if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) return;
+            if (vis.IsChildOf(own)) return;  // children follow the rect rigidly already
+            _moves.Add(System.Tuple.Create(vis,
+                own.InverseTransformPoint(vis.position),
+                Quaternion.Inverse(own.rotation) * vis.rotation));
+        }
+
         private void CollectMoves()
         {
             _collected = true;
             var cam = ResolveCam();
             var own = Owned;
             var seen = new System.Collections.Generic.HashSet<Transform>();
+            // P4: hierarchy-based sibling capture — UI elements need no colliders,
+            // so scan ancestors (2 levels) for TMP_Text/Renderers outside the rect
+            for (Transform p = own.parent; p != null; p = p.parent)
+            {
+                foreach (var t in p.GetComponentsInChildren<TMPro.TMP_Text>(true)) AddMove(own, t.transform, seen);
+                foreach (var r in p.GetComponentsInChildren<Renderer>(true))
+                    if (r != null && r.transform != null) AddMove(own, r.transform, seen);
+                if (p.parent == null) break;
+            }
             int n = Physics.OverlapSphereNonAlloc(own.position + Vector3.up * HeightBias, 1.4f, ScanBuffer);
             for (int i = 0; i < n; i++)
             {
@@ -215,14 +239,27 @@ namespace LunarI18n
             CollectSelf();
         }
 
+        // P5: mirror of Plugin.IsXrActive()'s camera pick, for the snap-log comparison
+        internal static Camera XrActiveCam()
+        {
+            foreach (var cam in Camera.allCameras)
+                if (SafeStereo(cam)) return cam;
+            foreach (var cam in Camera.allCameras)
+                if (cam != null && cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return cam;
+            return null;
+        }
+
         internal static bool SafeStereo(Camera c)
         {
             try { return c != null && c.isActiveAndEnabled && c.stereoEnabled; }
             catch { return false; }
         }
 
-        private static Camera ResolveCam()
+        private Camera ResolveCam()
         {
+            // controller-resolved cameras first (the game's own validation result)
+            var cc = CamFromController();
+            if (cc != null) return cc;
             // stereo (real headset) first — CameraType.VR is editor-only
             foreach (var cam in Camera.allCameras)
                 if (cam != null && SafeStereo(cam)) return cam;
@@ -235,10 +272,58 @@ namespace LunarI18n
             return null;
         }
 
+        // the vanilla controller's own XR placement + its resolved cameras (dump.cs:
+        // SyncToCharacterWorldXR() public; xrCamera/worldCamera fields; the game
+        // only refreshes xrCamera after its VR check passes — when that never runs,
+        // the box keeps its flat/parent-local spot = the observed frozen box).
+        public Component ConvController;
+        private System.Reflection.MethodInfo _syncXR;
+        private bool _syncXTried;
+        // set while DialogXrPrefix is on the stack: the ORIGINAL SyncToCharacterWorldXR
+        // runs right after the prefix, so re-invoking it from inside would recurse.
+        internal static bool SuppressVanilla;
+
+        private bool TryVanillaPlacement()
+        {
+            if (ConvController == null || SuppressVanilla) return false;
+            if (!_syncXTried)
+            {
+                _syncXTried = true;
+                _syncXR = ConvController.GetType().GetMethod("SyncToCharacterWorldXR",
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                if (_syncXR == null) _log.LogInfo("[dialog] SyncToCharacterWorldXR method not found on controller");
+            }
+            if (_syncXR == null) return false;
+            try { _syncXR.Invoke(ConvController, null); return true; } catch { return false; }
+        }
+
+        private Camera CamFromController()
+        {
+            if (ConvController == null) return null;
+            try
+            {
+                foreach (var fn in new[] { "xrCamera", "worldCamera" })
+                {
+                    var f = ConvController.GetType().GetField(fn,
+                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+                    if (f != null)
+                    {
+                        var c = f.GetValue(ConvController) as Camera;
+                        if (c != null && c.isActiveAndEnabled) return c;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
         private void LateUpdate() { Step(0.016f, "late"); }
 
         private void StepBodyReal(float dt)
         {
+            // prefer the game's own XR placement every frame (correct HMD camera,
+            // collision avoidance, yaw sign all handled by the original code)
+            if (TryVanillaPlacement()) return;
             var cam = ResolveCam();
             if (cam == null)
             {
@@ -364,11 +449,49 @@ namespace LunarI18n
             catch (System.Exception e) { Plugin.DiagErr("PollMaintenance", e); }
         }
 
+        // scene scan that registers conversation controller instances. The binder
+        // MonoBehaviour's Update is NOT reliable under IL2CPP (Start may never fire),
+        // so this scan lives here and runs on every setter-tick Poll instead.
+        private static void ScanInstances(Type ct)
+        {
+            try
+            {
+                for (int sc = 0; sc < UnityEngine.SceneManagement.SceneManager.sceneCount; sc++)
+                {
+                    foreach (var root in UnityEngine.SceneManagement.SceneManager.GetSceneAt(sc).GetRootGameObjects())
+                        foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
+                            if (mb != null && ct.IsInstanceOfType(mb) && !Plugin.ConvInstances.Contains(mb))
+                                Plugin.ConvInstances.Add(mb);
+                }
+            }
+            catch (System.Exception e) { Plugin.DiagErr("ScanInstances", e); }
+        }
+
+        private static long _hbT;
         private static void PollStatic(bool attachNow)
         {
-            if (!Plugin.IsXrActive()) { if (attachNow) return; ExitLog("IsXrActive=false (no stereo camera)"); return; }
+            // keep the game's XR gate flipped (bundle-presence check may reset it)
+            Plugin.EnsureXrFlag();
+            // unconditional heartbeat: proves the poll runs and which gate fails
+            if (DialogHeadFollow.Ms() - _hbT > 2000)
+            {
+                _hbT = DialogHeadFollow.Ms();
+                int nc = 0; string cams = "";
+                foreach (var c in Camera.allCameras)
+                {
+                    nc++;
+                    if (c != null && cams.Length < 220)
+                        cams += string.Format("[{0} stereo={1} type={2} active={3}] ", c.name,
+                            DialogHeadFollow.SafeStereo(c), c.cameraType, c.isActiveAndEnabled);
+                }
+                DialogHeadFollow._log.LogInfo(string.Format(
+                    "[dialog] poll hb xr={0} cams={1} insts={2} :: {3}",
+                    Plugin.IsXrActive(), nc, Plugin.ConvInstances.Count, cams));
+            }
+            if (!Plugin.IsXrActive()) { ExitLog("IsXrActive=false (no stereo camera)"); return; }
             var ct2 = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
             if (ct2 == null) { ExitLog("convType null"); return; }
+            ScanInstances(ct2);
             if (_f2 == null)
                 _f2 = ct2.GetField("conversationRect",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -400,7 +523,8 @@ namespace LunarI18n
                 if (rect.GetComponent<DialogHeadFollow>() == null)
                 {
                     var comp = Plugin.AttachDialogFollower(rect);
-                    DialogHeadFollow._log.LogInfo("[dialog] poll attached follower to conversationRect " + rect.name);
+                    if (comp != null) comp.ConvController = inst;
+                    DialogHeadFollow._log.LogInfo("[dialog] poll attached follower to conversationRect " + rect.name + " ctrl=" + inst.name);
                     if (comp != null) comp.InitializeAndSnap();
                 }
                 else if (attachNow)
@@ -471,7 +595,8 @@ namespace LunarI18n
                 }
                 if (rect.GetComponent<DialogHeadFollow>() == null)
                 {
-                    Plugin.AttachDialogFollower(rect);
+                    var comp2 = Plugin.AttachDialogFollower(rect);
+                    if (comp2 != null) comp2.ConvController = inst;
                     DialogHeadFollow._log.LogInfo("[dialog] binder attached follower to conversationRect " + rect.name);
                 }
             }

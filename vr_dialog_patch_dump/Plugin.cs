@@ -176,6 +176,7 @@ namespace LunarI18n
 
             _harmony = h;
             TryPatchIdentity();
+            TryPatchXrGate();
             // Il2CppInterop type wrappers can lag plugin Load by seconds; retries are
             // EVENT-DRIVEN (Load, every 10th set_text call, every ScanTexts pass) —
             // runner installs the identity hook the instant the type resolves so even
@@ -256,8 +257,10 @@ namespace LunarI18n
                 if (string.IsNullOrWhiteSpace(line)) continue;
                 var parts = line.Split('\t');
                 if (parts.Length < 2) continue;
-                var jp = parts[0].Replace("\\n", "\n");
-                var en = parts[1].Replace("\\n", "\n");
+                // strip literal \r escapes AND real \r so \r\n runtime strings match
+                // the collapsed \n keys (ch2-extra notes carry CRLF)
+                var jp = parts[0].Replace("\\r", "").Replace("\\n", "\n").Replace("\r", "");
+                var en = parts[1].Replace("\\r", "").Replace("\\n", "\n").Replace("\r", "");
                 // mixed line-ending notes: register the collapsed variant too
                 var jpN = jp.Replace("\r\n", "\n");
                 if (jpN != jp && !Map.ContainsKey(jpN)) Map[jpN] = en;
@@ -266,6 +269,9 @@ namespace LunarI18n
                 // engine multi-line TMP strings carry \r\n; register that variant too
                 if (jp.Contains("\n") && !Map.ContainsKey(jp.Replace("\n", "\r\n")))
                     Map[jp.Replace("\n", "\r\n")] = en;
+                // collapsed runtime form: some UI passes notes with newlines folded to spaces
+                var jpSp = System.Text.RegularExpressions.Regex.Replace(jp, @"\s+", " ");
+                if (jpSp != jp && !Map.ContainsKey(jpSp)) Map[jpSp] = en;
                 // alias without leading ellipsis so prefix matching can't steal
                 // What-line frames onto the WhatLove key
                 if (jp.StartsWith("…") || jp.StartsWith("…"))
@@ -287,6 +293,22 @@ namespace LunarI18n
             return true;
         }
 
+        // Raw key-name glyphs for settings UI hints: O / P / ESC / R1 / LB …
+        // Short pure-ASCII tokens with at least one letter. JP keys are never ASCII,
+        // and EN typewriter slices reproduce identically via passthrough, so this is
+        // safe for both directions.
+        private static bool IsKeyGlyph(string s)
+        {
+            if (string.IsNullOrEmpty(s) || s.Length > 4) return false;
+            bool alpha = false;
+            foreach (char c in s)
+            {
+                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) alpha = true;
+                else if (!((c >= '0' && c <= '9') || c == ' ' || c == '-' || c == '+')) return false;
+            }
+            return alpha;
+        }
+
         private static int InstId(object inst)
         {
             try { return ((UnityEngine.Object)inst).GetInstanceID(); } catch { return 0; }
@@ -306,6 +328,10 @@ namespace LunarI18n
             // numeric/load-counter passthrough: "40"/"0" must never prefix-match a JP key
             // (e.g. 0デバッグ表示の色 -> "Debug") and leak a stray EN word onto the screen.
             if (IsNumericText(stripped)) { __0 = stripped; return; }
+            // key-glyph passthrough: settings-UI button hints (O / P / ESC / RT …) are
+            // raw key names — never JP keys — so they must pass through verbatim instead
+            // of fragment-matching into longer lines (the STOPS/VERTICAL nonsense).
+            if (IsKeyGlyph(stripped)) { __0 = stripped; return; }
             // TMP native typewriter only sends the first frame to set_text; resolve
             // 1-2 char candidates against the live node's full Conv.What/WhatLove string
             int id = InstId(__instance);
@@ -341,7 +367,7 @@ namespace LunarI18n
                     }
                     else
                     {
-                    string candidate = lastJp + appended;
+                    string candidate = (lastJp + appended).Replace("\r", "");
                     // line-switch contamination: the typewriter appends onto the EN we
                     // returned, so on a new line the frame is EN_old + new-JP-chars.
                     // When the naive candidate matches no known key/expected line, the
@@ -479,6 +505,8 @@ namespace LunarI18n
             if (!_identityHookPatched && ++patchTryCounter % 10 == 0) TryPatchIdentity();
             // dialog hooks use the SAME lazy-retry cadence as the identity patch
             if (!_convHooksPatched && ++_convTryCounter % 10 == 0) TryPatchConvHooks();
+            // XR gate: flip GameDataStore.ExtraPatch_XR (bundle may be absent / late)
+            if (!_xrGateDone) EnsureXrFlag();
             // carrier-independent VR follow: the setter tick is proven to run per frame
             try { DialogFollowBinder.Poll(); } catch (Exception e) { DiagErr("Poll", e); }
             try { DialogFollowBinder.PollMaintenance(); } catch (Exception e) { DiagErr("PollM", e); }
@@ -1426,6 +1454,16 @@ namespace LunarI18n
                     int j = s.IndexOf('>', i);
                     if (j > i) { i = j; continue; }
                 }
+                // CR from CRLF engine strings: keys are stored LF-only
+                if (s[i] == '\r') continue;
+                // literal escape text (\n / \r) the engine ships in note strings:
+                // keys are unescaped at load, so candidates must match form
+                if (s[i] == '\\' && i + 1 < s.Length && (s[i + 1] == 'n' || s[i + 1] == 'r'))
+                {
+                    if (s[i + 1] == 'n') sb.Append('\n');
+                    i++;
+                    continue;
+                }
                 // invisible joiners the engine sprinkles into numeric/percent values
                 if (s[i] == '\u200b' || s[i] == '\u200c' || s[i] == '\u200d' || s[i] == '\ufeff' || s[i] == '\u2060') continue;
                 sb.Append(s[i]);
@@ -1438,6 +1476,80 @@ namespace LunarI18n
             return Config.Bind(sect, key, def, new ConfigDescription(desc));
         }
 
+
+        // ---- XR gate: the game's XR init is gated by GameDataStore.ExtraPatch_XR
+        // (dump.cs TypeDefIndex 1767, field 0x48). Without the optional extrapatch_xr
+        // bundle the flag stays false and GameDataStore.LateStart logs
+        // "XR initialization skipped because ExtraPatch_XR is disabled. Launching in
+        // desktop mode." → no stereo camera → IsXrActive() never true → the head-follower
+        // never attaches. This mod IS the VR layer (own pads, own head math), so we force
+        // the flag: prefix on GameDataStore lifecycle methods + belt-and-suspenders
+        // re-assert from the poll tick (the game's own bundle-presence check can run
+        // after our prefix and reset it to false).
+        internal static bool _xrGatePatched;
+        internal static bool _xrGateDone;
+        private static System.Reflection.FieldInfo _xrFlagF;
+        private static bool _xrFlagLogged;
+
+        internal static void TryPatchXrGate()
+        {
+            if (_harmony == null) return;
+            try
+            {
+                var t = AccessTools.TypeByName("GameDataStore");
+                if (t == null) return;
+                var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                          | System.Reflection.BindingFlags.Instance;
+                bool any = false;
+                foreach (var mname in new[] { "AwakeBase", "Awake", "Start", "LateStart" })
+                {
+                    var m = t.GetMethod(mname, flags, null, System.Type.EmptyTypes, null);
+                    if (m != null) { _harmony.Patch(m, prefix: new HarmonyMethod(typeof(Plugin), nameof(XrGatePrefix)), postfix: null); any = true; }
+                }
+                if (any) { _xrGatePatched = true; Log.LogInfo("[xr] ExtraPatch_XR gate patched on GameDataStore lifecycle"); }
+                EnsureXrFlag();
+            }
+            catch (System.Exception e) { Log.LogWarning("[xr] gate patch err: " + e.Message); }
+        }
+
+        private static void XrGatePrefix()
+        {
+            try
+            {
+                if (!(_xrFlagF != null && _xrFlagF.GetValue(null) is bool b0 && b0)) EnsureXrFlag();
+            }
+            catch { }
+        }
+
+        // idempotent, cheap: cached FieldInfo; only writes when the flag is not yet true
+        internal static void EnsureXrFlag()
+        {
+            try
+            {
+                if (_xrFlagF == null)
+                {
+                    var t = AccessTools.TypeByName("GameDataStore");
+                    if (t == null) return;
+                    _xrFlagF = t.GetField("ExtraPatch_XR",
+                        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                    if (_xrFlagF == null)
+                    {
+                        if (!_xrFlagLogged) { _xrFlagLogged = true; Log.LogWarning("[xr] ExtraPatch_XR field not found on GameDataStore"); }
+                        return;
+                    }
+                }
+                if (!(_xrFlagF.GetValue(null) is bool cur && cur))
+                {
+                    _xrFlagF.SetValue(null, true);
+                    Log.LogInfo("[xr] GameDataStore.ExtraPatch_XR forced true — game XR init unblocked");
+                }
+                else if (!_xrGateDone) { _xrGateDone = true; }
+            }
+            catch (System.Exception e)
+            {
+                if (!_xrFlagLogged) { _xrFlagLogged = true; Log.LogWarning("[xr] flag set err: " + e.Message); }
+            }
+        }
 
         // Prefix on the one-shot XR placement: take over only while an XR camera is live.
         private static System.Reflection.PropertyInfo _vrProp;
@@ -1484,6 +1596,12 @@ namespace LunarI18n
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
+            // explicit registration: IL2CPP may never fire OnEnable on injected
+            // MonoBehaviours, so the Active pump list is filled HERE, not by lifecycle
+            if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
+            // immediate synchronous snap on EVERY attach path (P1/P3): no waiting for
+            // the first damped Step; the box must land at the headset pose at once
+            follower.InitializeAndSnap();
             return follower;
         }
 
@@ -1526,10 +1644,25 @@ namespace LunarI18n
             }
         }
 
+        private static long _syncHbT;
         private static bool DialogXrPrefix(Component __instance)
         {
+            if (DialogHeadFollow.Ms() - _syncHbT > 2000)
+            {
+                _syncHbT = DialogHeadFollow.Ms();
+                Log.LogInfo(string.Format("[dialog] sync hook fired inst={0} xr={1}",
+                    __instance != null ? __instance.name : "null", IsXrActive()));
+            }
             if (__instance == null) return true;
             if (!IsXrActive()) return true; // flat display: vanilla screen-projection owns placement
+            // proven per-frame carrier while the dialog rect is alive: pump the
+            // follower + un-throttled attach poll from the sync hooks themselves (P6).
+            // SuppressVanilla guards recursion: the ORIGINAL SyncToCharacterWorldXR
+            // executes natively right after this prefix returns.
+            DialogHeadFollow.SuppressVanilla = true;
+            try { DialogHeadFollow.Pump(0.016f, "syncXR"); } catch (System.Exception e) { DiagErr("syncPump", e); }
+            try { DialogFollowBinder.Poll(); } catch (System.Exception e) { DiagErr("syncPoll", e); }
+            DialogHeadFollow.SuppressVanilla = false;
 
             var rf = __instance.GetType().GetField("conversationRect",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
