@@ -18,8 +18,11 @@ namespace LunarI18n
         public static float PitchBlend = 0.15f;   // 0 = yaw-only billboard, 1 = full look-at
         public static bool DebugOn = false;      // VR-follow verbose logging ([dialog] dialogDebug)
 
+        // BepInEx 6: `new ManualLogSource(...)` is an ORPHAN — never attached to the
+        // log manager, so every [dialog] telemetry line vanished silently (00:34/01:00
+        // runs proved it). Must go through Logger.CreateLogSource to be visible.
         internal static readonly BepInEx.Logging.ManualLogSource _log =
-            new BepInEx.Logging.ManualLogSource("LunarI18n");
+            BepInEx.Logging.Logger.CreateLogSource("LunarI18n");
 
         private long _dbgMs;
 
@@ -494,7 +497,8 @@ namespace LunarI18n
             ScanInstances(ct2);
             if (_f2 == null)
                 _f2 = ct2.GetField("conversationRect",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                    ?? HarmonyLib.AccessTools.Field(ct2, "conversationRect");
             if (_f2 == null) { ExitLog("conversationRect field null"); return; }
             bool anyRect = false;
             foreach (var inst in Plugin.ConvInstances)

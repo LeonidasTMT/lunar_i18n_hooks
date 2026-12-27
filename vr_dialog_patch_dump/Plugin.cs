@@ -1530,11 +1530,21 @@ namespace LunarI18n
                 {
                     var t = AccessTools.TypeByName("GameDataStore");
                     if (t == null) return;
-                    _xrFlagF = t.GetField("ExtraPatch_XR",
-                        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                    var pf = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                           | System.Reflection.BindingFlags.Static;
+                    _xrFlagF = t.GetField("ExtraPatch_XR", pf);
+                    if (_xrFlagF == null) _xrFlagF = AccessTools.Field(t, "ExtraPatch_XR");
                     if (_xrFlagF == null)
                     {
-                        if (!_xrFlagLogged) { _xrFlagLogged = true; Log.LogWarning("[xr] ExtraPatch_XR field not found on GameDataStore"); }
+                        // il2cpp interop may expose it as a property only (LunarDump saw both)
+                        var p = t.GetProperty("ExtraPatch_XR", pf) ?? AccessTools.Property(t, "ExtraPatch_XR");
+                        if (p != null)
+                        {
+                            if (!(p.GetValue(null) is bool cb && cb)) { p.SetValue(null, true); Log.LogInfo("[xr] ExtraPatch_XR (prop) forced true"); }
+                            _xrGateDone = true;
+                            return;
+                        }
+                        if (!_xrFlagLogged) { _xrFlagLogged = true; Log.LogWarning("[xr] ExtraPatch_XR field/prop not found on GameDataStore"); }
                         return;
                     }
                 }
@@ -1611,6 +1621,25 @@ namespace LunarI18n
             }
             catch { }
             return false;
+        }
+
+        // throttled diagnosis for the silent vanilla-placement path in DialogXrPrefix
+        private static long _xrRectLogT;
+        private static void XrPrefixRectLog(Component inst, System.Reflection.FieldInfo rf)
+        {
+            try
+            {
+                long now = DialogHeadFollow.Ms();
+                if (now - _xrRectLogT < 5000) return;
+                _xrRectLogT = now;
+                string val = "?";
+                try { val = rf != null ? Convert.ToString(rf.GetValue(inst)) ?? "null" : "FIELD-NOT-FOUND"; } catch (System.Exception e2) { val = "err:" + e2.GetType().Name; }
+                Log.LogInfo(string.Format("[dialog] sync prefix: inst={0} type={1} rf={2} rectVal={3}",
+                    inst != null ? inst.name : "null",
+                    inst != null ? inst.GetType().FullName : "null",
+                    rf != null, val));
+            }
+            catch { }
         }
 
         private static long _diagErrT;
@@ -1699,9 +1728,10 @@ namespace LunarI18n
             DialogHeadFollow.SuppressVanilla = false;
 
             var rf = __instance.GetType().GetField("conversationRect",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?? AccessTools.Field(__instance.GetType(), "conversationRect");
             var rt = rf != null ? rf.GetValue(__instance) as RectTransform : null;
-            if (rt == null) return true; // no rect yet: let vanilla place once
+            if (rt == null) { XrPrefixRectLog(__instance, rf); return true; } // no rect yet: let vanilla place once
             var comp = AttachDialogFollower(rt);
             Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
             if (comp != null) comp.InitializeAndSnap();
