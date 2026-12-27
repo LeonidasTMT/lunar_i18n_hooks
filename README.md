@@ -57,29 +57,6 @@ scene-wide love-route flag; when true the engine renders the `WhatLove` half.
 - **Monotonic crash**: `LastIndexOf(' ', i)` with i==length threw inside the
   setter, aborting the whole dialog update chain (clamped now).
 
-## 4. Worked example (catalog lines 5 / 377 / 29)
-
-```
-L29  …池袋セクサロイド女学園
-                      → Ikebukuro Sexaroid Girls Academy.
-L5   …池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイド
-                      → …A full-intelligence-class android of the Ikebukuro Sexaroid Girls Academy
-L377 …池袋セクサロイド女学園所属、フルインテリジェンス級アンドロイドです
-                      → …A full-intelligence-class android of the Ikebukuro Sexaroid Girls Academy. That's me.
-```
-
-All three keys share the same 15-char opening `…池袋セクサロイド女学園`, so a
-mid-typing candidate (`…池袋セクサロイド女学`) prefixes ALL THREE. A pure
-longest-prefix walk picks L377 from frame 0 and flashes "That's me." before JP
-ever reaches `です`; an exact-match walk flickers between the three ENs as the
-candidate passes each key's length. The OnEventEnter `ExpectedJp` (the node's
-full field value) decides deterministically from frame 0: node carries L29 →
-render L29 EN; L5 → L5 EN; L377 → L377 EN. `Monotonic` then word-aligns the
-proportional EN growth so no partial word shows at the shared-boundary jumps.
-L29 is also the case the pinned fallback existed for: when the candidate is a
-fragment SHORTER than every key, the shared prefix holds the previous EN until
-settle — the source of the old sudden-switch quirk.
-
 ## VR dialog head-follow (expert dump)
 See `vr_dialog_patch_dump/README_EXPERT.md` for the problem statement, attempt
 timeline (v2.9→v3.4), runtime evidence, and ranked suspects. Dump contains the
