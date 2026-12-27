@@ -1,5 +1,15 @@
 # VR Dialog Head-Follow — Expert Brief (self-contained)
 
+> **UPDATE 2026-12-28 — this brief is historical (v2.9→v3.13). Live status, the
+> Dec-28 root-cause chain, and the next-run decision tree live in the repo-root
+> `README.md`; XR flag mechanics in `FLIPXR_AND_XR_GATE.md`. The "Current problem
+> statement" and suspect-4 below are SUPERSEDED — attach was never reached because
+> (a) all three `IsXrActive()` gates were blind while the game ran real OpenXR
+> stereo (fixed: game's own `GameDataStore.XRSubsystemsStarted/.XR` props), and
+> (b) every `DialogHeadFollow` telemetry line was void (`new ManualLogSource` is an
+> orphan in BepInEx 6 — fixed: `Logger.CreateLogSource`). The last silent exit is
+> the `conversationRect` read in `DialogXrPrefix`, now logged via `sync prefix: …`.
+
 ## Problem statement
 In VR, the conversation UI (pink frame mesh + text panel) is placed **once** in world
 space by vanilla and stays fixed; turning the head shows it at a third-person angle.
@@ -73,12 +83,16 @@ attaches and whether it is moving the rect (`[dialog] follow rect=… dist=…`)
   telemetry (`poll exit: IsXrActive=false | convType null | conversationRect
   field null`) + one-shot camera census (`name(stereo=…,type=…)`).
 
-## Current problem statement (v3.9 pending run)
+## Current problem statement (v3.9 pending run) — SUPERSEDED, see update banner
 Hooks fire, instances register, carrier runs, translation safe — yet no attach.
 Either (a) `IsXrActive()` false because `stereoEnabled` is not set on this game's
 XR camera (census will show), (b) `conversationRect` GetField null on the wrapped
 type, or (c) attach succeeds but `Step` never runs (Pump/Active registry issue).
 The v3.9 exit line + census disambiguate in one run.
+**Resolution (Dec 28):** (a) was real — all three gates blind (XR-prop fix shipped,
+`xr=True` proven at 01:00). The census/exit lines never printed because of the
+orphan-log bug, not because Poll didn't run. (b) is now the prime suspect and is
+instrumented (`sync prefix: … rf=… rectVal=…` + `AccessTools.Field` fallback).
 
 ## Suspects to confirm from dump.cs / live state (in priority order)
 1. **Canvas render mode.** If `rootCanvas` is `ScreenSpaceCamera`/`ScreenSpaceOverlay`,
@@ -98,6 +112,9 @@ The v3.9 exit line + census disambiguate in one run.
    writing `localPosition` consistently.
 4. **Attach never happens** (rect field null while we poll / GetComponent check).
    v3.4 logs will now prove attach + per-frame motion explicitly.
+   **UPDATE Dec 28:** CONFIRMED as the live failure mode — gate blindness kept
+   `DialogXrPrefix`/`PollStatic` off the attach path entirely (fixed), and the
+   rect read is the remaining silent exit (now diagnosed + fallback-hardened).
 
 ## Config knobs (BepInEx cfg, section `[dialog]`)
 `dialogDebug=true` (default on), `dialogDistance=0.9`, `dialogHeightBias=0.05`,

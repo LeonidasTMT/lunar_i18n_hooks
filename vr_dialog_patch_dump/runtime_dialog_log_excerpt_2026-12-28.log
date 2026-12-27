@@ -1,0 +1,29 @@
+# 2026-12-28 01:00 VR run — XR-prop gate build (pre log-source fix)
+# Key evidence: gate passes, RuntimeUtilities one-shot, orphan-log silence, rect read uninstrumented
+33:[Info   : LunarI18n] [dialog] custom components registered with IL2CPP
+118:[Info   : LunarI18n] LunarI18n v3.0 loaded: 1363 pairs, identity-hook-patched=False
+1247:[Info   : LunarDump] FlipXR member FIELD IntPtr NativeFieldInfoPtr_ExtraPatch_XR static=True
+1255:[Info   : LunarDump] FlipXR member PROP Boolean ExtraPatch_XR
+1262:[Info   : LunarDump] FlipXR: ExtraPatch_XR False -> True
+1269:[Warning: LunarI18n] [xr] ExtraPatch_XR field not found on GameDataStore
+1294:[Warning:  HarmonyX] AccessTools.TypeByName: Could not find type named RuntimeUtilities
+1410:[Info   : LunarI18n] [dialog] conv hooks installed via lazy retry (xr=True, screen=True, start=True)
+11009:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 1 xr=True
+11052:[Info   : LunarI18n] [dialog] controller instance registered
+11101:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 2 xr=True
+11156:[Info   : LunarI18n] [dialog] controller instance registered
+12771:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 3 xr=True
+12826:[Info   : LunarI18n] [dialog] controller instance registered
+12845:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 1 xr=True
+24360:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 1 xr=True
+24415:[Info   : LunarI18n] [dialog] controller instance registered
+24506:[Info   : LunarI18n] [dialog] controller instance registered
+24525:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 3 xr=True
+24568:[Info   : LunarI18n] [dialog] controller instance registered
+25043:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 2 xr=True
+25362:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 3 xr=True
+26131:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 2 xr=True
+26660:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 1 xr=True
+27027:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 2 xr=True
+27538:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 1 xr=True
+27941:[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 2 xr=True
