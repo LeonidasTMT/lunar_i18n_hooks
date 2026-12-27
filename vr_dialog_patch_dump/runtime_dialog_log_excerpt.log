@@ -1,0 +1,60 @@
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types.
+System.TypeLoadException: Could not load type 'LightProbesQueryDisposeJob' from assembly 'UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' because the format is invalid.
+[Warning: LunarI18n] [identity] ScenarioController type not resolvable yet — retrying
+[Info   : LunarI18n] LunarI18n v3.0 loaded: 1470 pairs, identity-hook-patched=False
+[Error  :   BepInEx] Error loading [Lunar I18n 3.0.0]: System.TypeInitializationException: The type initializer for 'MethodInfoStoreGeneric_AddComponent_Public_T_0`1' threw an exception.
+ ---> System.NullReferenceException: Object reference not set to an instance of an object.
+   at LunarI18n.Plugin.Load()
+Exception: Il2CppInterop.Runtime.Il2CppException: System.Exception: [Encrypter] ファイルが見つかりませんでした、現在選択しているビルドターゲットプラットフォーム向けにアセットバンドルをビルドしていないかファイル名モードが異なる可能性があります
+System.Exception: [Encrypter] ファイルが見つかりませんでした、現在選択しているビルドターゲットプラットフォーム向けにアセットバンドルをビルドしていないかファイル名モードが異なる可能性があります
+   at Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(IntPtr returnedException) in /home/runner/work/Il2CppInterop/Il2CppInterop/Il2CppInterop.Runtime/Il2CppException.cs:line 36
+[Error  :  HarmonyX] Failed to patch static void IKA9nt.Encrypter.EncrypterCore::LoadScene(string sceneName, UnityEngine.SceneManagement.LoadSceneMode loadSceneMode): System.Exception: Parameter "labelName" not found in method static void IKA9nt.Encrypter.EncrypterCore::LoadScene(string sceneName, UnityEngine.SceneManagement.LoadSceneMode loadSceneMode)
+[Error  : LunarDump] ERR: sweep LoadScene: HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.Exception: Parameter "labelName" not found in method static void IKA9nt.Encrypter.EncrypterCore::LoadScene(string sceneName, UnityEngine.SceneManagement.LoadSceneMode loadSceneMode)
+[Error  :  HarmonyX] Failed to patch static UnityEngine.AsyncOperation IKA9nt.Encrypter.EncrypterCore::LoadSceneAsync(string sceneName, UnityEngine.SceneManagement.LoadSceneMode loadSceneMode): System.Exception: Parameter "labelName" not found in method static UnityEngine.AsyncOperation IKA9nt.Encrypter.EncrypterCore::LoadSceneAsync(string sceneName, UnityEngine.SceneManagement.LoadSceneMode loadSceneMode)
+[Error  : LunarDump] ERR: sweep LoadSceneAsync: HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.Exception: Parameter "labelName" not found in method static UnityEngine.AsyncOperation IKA9nt.Encrypter.EncrypterCore::LoadSceneAsync(string sceneName, UnityEngine.SceneManagement.LoadSceneMode loadSceneMode)
+[Error  :  HarmonyX] Failed to patch static IKA9nt.Encrypter.EncrypterRequest IKA9nt.Encrypter.EncrypterCore::LoadBundleFromMemoryAsync(string labelName, Il2CppSystem.Action completed, string password, uint loadBufferSize, uint loadSpeed): System.Exception: Parameter __method does not contain a valid index
+[Error  : LunarDump] ERR: sweep LoadBundleFromMemoryAsync: HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.Exception: Parameter __method does not contain a valid index
+[Error  :  HarmonyX] Failed to patch static bool IKA9nt.Encrypter.EncrypterCore::LoadBundleForAndroid(string filePath, string labelName, string password): System.Exception: Parameter __method does not contain a valid index
+[Error  : LunarDump] ERR: sweep LoadBundleForAndroid: HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.Exception: Parameter __method does not contain a valid index
+[Error  :  HarmonyX] Failed to patch static IKA9nt.Encrypter.EncrypterRequest IKA9nt.Encrypter.EncrypterCore::LoadBundleAsyncForAndroid(string labelName, string password, string path, Il2CppSystem.Action completed, string hash, uint loadBufferSize, int loadSpeed): System.Exception: Parameter __method does not contain a valid index
+[Error  : LunarDump] ERR: sweep LoadBundleAsyncForAndroid: HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.Exception: Parameter __method does not contain a valid index
+[Error  :  HarmonyX] Failed to patch static UnityEngine.Object IKA9nt.Encrypter.EncrypterCore::LoadAsset(string labelName, string name, string password): System.Exception: Parameter __method does not contain a valid index
+[Error  : LunarDump] ERR: sweep LoadAsset: HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.Exception: Parameter __method does not contain a valid index
+[Error  : LunarDump] ERR: sweep LoadAsset: HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.ArgumentException: The given generic instantiation was invalid.
+[Error  :  HarmonyX] Failed to patch static IKA9nt.Encrypter.EncrypterRequest IKA9nt.Encrypter.EncrypterCore::LoadAssetAsync(string labelName, string name, Il2CppSystem.Action<UnityEngine.Object> completed, string password): System.Exception: Parameter __method does not contain a valid index
+[Error  : LunarDump] ERR: sweep LoadAssetAsync: HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.Exception: Parameter __method does not contain a valid index
