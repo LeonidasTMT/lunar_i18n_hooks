@@ -29,8 +29,30 @@ namespace LunarI18n
 
         private Transform Owned { get { return Target != null ? (Transform)Target : transform; } }
 
+        internal static readonly System.Collections.Generic.List<DialogHeadFollow> Active =
+            new System.Collections.Generic.List<DialogHeadFollow>();
+        private int _lastFrame = -1;
         private Vector3 _anchorFwd;
         private bool _hasAnchor;
+
+        private void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }
+        private void OnDisable() { Active.Remove(this); }
+
+        // Carrier-independent pump: called from the proven TranslateText setter tick
+        // (and from LateUpdate if Unity pumps injected MonoBehaviours). The frame
+        // guard makes double execution in one frame a no-op.
+        internal static void Pump(float dt)
+        {
+            for (int i = 0; i < Active.Count; i++)
+                if (Active[i] != null) Active[i].Step(dt);
+        }
+
+        public void Step(float dt)
+        {
+            if (Time.frameCount == _lastFrame) return;
+            _lastFrame = Time.frameCount;
+            StepBodyReal(dt);
+        }
 
         private static readonly Collider[] HitBuffer = new Collider[4];
         private static readonly Collider[] ScanBuffer = new Collider[24];
@@ -104,7 +126,9 @@ namespace LunarI18n
             return null;
         }
 
-        private void LateUpdate()
+        private void LateUpdate() { Step(Time.deltaTime); }
+
+        private void StepBodyReal(float dt)
         {
             var cam = ResolveCam();
             if (cam == null)
@@ -118,7 +142,7 @@ namespace LunarI18n
             if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
             fwd.Normalize();
 
-            float k = 1.0f - Mathf.Exp(-FollowK * Time.deltaTime);
+            float k = 1.0f - Mathf.Exp(-FollowK * dt);
             if (!_hasAnchor) { _anchorFwd = fwd; _hasAnchor = true; }
             else if (Vector3.Angle(_anchorFwd, fwd) > ConeDeg)
                 _anchorFwd = Vector3.Slerp(_anchorFwd, fwd, k);   // ease-in recenter
@@ -173,7 +197,7 @@ namespace LunarI18n
 
             if (DebugOn)
             {
-                _dbgT += Time.deltaTime;
+                _dbgT += dt;
                 if (_dbgT > 1f)
                 {
                     _dbgT = 0f;
@@ -200,6 +224,36 @@ namespace LunarI18n
     // overwrites the transform every LateUpdate regardless of who placed it first.
     public class DialogFollowBinder : MonoBehaviour
     {
+        private static float _tS;
+
+        internal static void Poll()
+        {
+            _tS += Time.deltaTime;
+            if (_tS < 0.3f) return;
+            _tS = 0f;
+            PollStatic();
+        }
+
+        private static void PollStatic()
+        {
+            if (!Plugin.IsXrActive()) return;
+            var ct2 = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
+            if (ct2 == null) return;
+            var f2 = ct2.GetField("conversationRect",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            foreach (var inst in Plugin.ConvInstances)
+            {
+                if (inst == null) continue;
+                var rect = f2.GetValue(inst) as RectTransform;
+                if (rect == null) continue;
+                if (rect.GetComponent<DialogHeadFollow>() == null)
+                {
+                    Plugin.AttachDialogFollower(rect);
+                    DialogHeadFollow._log.LogInfo("[dialog] poll attached follower to conversationRect " + rect.name);
+                }
+            }
+        }
+
         private float _t;
         private float _dbgT;
         private System.Reflection.FieldInfo _rectF;

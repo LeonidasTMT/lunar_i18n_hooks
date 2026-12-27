@@ -479,6 +479,9 @@ namespace LunarI18n
             if (!_identityHookPatched && ++patchTryCounter % 10 == 0) TryPatchIdentity();
             // dialog hooks use the SAME lazy-retry cadence as the identity patch
             if (!_convHooksPatched && ++_convTryCounter % 10 == 0) TryPatchConvHooks();
+            // carrier-independent VR follow: the setter tick is proven to run per frame
+            DialogFollowBinder.Poll();
+            DialogHeadFollow.Pump(Time.deltaTime);
             if (++scanCounter % 120 == 0) ScanTexts();
             if (++padCounter % 240 == 0) EnsureVrPads();
             if (++convCounter >= 600) { convCounter = 0; LogConvState(); }
