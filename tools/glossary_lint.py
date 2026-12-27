@@ -17,8 +17,8 @@ def norm(s):
 GLOSSARY = {
     "ルナ":        ["lunar"],
     "マスター":    ["master"],
-    "ご主人様":    ["mister", "customer"],
-    "ご主人":      ["mister", "customer"],
+    "ご主人様":    ["mister", "customer", "master"],
+    "ご主人":      ["mister", "customer", "master"],
     "ごしゅじん":  ["mister", "customer"],
     "ロリコン":    ["lolicon"],
     "童貞":        ["virgin"],
