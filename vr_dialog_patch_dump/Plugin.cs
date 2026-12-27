@@ -77,6 +77,21 @@ namespace LunarI18n
             h.Patch(AccessTools.Method(typeof(TMP_Text), "set_text"),
                 prefix: new HarmonyMethod(typeof(Plugin), nameof(TranslateText)),
                 postfix: null);
+            // baked-label sweep carrier: serialized m_text (scene-select headers etc.)
+            // never trips set_text; EncrypterCore.Update ticks every frame, so ride it
+            // with a throttled ScanTexts (~5 s) + a scene-load sweep.
+            try
+            {
+                var ecT = AccessTools.TypeByName("IKA9nt.Encrypter.EncrypterCore");
+                var ecUpd = ecT != null ? ecT.GetMethod("Update",
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                    | System.Reflection.BindingFlags.Instance) : null;
+                if (ecUpd != null) h.Patch(ecUpd, postfix: new HarmonyMethod(typeof(Plugin), nameof(SweepTickPost)));
+                // NOTE: SceneManager.sceneLoaded is an interop UnityAction<> FIELD here;
+                // method-group/lambda += fails to compile — the 5 s Update rider covers
+                // the first-display gap instead.
+            }
+            catch (System.Exception e) { Log.LogWarning("[i18n] sweep carrier patch err: " + e.Message); }
 
             // VR dialog lazy head-follow (see DialogHeadFollow.cs / VR_DIALOG_PATCH.md)
             DialogHeadFollow.Distance = Bind("dialog", "dialogDistance", 0.9f, "metres in front of camera").Value;
@@ -240,6 +255,7 @@ namespace LunarI18n
             try
             {
                 var mt = File.GetLastWriteTime(PairPath);
+                if (_pairsLoaded == default) _pairsLoaded = mt; // first call: snapshot, never reload
                 if (mt == _pairsLoaded) return;
                 _pairsLoaded = mt;
                 lock (Map) Map.Clear();
@@ -679,7 +695,11 @@ namespace LunarI18n
             // standalone … would otherwise win and lock that phrasing in). A frame that
             // IS the full node line, or a standalone line whose own node is that short
             // (e.g. …), falls through to the exact lookup below.
-            if (ExpectedJp != null
+            // A frame that IS a complete catalog key is never a fragment of the stale
+            // node line — exact lookup must win even when ExpectedJp still starts with
+            // it (01:12 case: scene-select 解放条件 gated by a leftover longer node →
+            // silent JP, no LogMiss, because the gate returns before TranslateOne).
+            if (ExpectedJp != null && !Map.ContainsKey(stripped)
                 && ExpectedJp.Length > stripped.Length && ExpectedJp.StartsWith(stripped))
             {
                 if (ExpectedKey != null)
@@ -824,6 +844,21 @@ namespace LunarI18n
         }
         private static int patchTryCounter = 0;
         private static int scanCounter = 0;
+        private static long _lastSweepMs;
+        private static int _sweepTick;
+        // throttled baked-label sweep rider on EncrypterCore.Update (~5 s min gap)
+        private static void SweepTickPost()
+        {
+            try
+            {
+                if (++_sweepTick % 60 != 0) return;
+                long now = DialogHeadFollow.Ms();
+                if (now - _lastSweepMs < 5000) return;
+                _lastSweepMs = now;
+                ScanTexts();
+            }
+            catch { }
+        }
         private static readonly System.Collections.Generic.HashSet<string> _seenText = new System.Collections.Generic.HashSet<string>();
         // baked-label pass: serialized m_text (settings/menu labels) never trips the
         // runtime setters, so sweep live texts and swap any JP hit through the Map

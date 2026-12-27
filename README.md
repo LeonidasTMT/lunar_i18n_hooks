@@ -141,6 +141,26 @@ Decision tree after the next run:
   (7 files = common, commonr18, vol1, title, freecamera + 2 non-bundle)
 - Crypto/keydump: `lunar_i18n/work/keydump/` (passwords incl. DLC map)
 
+## i18n side-fix (01:26 build, same dll): the 解放条件 case
+Scene-select header 解放条件 stayed JP on first display and only registered after a
+few UI switches. Two mechanisms, both fixed in `Plugin.cs`:
+1. **Stale identity gate:** `FreshTranslate`'s ExpectedJp fragment-gate runs BEFORE
+   exact lookup; `ExpectedJp` is never cleared outside conversations. Any UI frame
+   that is a strict prefix of the last node line got silently returned-as-JP (no
+   LogMiss — the gate returns before TranslateOne). match_log proof: single
+   `IN: 解放条件 / OUT: 解放条件`, zero `IN→OUT: Unlock Conditions` entries ever.
+   Fix: gate condition now requires `!Map.ContainsKey(stripped)` — a complete
+   catalog key always wins over the stale-node gate.
+2. **Baked-label sweep gap:** serialized `m_text` never trips `set_text`; the
+   ScanTexts sweep only ran every 120 setter calls (rare on static screens).
+   Fix: throttled (~5 s) ScanTexts rider on `EncrypterCore.Update` postfix.
+   (`SceneManager.sceneLoaded` is an interop UnityAction<> field — += fails to
+   compile; the rider covers first-display instead.) Also fixed: `_pairsLoaded`
+   was never initialized → spurious "pairs reloaded" on first sweep.
+Expert ask: confirm no regression on the vertical-text `<rotate>` append path —
+the exact-key bypass only fires when the frame IS a whole key, so proportional
+fragments still route through the gate.
+
 ## Doctrine
 On IL2CPP, never ship a new carrier (MonoBehaviour, prefix tick, reflection field)
 without a heartbeat log at creation + first success/failure. "Silence" is not
