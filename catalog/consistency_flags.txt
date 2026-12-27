@@ -1,0 +1,3 @@
+FLAG-PLACEHOLDER	[Encrypter] 追加データパッケージ「{0}」はすでにロード済みです。|[Encrypter] Additional data package「{0}」is already loaded.	[Encrypter] Additional data package "{0}" is already loaded.
+FLAG-PLACEHOLDER	{0} の値「{1}」は使えません（0 以上の整数で指定。0 は上限なし）。上限 {2} で起動します。	Value "{1}" for {0} is unusable (integer ≥ 0; 0 means no cap
+FLAG-PLACEHOLDER	{0} の値「{1}」は使えません（{2}〜{3} で指定）。Level{4} で起動します。	Value "{1}" for {0} is unusable (specify {2}–{3}). Launching

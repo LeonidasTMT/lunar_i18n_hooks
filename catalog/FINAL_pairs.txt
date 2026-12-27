@@ -775,6 +775,37 @@ Hえふぇくと	H effect	D	dash:pool:lunar_sys:LN-1139
 おっけー	OK	D	dash:pool:lunar_sys:LN-1221
 きゃんせる	Cancel	D	dash:pool:lunar_sys:LN-1222
 クリア	Clear	D	dash:pool:lunar_sys:LN-5000
+フリーモード撮影を開始しますか	Start Free Mode shooting?	D	dash:pool_recovered:LN-9001
+ON推奨	ON recommended	D	dash:pool_recovered:LN-9002
+DLC未導入	DLC not installed	D	dash:pool_recovered:LN-9003
+度/秒	degrees/sec	D	dash:pool_recovered:LN-9004
+例: 肌、胸、髪	e.g.: skin, chest, hair	D	dash:pool_recovered:LN-9005
+スロット1	Slot 1	D	dash:pool_recovered:LN-9006
+テキスト自動送り	Auto-advance Text	D	dash:pool_recovered:LN-9007
+童貞相手なんかに気持ちよくなんかなってませんが	I didn't feel a thing with a virgin like you	D	dash:pool_recovered:LN-9008
+この前はよくもやってくれましたね	You really did something to me last time, didn't you	D	dash:pool_recovered:LN-9009
+下着持ち帰り、記念撮影	Take underwear home, commemorative photo	D	dash:pool_recovered:LN-9010
+スタンダート60分コース	Standard 60-minute Course	D	dash:pool_recovered:LN-9011
+汚いです。	It's dirty.	D	dash:pool_recovered:LN-9012
+気持ち悪いです。	It feels awful.	D	dash:pool_recovered:LN-9013
+消毒してください。	Please disinfect it.	D	dash:pool_recovered:LN-9014
+何をおっしゃっているのか理解しかねます。	I can't quite make out what you're saying.	D	dash:pool_recovered:LN-9015
+リリィちゃんカワイイ	Lily-chan is cute	D	dash:pool_recovered:LN-9016
+うっ！うっ！…うぅっ！…	Ugh! Ugh!… Uuuh!…	D	dash:pool_recovered:LN-9017
+ふ～！	Fu~!	D	dash:pool_recovered:LN-9018
+裸	Naked	D	dash:pool_recovered:LN-9019
+靴1	Shoes 1	D	dash:pool_recovered:LN-9020
+インナー1	Inner 1	D	dash:pool_recovered:LN-9021
+インナー2	Inner 2	D	dash:pool_recovered:LN-9022
+アクセ1	Accessories 1	D	dash:pool_recovered:LN-9023
+水着	Swimsuit	D	dash:pool_recovered:LN-9024
+トップス1	Top 1	D	dash:pool_recovered:LN-9025
+ボトムス1	Bottom 1	D	dash:pool_recovered:LN-9026
+本指名、誠にありがとうございます\r\nああ、あなたでしたか\n\r\nそして今度はメイド服のコスプレオプションですか\r\n童貞ご主人様が好きそうな服です\r\n\nではとっとと終わらせましょう\r\n\r\nルナより\r\n\r\n\r\n時間：スタンダート60分コース\r\nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）\r\n	Thank you so much for your main order\r\nOh, it was you\n\r\nAnd now a maid-outfit cosplay option? It's an outfit a virgin Master would like\r\nWell then, let's wrap this up quick\r\n\r\nFrom Luna\r\n\r\n\r\nTime: Standard 60-minute course\r\nPlay: Back\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\r\n	D	dash:pool_recovered:LN-9028
+いつも本指名ありがとうございます\r\nロリコンご主人様\n\r\nこの前はよくもやってくれましたね\r\n生挿入なんてマスターにもさせてあげてないのに…！\r\n\r\n罰としてオナニーは音だけのお預けです\r\nそして素股で無様に射精させてあげますよ\r\n\r\nルナより\r\n\r\n\r\n時間：プレミアム90分コース\r\nプレイ：オナニー、素股、にゅるん\r\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）\r\n	Always thank you for your main order\r\nLoli-con Master\n\r\nYou really did something to me last time, didn't you\r\nI don't even let the Master have real insertion...!\r\n\r\nAs punishment, handjob only, no sounds\r\nAnd I'll make you cum pathetically on a plain thrust\r\n\r\nFrom Luna\r\n\r\n\r\nTime: Premium 90-minute course\r\nPlay: Handjob, Plain thrust, Nyurun\r\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\r\n	D	dash:pool_recovered:LN-9029
+いつも本指名ありがとうございます\r\nロリコン変態ご主人様\n\r\nは？童貞ちんちんで気持ちよくなるなんて、そんなはずがありませんが？\r\nエロ同人の見過ぎでは？\r\n\r\n素股で無様に射精させてあげますよ\r\n浮気セックスなんて絶対にしない\r\n\r\n私にはマスターがいるから\r\n浮気セックスで膣出しされて気持ちよくなるなんて、絶対にありえない\r\n\r\nルナより\r\n\r\n\r\n時間：プレミアム90分コース\r\nプレイ：オナニー、素股、にゅるん\r\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）\r\n	Always thank you for your main order\r\nLoli-con pervert Master\n\r\nHuh? There's no way I'd feel good with a virgin's cock\r\nWatched too many erodoujin, didn't you?\r\n\r\nI'll make you cum pathetically on a plain thrust\r\nI'd never do cheating sex\r\n\r\nBecause I have a Master\r\nThere's no way I'd feel good getting my pussy filled by cheating sex\r\n\r\nFrom Luna\r\n\r\n\r\nTime: Premium 90-minute course\r\nPlay: Handjob, Plain thrust, Nyurun\r\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\r\n	D	dash:pool_recovered:LN-9030
+本指名、誠にありがとうございます…ってまたあなたですか\r\nまったく物好きですね\n\r\nこの前はよくも…いえ、なんでもありません\r\nは？童貞相手なんかに気持ちよくなんかなってませんが？\r\n\r\nあなたみたいなロリコン変態ご主人様なんて、足で充分ですよ\r\n\r\nルナより\r\n\r\n\r\n時間：スタンダート60分コース\r\nプレイ：バック、足コキ\r\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）\r\n	Thank you so much for your main order... wait, it's you again\r\nHow peculiar of you\n\r\nLast time you really... no, it's nothing\r\nHuh? I didn't feel a thing with a virgin or anything, did I?\r\n\r\nA loli-con pervert Master like you is satisfied with just my feet\r\n\r\nFrom Luna\r\n\r\n\r\nTime: Standard 60-minute course\r\nPlay: Back, Footjob\r\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\r\n	D	dash:pool_recovered:LN-9031
+店長より一言\n\n本日より期待の大型新人嬢「ルナ」さんが入店です！\r\n小柄ながら、くびれのあるボディと透き通った肌で、触れただけで昇天してしまいそうです。\r\n\nまだ研修期間中で少し態度に硬さはありますが、お客様のワカらせ棒で矯正してください！\r\n（当店は本番禁止でございます）\r\n\r\n\r\n時間：お試し40分コース\r\nプレイ：ゴムなしフェラ\r\nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射	A word from the manager\n\nToday marks the arrival of our eagerly awaited rookie, 'Luna'!\r\nSmall of stature, but with a curvy figure and translucent skin — just touching her seems enough to send you to heaven.\r\n\nShe's still in training, so she's a bit stiff — please break her in with your customer seasoning rod!\r\n(This establishment prohibits the real thing)\r\n\r\n\r\nTime: Trial 40-minute course\r\nPlay: Condomless blowjob\r\nOption: Take-home underwear, Commemorative photo (no face), Iremama, Facial	D	dash:pool_recovered:LN-9032
 は？私がだれか…ですか？	Huh? Who am I…?	D	dash:pool:runtime:LN-2000
 マスター、寝ぼけないで下さい	Master, don't be half-asleep	D	dash:pool:runtime:LN-2001
 株式会社オーバードゥフレイヤ、AI研究セクション所属の第6世代リオンシリーズ	6th-generation Rion series, AI research section, Overdove Freya Inc.	D	dash:pool:runtime:LN-2002
@@ -1125,7 +1156,7 @@ Hフェードアウト時間（秒）	Fade-out time (s).	D	dash:pool:runtime:LN-
 `押している間、押下扱いにするキー	Key treated as held while pressed	D	dash:pool:runtime:LN-2348
 押している間だけ色を変える対象。未設定なら色は変えない	Object whose color changes only while held. No change if unset	D	dash:pool:runtime:LN-2349
 6押したときの見た目	Appearance when pressed	D	dash:pool:runtime:LN-2350
-8方向の座標系（Local: ローカル座標系の方向、World: ワールド座標系の方向）\n位置は常にローカル座標系を使用します	(multi-line, per-line covered)	D	dash:pool:runtime:LN-2351
+8方向の座標系（Local: ローカル座標系の方向、World: ワールド座標系の方向）\n位置は常にローカル座標系を使用します	8-direction coordinate system (Local: local-space directions, World: world-space directions)\nPosition always uses the local coordinate system	D	dash:pool:runtime:LN-2351
 lX軸の移動範囲（初期位置からの	X-axis movement range (from initial position	D	dash:pool:runtime:LN-2352
 lY軸の移動範囲（初期位置からの	Y-axis movement range (from initial position	D	dash:pool:runtime:LN-2353
 lZ軸の移動範囲（初期位置からの	Z-axis movement range (from initial position	D	dash:pool:runtime:LN-2354
@@ -1145,7 +1176,7 @@ T表示キー（例: 通常、日焼け1）	Display key (e.g. normal, tan 1).	D	
 "AudioSource設定	AudioSource settings	D	dash:pool:runtime:LN-2368
 .低速用のAudioSource	Low-speed AudioSource	D	dash:pool:runtime:LN-2369
 .高速用のAudioSource	High-speed AudioSource	D	dash:pool:runtime:LN-2370
-dスピード（0.1～3.0）に対するボリュームブレンドのカーブ\nX軸: スピード（0.1～3.0）\nY軸: 高速用AudioSourceのボリューム比率（0.0～1.0）	(multi-line, per-line covered)	D	dash:pool:runtime:LN-2371
+dスピード（0.1～3.0）に対するボリュームブレンドのカーブ\nX軸: スピード（0.1～3.0）\nY軸: 高速用AudioSourceのボリューム比率（0.0～1.0）	Volume blend curve against speed (0.1–3.0)\nX axis: speed (0.1–3.0)\nY axis: high-speed AudioSource volume ratio (0.0–1.0)	D	dash:pool:runtime:LN-2371
 <スピードブレンド設定	Speed-blend settings	D	dash:pool:runtime:LN-2372
 f同じ音源を再生できる最小間隔（秒）	Minimum interval at which the same sound source can play (s).	D	dash:pool:runtime:LN-2373
 (Pitch揺らぎ設定	Pitch-jitter settings	D	dash:pool:runtime:LN-2374
@@ -1192,8 +1223,8 @@ B縦入力のデッドゾーン。	Dead zone for vertical input.	D	dash:pool:run
 左手の旋回入力（Vector2）。東西方向が旋回に使われます。	Left-hand turn input (Vector2). The east-west axis is used for turning.	D	dash:pool:runtime:LN-2415
 J右手の旋回入力（Vector2）。	Right-hand turn input (Vector2).	D	dash:pool:runtime:LN-2416
 [Encrypter] 追加データパッケージ「{0}」はすでにロード済みです。|[Encrypter] Additional data package「{0}」is already loaded.	[Encrypter] Additional data package "{0}" is already loaded.	D	dash:pool:runtime:LN-2417
-L[Encrypter] 追加データラベル「{0}」が見つかりませんでした。\n追加データパッケージをロードしていない可能性があります。	(multi-line, per-line covered)	D	dash:pool:runtime:LN-2418
-v[Encrypter] 追加データパッケージ「{0}」が見つかりません。\nビルドが行われていないか、パッケージ名が一致していない可能性があります。	(multi-line, per-line covered)	D	dash:pool:runtime:LN-2419
+L[Encrypter] 追加データラベル「{0}」が見つかりませんでした。\n追加データパッケージをロードしていない可能性があります。	[Encrypter] Additional data label "{0}" was not found.\nYou may not have loaded the additional data package.	D	dash:pool:runtime:LN-2418
+v[Encrypter] 追加データパッケージ「{0}」が見つかりません。\nビルドが行われていないか、パッケージ名が一致していない可能性があります。	[Encrypter] Additional data package "{0}" not found.\nEither the build was not performed, or the package name may not match.	D	dash:pool:runtime:LN-2419
 2[Encrypter] このパッケージは暗号化されていません。「{0}」非暗号化オプションを外して再度ビルドしてください。	[Encrypter] This package is not encrypted. "{0}" Remove the no-encrypt option and rebuild.	D	dash:pool:runtime:LN-2420
 [Encrypter] アセットバンドルがロードされていないため、このシーンはロードできません。「{0}」	[Encrypter] This scene cannot be loaded because the asset bundle is not loaded. "{0}"	D	dash:pool:runtime:LN-2421
 [Encrypter] This scene cannot be loaded because the asset bundle is not loaded.「{0}」	[Encrypter] This scene cannot be loaded because the asset bundle is not loaded. "{0}"	D	dash:pool:runtime:LN-2422
@@ -1418,3 +1449,154 @@ J右手の旋回入力	Right-hand rotation input	D	dash:pool:runtime:LN-2580
 頭悪いですね\nなんで脱ぐのかって…汚されたら帰れないからですよ	You're so dumb.\nYou asked why I'm taking it off?… If I get stained, I can't go home.	D	dash:pool:runtime:LN-2769
 ちゃぷたー２　うら	Chapter 2 Extra	D	dash:pool:runtime:LN-2775
 ちゃぷたー３　うら	Chapter 3 Extra	D	dash:pool:runtime:LN-2777
+\nプレイ：バック\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you so much for your main order	D	extra
+\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Always thank you for your main order	D	extra
+\nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射	A word from the manager\n\nToday marks the arrival of our eagerly awaited rookie, 'Luna'!	D	extra
+女性セリフ自動送り	Auto-advance Female Lines	D	extra
+チャプター	Chapter	D	extra
+ちゃぷたー	Chapter	D	extra
+うら	Extra	D	extra
+プール	Pool	D	extra
+ゲームを終了しますか	Quit the game?	D	extra
+童貞ちんちんで気持ちよくなるなんて、そんなはずがありませんが	There's no way I'd feel good with a virgin cock like yours	D	extra
+エロ同人の見過ぎでは	You've been reading too many er-doujin	D	extra
+時間	Time	D	extra
+プレミアム90分コース	Premium 90-minute Course	D	extra
+プレイ	Play	D	extra
+オナニー、素股、にゅるん	Masturbation, thigh-job, squish	D	extra
+オプション	Options	D	extra
+コスプレ	Costume	D	extra
+メイド服	Maid outfit	D	extra
+、ロールプレイ、記念撮影	、role-play, commemorative photo	D	extra
+バック、足コキ	Doggy, foot-job	D	extra
+バック	Doggy	D	extra
+生挿入なんてマスターにもさせてあげてないのに	I haven't even let my Master insert inside me raw	D	extra
+本日より期待の大型新人嬢「ルナ」さんが入店です	Effective today, the highly-anticipated new girl Lunar has joined the shop	D	extra
+まだ研修期間中で少し態度に硬さはありますが、お客様のワカらせ棒で矯正してください	She's still in training and a bit stiff, so please correct her with your hard-on.	D	extra
+当店は本番禁止でございます	No actual intercourse is allowed in this shop	D	extra
+お試し40分コース	Trial 40-minute Course	D	extra
+ゴムなしフェラ	Bareback blow-job	D	extra
+、イラマ、顔射	、creampie、facial	D	extra
+池袋セクサロイド女学園	Ikebukuro Sexaroid Girls Academy	D	extra
+これが表示されている場合、なんらかのスクリプトが壊れています。	If this is displayed, some script is broken.	D	extra
+これはlilToon以外のものが壊れている場合にも発生します。	This also occurs when something other than lilToon is broken.	D	extra
+コンソールでエラーを確認し、該当するツールを入れ直すなどの対処を行う必要があります。	Check the console for errors and reinstall the relevant tool.	D	extra
+[Encrypter] 追加データパッケージ「{0}」がロードされていません。	[Encrypter] Additional data package "{0}" is not loaded.	D	extra
+[Encrypter] パッケージ[{0}]はロード中です、ロードが完了してからアクセスしてください	[Encrypter] Package [{0}] is loading; access it after loading completes.	D	extra
+[Encrypter] ラベル[{0}]は登録されていません。エディタを一度確認し、必要であれば再度ビルドしてください。または追加データ読み込みでロードできる可能性があります。	[Encrypter] Label [{0}] is not registered. Check the editor and rebuild if needed, or it may be loadable via additional data.	D	extra
+[Encrypter] ラベル[{0}]は登録されていないかロードされていない、または既にアンロード済みです	[Encrypter] Label [{0}] is not registered, not loaded, or already unloaded	D	extra
+[Encrypter] 追加データ用パスワードマップからパスワードが見つかりませんでした、パスワードマップが古い可能性があります。再度ビルドをお試しください	[Encrypter] Password not found in the additional-data password map; the map may be outdated. Try rebuilding.	D	extra
+[Encrypter] パスワードマップからパスワードが見つかりませんでした、パスワードマップが古い可能性があります。再度ビルドをお試しください	[Encrypter] Password not found in the password map; the map may be outdated. Try rebuilding.	D	extra
+きらい	Dislike	D	extra
+\\移動させるオブジェクトの Transform	Transform of the object to move	D	extra
+\\前後左右の移動速度	Forward/back/left/right move speed	D	extra
+店長より一言\n\n本日より期待の大型新人嬢「ルナ」さんが入店です！\n小柄ながら、くびれのあるボディと透き通った肌で、触れただけで昇天してしまいそうです。\n\nまだ研修期間中で少し態度に硬さはありますが、お客様のワカらせ棒で矯正してください！\n（当店は本番禁止でございます）\n\n\n時間：お試し40分コース\nプレイ：ゴムなしフェラ\nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射	A word from the manager\n\nToday the highly-anticipated new girl, Lunar, joins the shop! Small-framed, with a curvy body and translucent skin — just touching her could make you ascend.\n\nShe's still in training and a bit stiff, so please correct her with your cum-addling rod!\n(No intercourse, please)\n\n\nTime: Trial 40-minute course\nPlay: bare blow-job\nOptions: underwear to take home, commemorative photo (face NG), deep-throating, facials	D	extra
+本指名、誠にありがとうございます ああ、あなたでしたか そして今度はメイド服のコスプレオプションですか 童貞ご主人様が好きそうな服です ではとっとと終わらせましょう ルナより 時間：スタンダート60分コース プレイ：バック オプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	"Then let's get this over with quickly."	D	extra
+いつも本指名ありがとうございます ロリコンご主人様 この前はよくもやってくれましたね 生挿入なんてマスターにもさせてあげてないのに…！ 罰としてオナニーは音だけのお預けです そして素股で無様に射精させてあげますよ ルナより 時間：プレミアム90分コース プレイ：オナニー、素股、にゅるん オプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	"I don't even let my Master insert raw…!"	D	extra
+いつも本指名ありがとうございます ロリコン変態ご主人様 は？童貞ちんちんで気持ちよくなるなんて、そんなはずがありませんが？ エロ同人の見過ぎでは？ 素股で無様に射精させてあげますよ 浮気セックスなんて絶対にしない 私にはマスターがいるから 浮気セックスで膣出しされて気持ちよくなるなんて、絶対にありえない ルナより 時間：プレミアム90分コース プレイ：オナニー、素股、にゅるん オプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	"Getting creamed inside during an affair and liking it — absolutely impossible."	D	extra
+本指名、誠にありがとうございます…ってまたあなたですか まったく物好きですね この前はよくも…いえ、なんでもありません は？童貞相手なんかに気持ちよくなんかなってませんが？ あなたみたいなロリコン変態ご主人様なんて、足で充分ですよ ルナより 時間：スタンダート60分コース プレイ：バック、足コキ オプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）	Thank you sincerely for the real booking…oh, it's you again. How peculiar. How dare you last time…no, nothing. Huh? Feel good on a virgin? I didn't. A lolicon pervert Master like you is fine with just my legs. From Lunar. Time: Standard 60-minute course. Play: doggy, footjob. Options: costume (maid outfit), roleplay, photo (face NG)	D	extra
+…お客様のペニスを口内に含んで性的刺激を与えるPlayのことです	It means giving sexual stimulation by taking your penis into my mouth.	D	extra
+ちなみに、顔射とザーメンごっくんはOptionsです	By the way, face-fucked cum and swallowing it are Options.	D	extra
+ちなみに、顔射とザーメンごっくんはオプション	By the way, facials and swallowing are options.	D	extra
+Huh?？フェラチオが何か説明しろ…？	Huh? You want me to explain what a blowjob is?	D	extra
+…得意Playはフェ、フェラチオです	…My favorite play is fe-fe-fellatio.	D	extra
+Huh?？自己紹介しろ…？	Huh? You want me to introduce myself?	D	extra
+…池袋セクサロイド女学園	…Ikebukuro Sexaroid Girls' Academy.	D	extra
+挿入後　快感	After-insertion pleasure	D	extra
+騎乗位　快感	Cowgirl pleasure	D	extra
+…得意プレイ	…My favorite is…	D	extra
+Customロード	Custom load	D	extra
+Customリセット	Custom reset	D	extra
+・シーン Chapter3をクリア\r\n	· Clear Scene Chapter3	D	extra
+Auto-advance Female Lines（ON推奨）	Auto-advance Female Lines (ON recommended)	D	extra
+Chapter２　うら	Chapter 2 Extra	D	extra
+Chapter３　うら	Chapter 3 Extra	D	extra
+未開放	Not unlocked	D	extra
+[Encrypter] The additional data label「{0}」was not found.	[Encrypter] Additional data label "{0}" was not found.	D	extra
+[Encrypter] マニフェストファイル「{0}」が見つかりませんでした。現在選択しているビルドターゲットプラットフォーム向けにアセットバンドルをビルドしていないかファイル名モードが異なる可能性があります	[Encrypter] Manifest file "{0}" was not found. The asset bundle may not have been built for the currently selected build target platform, or the file name mode may be different.	D	extra
+[Encrypter] 追加データパッケージ「{0}」が見つかりません。	[Encrypter] Additional data package "{0}" was not found.	D	extra
+[Encrypter] 追加データラベル「{0}」が見つかりませんでした。	[Encrypter] Additional data label "{0}" was not found.	D	extra
+[Encrypter] This package is not encrypted.「{0}」Remove the no encrypt option and build again.	[Encrypter] This package is not encrypted. "{0}" Remove the no-encrypt option and build again.	D	extra
+[Encrypter] このパッケージは暗号化されていません。「{0}」非暗号化オプションを外して再度ビルドしてください。	[Encrypter] This package is not encrypted. "{0}" Remove the no-encrypt option and build again.	D	extra
+[Encrypter] 追加データパッケージ「{0}」はすでにロード済みです。	[Encrypter] Additional data package "{0}" is already loaded.	D	extra
+[Encrypter] The additional data package 「{0}」 has not been loaded.	[Encrypter] The additional data package "{0}" has not been loaded.	D	extra
+[Encrypter] Additional data package「{0}」is already loaded.	[Encrypter] Additional data package "{0}" is already loaded.	D	extra
+[Encrypter] パッケージ[{0}]は既にロード済みです	[Encrypter] Package [{0}] is already loaded.	D	extra
+[Encrypter] キーデータがNullです	[Encrypter] Key data is null.	D	extra
+[Encrypter] 追加データはクリア済みです。	[Encrypter] Additional data has been cleared.	D	extra
+[Encrypter Sample] Download the Encrypted Asset Bundle.暗号化アセットバンドルをダウンロードしてください。	[Encrypter Sample] Download the Encrypted Asset Bundle.	D	extra
+[Encrypter Sample] Download the manifest file. マニフェストファイルのダウロードを行ってください。	[Encrypter Sample] Download the manifest file.	D	extra
+[Encrypter Sample] The asset bundle is up to date.アセットバンドルは最新状態です。	[Encrypter Sample] The asset bundle is up to date.	D	extra
+PhoneStreamPresenter: Resources/PhoneStreamControls が見つからないため、画面上の代替ボタンは表示しません。	PhoneStreamPresenter: Resources/PhoneStreamControls not found; on-screen fallback buttons will not be shown.	D	extra
+PhoneStreamPresenter: Resources/PhoneStreamBlit が見つかりません。	PhoneStreamPresenter: Resources/PhoneStreamBlit not found.	D	extra
+スマホ配信モード: -phonestream-monitor の値「{0}」に当たるモニタがありません（指定できるのは 1〜{1}）。ウィンドウが開いたモニタのまま表示します。	Phone-stream mode: no monitor matches -phonestream-monitor value "{0}" (valid range 1–{1}). The window stays on the monitor it was opened on.	D	extra
+スマホ配信モードではないため、-phonestream-quality / -phonestream-fps は無視します（セーブデータの設定を使います）。	Not in phone-stream mode, so -phonestream-quality / -phonestream-fps are ignored (save-data settings are used).	D	extra
+スマホ配信モードではないため、-phonestream-monitor は無視します。	Not in phone-stream mode, so -phonestream-monitor is ignored.	D	extra
+スマホ配信モードで起動しました。画質 Level{0}、フレームレート上限 {1}。	Launched in phone-stream mode. Graphics Level {0}, frame-rate cap {1}.	D	extra
+スマホ配信モードのため、XR の初期化を省略しました。	XR initialization skipped because of phone-stream mode.	D	extra
+スマホ配信モードのウィンドウの状態は記憶しません（通常モードの記憶をそのまま残します）。	Phone-stream mode window state is not remembered (normal-mode memory is kept as-is).	D	extra
+スマホ配信モード: ウィンドウの位置合わせに失敗しました。開いた位置のまま続けます。（	Phone-stream mode: window alignment failed; continuing at the opened position.	D	extra
+スマホ配信モード: フルスクリーンのまま、モニタ {0}（{1}×{2}）へ移します。	Phone-stream mode: moving to monitor {0} ({1}×{2}) while staying fullscreen.	D	extra
+スマホ配信モード: ゲームのウィンドウの大きさを取得できないため、位置合わせをしません。	Phone-stream mode: cannot get the game window size, so no alignment is performed.	D	extra
+スマホ配信モード: 接続されているモニタ（先頭の数字が -phonestream-monitor に書く番号）	Phone-stream mode: connected monitors (leading number is the value for -phonestream-monitor)	D	extra
+スマホ配信モード: ウィンドウ（{0}×{1}）をモニタ（{2}×{3}）の中央へ動かします。	Phone-stream mode: moving window ({0}×{1}) to the center of monitor ({2}×{3}).	D	extra
+スマホ配信モード: ウィンドウ（{0}×{1}、枠を含めて {2}×{3}）が、	Phone-stream mode: window ({0}×{1}, {2}×{3} including frame)	D	extra
+モニタのタスクバーを除いた範囲（{0}×{1}）に収まりません。はみ出した部分は映らず、そこにあるボタンは押せません。	Does not fit within the monitor area excluding the taskbar ({0}×{1}). Overflowing parts are not shown and their buttons cannot be pressed.	D	extra
+-screen-width / -screen-height を小さくするか、-screen-fullscreen 1 を付けてください。	Reduce -screen-width / -screen-height, or add -screen-fullscreen 1.	D	extra
+{0} の値「{1}」は使えません（0 以上の整数で指定。0 は上限なし）。上限 {2} で起動します。	Value "{1}" for {0} is unusable (integer ≥ 0; 0 means no cap). Launching with cap {2}.	D	extra
+{0} の値「{1}」は使えません（{2}〜{3} で指定）。Level{4} で起動します。	Value "{1}" for {0} is unusable (specify {2}–{3}). Launching at Level {4}.	D	extra
+描画の解像度は移動先のモニタに合わせます。	Render resolution follows the destination monitor.	D	extra
+描画の解像度は起動引数の {0}×{1} に戻します。	Render resolution reverts to launch-argument {0}×{1}.	D	extra
+←ウィンドウが開いたモニタ	← monitor the window was opened on	D	extra
+ConversationUIRectXController: xrPlacementForwardMode が ParentLocal のときは、xrPlacementParent か conversationRect の親が必要です。	ConversationUIRectXController: when xrPlacementForwardMode is ParentLocal, xrPlacementParent or a parent of conversationRect is required.	D	extra
+ConversationUIRectXController: xrPlacementForwardMode が AnchorToXrCamera のときは xrCamera が必要です。	ConversationUIRectXController: when xrPlacementForwardMode is AnchorToXrCamera, xrCamera is required.	D	extra
+ConversationUIRectXController: Canvas に RectTransform がありません。	ConversationUIRectXController: Canvas has no RectTransform.	D	extra
+ConversationUIRectXController: characterAnchor が未設定です。	ConversationUIRectXController: characterAnchor is not set.	D	extra
+ConversationUIRectXController: worldCamera が取得できません。	ConversationUIRectXController: cannot get worldCamera.	D	extra
+ConversationUIRectXController: 親に Canvas がありません。	ConversationUIRectXController: parent has no Canvas.	D	extra
+[MultiAODistanceController] PostProcessVolumeにAmbientOcclusionエフェクトが見つかりません。	[MultiAODistanceController] No AmbientOcclusion effect found on the PostProcessVolume.	D	extra
+[MultiAODistanceController] PostProcessVolumeコンポーネントが見つかりません。	[MultiAODistanceController] No PostProcessVolume component found.	D	extra
+[MultiAODistanceController] 制御対象のコンポーネントが1つも有効になっていません。	[MultiAODistanceController] None of the controlled components are enabled.	D	extra
+[EmotionParticleController] キー "{0}" に対応するパーティクルが見つかりません。	[EmotionParticleController] No particle found for key "{0}".	D	extra
+[EmotionParticleController] キーがNONEです。	[EmotionParticleController] Key is NONE.	D	extra
+MeshVertexTracker: targetMeshRendererまたはtargetTransformが設定されていません。	MeshVertexTracker: targetMeshRenderer or targetTransform is not set.	D	extra
+MeshVertexTracker: 最も近い頂点を検出しました。インデックス: {0}, 距離: {1:F4}	MeshVertexTracker: nearest vertex found. Index: {0}, distance: {1:F4}	D	extra
+MeshVertexTracker: メッシュに頂点が存在しません。	MeshVertexTracker: mesh has no vertices.	D	extra
+MeshVertexTracker: MeshFilterまたはMeshが見つかりません。	MeshVertexTracker: MeshFilter or Mesh not found.	D	extra
+XrPassMaterialSlotSwitcher: Renderer が未設定です。	XrPassMaterialSlotSwitcher: Renderer is not set.	D	extra
+MaterialPropertyAnimator: マテリアルまたはプロパティ名が設定されていません。	MaterialPropertyAnimator: material or property name is not set.	D	extra
+SoundEffectController: 低速用のAudioSourceが設定されていません。	SoundEffectController: low-speed AudioSource is not set.	D	extra
+SoundEffectController: 高速用のAudioSourceが設定されていません。	SoundEffectController: high-speed AudioSource is not set.	D	extra
+SoundEffectController: AudioSourceが設定されていません。	SoundEffectController: AudioSource is not set.	D	extra
+SoundEffectController: AudioClipがnullです。	SoundEffectController: AudioClip is null.	D	extra
+FreeOrbitCamera: target が設定されていません。	FreeOrbitCamera: target is not set.	D	extra
+CUSTOM_RESOURCES: extrapatch_custom がロードされていません（DLC未導入）	CUSTOM_RESOURCES: extrapatch_custom not loaded (DLC not installed)	D	extra
+{0}: 選択されたマテリアルが null です (multiPass={1})。	{0}: selected material is null (multiPass={1}).	D	extra
+{0}: materialSlot={1} が範囲外です (0..{2})。	{0}: materialSlot={1} out of range (0..{2}).	D	extra
+LabelName/ラベル名:{0} FileSize/ファイルサイズ:{1}	LabelName: {0} FileSize: {1}	D	extra
+Normal Mode (Runtime)	Normal Mode (Runtime)	D	extra
+体験版では選択できません	Cannot be selected in the trial version	D	extra
+体験版にてプレイ可能	Playable in the trial version	D	extra
+ローアングル撮影許可	Low-angle shooting allowed	D	extra
+好感度ゲージ自由操作	Affection Gauge Free Operation	D	extra
+好感度ゲージ反転	Affection Gauge Invert	D	extra
+好感度ゲージ表示	Affection Gauge Show	D	extra
+スカート脱がし	Skirt Strip	D	extra
+パンツ脱がし	Panties Strip	D	extra
+セルフ影消去	Self Shadow Removal	D	extra
+ハートボイス	Heart Voice	D	extra
+まあまあ棒	So-So Rod	D	extra
+スポットライト	Spotlight	D	extra
+スケスケ眼鏡	Sheer Glasses	D	extra
+コスチューム	Costume	D	extra
+トップス	Tops	D	extra
+ボトムス	Bottoms	D	extra
+アイテム	Item	D	extra
+シーン	Scene	D	extra
+スキル	Skill	D	extra
+売り切れ	Sold out	D	extra
+」を所持	" owned	D	extra
+フリーモードを開始しますか？	Start Free Mode?	D	extra
+・シーン Chapter1をクリア\r\n	· Clear Scene Chapter1\r\n	D	extra
+X軸: スピード（0.1～3.0）	X axis: speed (0.1–3.0)	D	extra
+Y軸: 高速用AudioSourceのボリューム比率（0.0～1.0）	Y axis: volume ratio of the high-speed AudioSource (0.0–1.0)	D	extra

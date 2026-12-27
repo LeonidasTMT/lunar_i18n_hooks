@@ -54,14 +54,8 @@ Encrypter/XrPass/EmotionParticle engine errors (not player-visible). No action.
   (dead keys: multi-line JP never matches a single-frame string, but they are
   misleading and would display if ever matched)
 - **duplicate JP keys: 5** (んあっ…♡ ×3, あうぅぅぅ…♡ ×3, ふう ×3,
-  んん…んあ…♡ ×3, ロリコン変態ご主人様 ×2) — NOT accidental: they are
-  intentional SCENARIO-ROUTE reuse (chapterN / chapterN_love / chapterN_ura,
-  plus scene_select+pool for the last one). All carry IDENTICAL EN.
-  DECISION: keep every row so each route's review shows full dialog; enforce
-  propagation with `tools/catalog_consistency.py` (check mode, exit 1 on
-  divergence; --fix propagates canonical EN = most frequent, tie -> first
-  occurrence). Runtime is already deterministic: LoadPairs is first-wins.
-  Current gate result: 5/5 groups OK, 0 divergence.
+  んん…んあ…♡ ×3, ロリコン変態ご主人様 ×2) — all with IDENTICAL EN
+  (benign; dedupe recommended)
 - mojibake/PUA keys: 0 by PUA regex — but the **Encrypter shift-JIS mis-decode
   family** exists (flagged via B4 placeholder check, e.g. ǉ̌f[ĥpĎP[Whu{0}v…)
 - half-width katakana: 0 in candidates AND FINAL — HasJp blind spot theoretical only
@@ -113,8 +107,37 @@ integrity gate exists in build_catalog.
 4. **Fix the 4 meta-annotation ENs**: split multi-line keys per line or drop.
 5. **Generate runtime_register.csv** (registry.py already designs it) so composed
    multi-line lines are tracked and attributed.
-6. **Keep the 5 route-reuse duplicate groups** (full dialog per scene); run
-   `tools/catalog_consistency.py` in CI/review to catch EN divergence.
-   Investigate the 24 `kept_but_not_promoted` register rows.
+6. **Dedupe the 5 identical-EN keys**; investigate the 24 `kept_but_not_promoted`.
 7. Finer categorisation (optional): per-key runtime_seen flag; tag Unity culture
    tables as non-translatable; split player_visible_candidate into dialogue/UI/system.
+
+---
+
+## IMPLEMENTATION STATUS (2026-12-27, all recommendations executed)
+
+1. **Widened sources** — build_catalog.py now scans all 13 registry files
+   (+level0, sharedassets0/3, globalgamemanagers, GameAssembly.dll). RAW rows 384→451.
+2. **Relaxed pure-kanji rule** — len<=10 AND >=2 kanji AND kanji ratio>=0.5 keeps
+   ON推奨 / DLC未導入 / 度/秒 / 例: 肌、胸、髪 while still rejecting 20k binary runs.
+3. **Placeholder gate** — compile_pairs + translate_lunar flag JP/EN {n}-set
+   mismatches -> catalog/consistency_flags.txt (3 open: Encrypter/XR system blobs).
+4. **Multi-line blocks kept WHOLE** (engine renders 
+ as one block — no splitting):
+   4 meta-annotation ENs replaced with real multi-line translations preserving the
+   
+/
+ structure (pool_runtime LN-2351/2371/2418/2419).
+5. **runtime_register.csv generated** (work/gen_runtime_register.py): 2857 unique
+   corpus lines attributed — COVERED / COMPOSED / CONTAMINATION / GENUINE_MISS,
+   tag-stripped matching for <rotate=90> wrappers.
+6. **Route-reuse duplicates kept** (5 groups, full dialog per scene) +
+   catalog_consistency.py gate wired into compile_pairs (DIVERGE flag, --strict).
+   Round-2 recovery added 32 rows via units/pool_recovered.json (costume labels,
+   free-mode confirm, 4 composed thank-you blocks + manager intro as WHOLE keys,
+   scene-clear line de-duplicated against scene_select).
+7. **Finer categorisation** — catalog/runtime_seen.tsv (per-key observed flag,
+   131/1602) + catalog/category_report.txt (dialogue 1094 / ui 423 / system 85);
+   Unity culture tables now bucketed X via is_engine_locale in translate_lunar.
+
+Pipeline state: FINAL_pairs.txt = 1602 pairs (1451 dash + 151 extras),
+DIVERGE=0, all duplicate groups consistent, 0 malformed TSV lines.

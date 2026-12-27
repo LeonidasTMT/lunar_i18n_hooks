@@ -1,0 +1,319 @@
+{
+ "unit_id": "pool_recovered",
+ "surface": "pool",
+ "name": "recovered-misses (extraction audit 2026-12-27, widened sources + relaxed pure-kanji)",
+ "line_order": [
+  "LN-9001",
+  "LN-9002",
+  "LN-9003",
+  "LN-9004",
+  "LN-9005",
+  "LN-9006",
+  "LN-9007",
+  "LN-9008",
+  "LN-9009",
+  "LN-9010",
+  "LN-9011",
+  "LN-9012",
+  "LN-9013",
+  "LN-9014",
+  "LN-9015",
+  "LN-9016",
+  "LN-9017",
+  "LN-9018",
+  "LN-9019",
+  "LN-9020",
+  "LN-9021",
+  "LN-9022",
+  "LN-9023",
+  "LN-9024",
+  "LN-9025",
+  "LN-9026",
+  "LN-9028",
+  "LN-9029",
+  "LN-9030",
+  "LN-9031",
+  "LN-9032"
+ ],
+ "lines": {
+  "LN-9001": {
+   "line_id": "LN-9001",
+   "raw": "フリーモード撮影を開始しますか",
+   "mtl": null,
+   "tr": "Start Free Mode shooting?",
+   "ed": "Start Free Mode shooting?",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9002": {
+   "line_id": "LN-9002",
+   "raw": "ON推奨",
+   "mtl": null,
+   "tr": "ON recommended",
+   "ed": "ON recommended",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9003": {
+   "line_id": "LN-9003",
+   "raw": "DLC未導入",
+   "mtl": null,
+   "tr": "DLC not installed",
+   "ed": "DLC not installed",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9004": {
+   "line_id": "LN-9004",
+   "raw": "度/秒",
+   "mtl": null,
+   "tr": "degrees/sec",
+   "ed": "degrees/sec",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9005": {
+   "line_id": "LN-9005",
+   "raw": "例: 肌、胸、髪",
+   "mtl": null,
+   "tr": "e.g.: skin, chest, hair",
+   "ed": "e.g.: skin, chest, hair",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9006": {
+   "line_id": "LN-9006",
+   "raw": "スロット1",
+   "mtl": null,
+   "tr": "Slot 1",
+   "ed": "Slot 1",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9007": {
+   "line_id": "LN-9007",
+   "raw": "テキスト自動送り",
+   "mtl": null,
+   "tr": "Auto-advance Text",
+   "ed": "Auto-advance Text",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9008": {
+   "line_id": "LN-9008",
+   "raw": "童貞相手なんかに気持ちよくなんかなってませんが",
+   "mtl": null,
+   "tr": "I didn't feel a thing with a virgin like you",
+   "ed": "I didn't feel a thing with a virgin like you",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9009": {
+   "line_id": "LN-9009",
+   "raw": "この前はよくもやってくれましたね",
+   "mtl": null,
+   "tr": "You really did something to me last time, didn't you",
+   "ed": "You really did something to me last time, didn't you",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9010": {
+   "line_id": "LN-9010",
+   "raw": "下着持ち帰り、記念撮影",
+   "mtl": null,
+   "tr": "Take underwear home, commemorative photo",
+   "ed": "Take underwear home, commemorative photo",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9011": {
+   "line_id": "LN-9011",
+   "raw": "スタンダート60分コース",
+   "mtl": null,
+   "tr": "Standard 60-minute Course",
+   "ed": "Standard 60-minute Course",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9012": {
+   "line_id": "LN-9012",
+   "raw": "汚いです。",
+   "mtl": null,
+   "tr": "It's dirty.",
+   "ed": "It's dirty.",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9013": {
+   "line_id": "LN-9013",
+   "raw": "気持ち悪いです。",
+   "mtl": null,
+   "tr": "It feels awful.",
+   "ed": "It feels awful.",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9014": {
+   "line_id": "LN-9014",
+   "raw": "消毒してください。",
+   "mtl": null,
+   "tr": "Please disinfect it.",
+   "ed": "Please disinfect it.",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9015": {
+   "line_id": "LN-9015",
+   "raw": "何をおっしゃっているのか理解しかねます。",
+   "mtl": null,
+   "tr": "I can't quite make out what you're saying.",
+   "ed": "I can't quite make out what you're saying.",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9016": {
+   "line_id": "LN-9016",
+   "raw": "リリィちゃんカワイイ",
+   "mtl": null,
+   "tr": "Lily-chan is cute",
+   "ed": "Lily-chan is cute",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9017": {
+   "line_id": "LN-9017",
+   "raw": "うっ！うっ！…うぅっ！…",
+   "mtl": null,
+   "tr": "Ugh! Ugh!… Uuuh!…",
+   "ed": "Ugh! Ugh!… Uuuh!…",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9018": {
+   "line_id": "LN-9018",
+   "raw": "ふ～！",
+   "mtl": null,
+   "tr": "Fu~!",
+   "ed": "Fu~!",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27"
+  },
+  "LN-9019": {
+   "line_id": "LN-9019",
+   "raw": "裸",
+   "mtl": null,
+   "tr": "Naked",
+   "ed": "Naked",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9020": {
+   "line_id": "LN-9020",
+   "raw": "靴1",
+   "mtl": null,
+   "tr": "Shoes 1",
+   "ed": "Shoes 1",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9021": {
+   "line_id": "LN-9021",
+   "raw": "インナー1",
+   "mtl": null,
+   "tr": "Inner 1",
+   "ed": "Inner 1",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9022": {
+   "line_id": "LN-9022",
+   "raw": "インナー2",
+   "mtl": null,
+   "tr": "Inner 2",
+   "ed": "Inner 2",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9023": {
+   "line_id": "LN-9023",
+   "raw": "アクセ1",
+   "mtl": null,
+   "tr": "Accessories 1",
+   "ed": "Accessories 1",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9024": {
+   "line_id": "LN-9024",
+   "raw": "水着",
+   "mtl": null,
+   "tr": "Swimsuit",
+   "ed": "Swimsuit",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9025": {
+   "line_id": "LN-9025",
+   "raw": "トップス1",
+   "mtl": null,
+   "tr": "Top 1",
+   "ed": "Top 1",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9026": {
+   "line_id": "LN-9026",
+   "raw": "ボトムス1",
+   "mtl": null,
+   "tr": "Bottom 1",
+   "ed": "Bottom 1",
+   "bucket": "U",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9028": {
+   "line_id": "LN-9028",
+   "raw": "本指名、誠にありがとうございます\\r\\nああ、あなたでしたか\\n\\r\\nそして今度はメイド服のコスプレオプションですか\\r\\n童貞ご主人様が好きそうな服です\\r\\n\\nではとっとと終わらせましょう\\r\\n\\r\\nルナより\\r\\n\\r\\n\\r\\n時間：スタンダート60分コース\\r\\nプレイ：バック\\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）\\r\\n",
+   "mtl": null,
+   "tr": "Thank you so much for your main order\\r\\nOh, it was you\\n\\r\\nAnd now a maid-outfit cosplay option? It's an outfit a virgin Master would like\\r\\nWell then, let's wrap this up quick\\r\\n\\r\\nFrom Luna\\r\\n\\r\\n\\r\\nTime: Standard 60-minute course\\r\\nPlay: Back\\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\\r\\n",
+   "ed": "Thank you so much for your main order\\r\\nOh, it was you\\n\\r\\nAnd now a maid-outfit cosplay option? It's an outfit a virgin Master would like\\r\\nWell then, let's wrap this up quick\\r\\n\\r\\nFrom Luna\\r\\n\\r\\n\\r\\nTime: Standard 60-minute course\\r\\nPlay: Back\\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\\r\\n",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9029": {
+   "line_id": "LN-9029",
+   "raw": "いつも本指名ありがとうございます\\r\\nロリコンご主人様\\n\\r\\nこの前はよくもやってくれましたね\\r\\n生挿入なんてマスターにもさせてあげてないのに…！\\r\\n\\r\\n罰としてオナニーは音だけのお預けです\\r\\nそして素股で無様に射精させてあげますよ\\r\\n\\r\\nルナより\\r\\n\\r\\n\\r\\n時間：プレミアム90分コース\\r\\nプレイ：オナニー、素股、にゅるん\\r\\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）\\r\\n",
+   "mtl": null,
+   "tr": "Always thank you for your main order\\r\\nLoli-con Master\\n\\r\\nYou really did something to me last time, didn't you\\r\\nI don't even let the Master have real insertion...!\\r\\n\\r\\nAs punishment, handjob only, no sounds\\r\\nAnd I'll make you cum pathetically on a plain thrust\\r\\n\\r\\nFrom Luna\\r\\n\\r\\n\\r\\nTime: Premium 90-minute course\\r\\nPlay: Handjob, Plain thrust, Nyurun\\r\\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\\r\\n",
+   "ed": "Always thank you for your main order\\r\\nLoli-con Master\\n\\r\\nYou really did something to me last time, didn't you\\r\\nI don't even let the Master have real insertion...!\\r\\n\\r\\nAs punishment, handjob only, no sounds\\r\\nAnd I'll make you cum pathetically on a plain thrust\\r\\n\\r\\nFrom Luna\\r\\n\\r\\n\\r\\nTime: Premium 90-minute course\\r\\nPlay: Handjob, Plain thrust, Nyurun\\r\\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\\r\\n",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9030": {
+   "line_id": "LN-9030",
+   "raw": "いつも本指名ありがとうございます\\r\\nロリコン変態ご主人様\\n\\r\\nは？童貞ちんちんで気持ちよくなるなんて、そんなはずがありませんが？\\r\\nエロ同人の見過ぎでは？\\r\\n\\r\\n素股で無様に射精させてあげますよ\\r\\n浮気セックスなんて絶対にしない\\r\\n\\r\\n私にはマスターがいるから\\r\\n浮気セックスで膣出しされて気持ちよくなるなんて、絶対にありえない\\r\\n\\r\\nルナより\\r\\n\\r\\n\\r\\n時間：プレミアム90分コース\\r\\nプレイ：オナニー、素股、にゅるん\\r\\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）\\r\\n",
+   "mtl": null,
+   "tr": "Always thank you for your main order\\r\\nLoli-con pervert Master\\n\\r\\nHuh? There's no way I'd feel good with a virgin's cock\\r\\nWatched too many erodoujin, didn't you?\\r\\n\\r\\nI'll make you cum pathetically on a plain thrust\\r\\nI'd never do cheating sex\\r\\n\\r\\nBecause I have a Master\\r\\nThere's no way I'd feel good getting my pussy filled by cheating sex\\r\\n\\r\\nFrom Luna\\r\\n\\r\\n\\r\\nTime: Premium 90-minute course\\r\\nPlay: Handjob, Plain thrust, Nyurun\\r\\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\\r\\n",
+   "ed": "Always thank you for your main order\\r\\nLoli-con pervert Master\\n\\r\\nHuh? There's no way I'd feel good with a virgin's cock\\r\\nWatched too many erodoujin, didn't you?\\r\\n\\r\\nI'll make you cum pathetically on a plain thrust\\r\\nI'd never do cheating sex\\r\\n\\r\\nBecause I have a Master\\r\\nThere's no way I'd feel good getting my pussy filled by cheating sex\\r\\n\\r\\nFrom Luna\\r\\n\\r\\n\\r\\nTime: Premium 90-minute course\\r\\nPlay: Handjob, Plain thrust, Nyurun\\r\\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\\r\\n",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9031": {
+   "line_id": "LN-9031",
+   "raw": "本指名、誠にありがとうございます…ってまたあなたですか\\r\\nまったく物好きですね\\n\\r\\nこの前はよくも…いえ、なんでもありません\\r\\nは？童貞相手なんかに気持ちよくなんかなってませんが？\\r\\n\\r\\nあなたみたいなロリコン変態ご主人様なんて、足で充分ですよ\\r\\n\\r\\nルナより\\r\\n\\r\\n\\r\\n時間：スタンダート60分コース\\r\\nプレイ：バック、足コキ\\r\\nオプション：コスプレ（メイド服）、ロールプレイ、記念撮影（顔NG）\\r\\n",
+   "mtl": null,
+   "tr": "Thank you so much for your main order... wait, it's you again\\r\\nHow peculiar of you\\n\\r\\nLast time you really... no, it's nothing\\r\\nHuh? I didn't feel a thing with a virgin or anything, did I?\\r\\n\\r\\nA loli-con pervert Master like you is satisfied with just my feet\\r\\n\\r\\nFrom Luna\\r\\n\\r\\n\\r\\nTime: Standard 60-minute course\\r\\nPlay: Back, Footjob\\r\\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\\r\\n",
+   "ed": "Thank you so much for your main order... wait, it's you again\\r\\nHow peculiar of you\\n\\r\\nLast time you really... no, it's nothing\\r\\nHuh? I didn't feel a thing with a virgin or anything, did I?\\r\\n\\r\\nA loli-con pervert Master like you is satisfied with just my feet\\r\\n\\r\\nFrom Luna\\r\\n\\r\\n\\r\\nTime: Standard 60-minute course\\r\\nPlay: Back, Footjob\\r\\nOption: Cosplay (maid outfit), Roleplay, Commemorative photo (no face)\\r\\n",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  },
+  "LN-9032": {
+   "line_id": "LN-9032",
+   "raw": "店長より一言\\n\\n本日より期待の大型新人嬢「ルナ」さんが入店です！\\r\\n小柄ながら、くびれのあるボディと透き通った肌で、触れただけで昇天してしまいそうです。\\r\\n\\nまだ研修期間中で少し態度に硬さはありますが、お客様のワカらせ棒で矯正してください！\\r\\n（当店は本番禁止でございます）\\r\\n\\r\\n\\r\\n時間：お試し40分コース\\r\\nプレイ：ゴムなしフェラ\\r\\nオプション：下着持ち帰り、記念撮影（顔NG）、イラマ、顔射",
+   "mtl": null,
+   "tr": "A word from the manager\\n\\nToday marks the arrival of our eagerly awaited rookie, 'Luna'!\\r\\nSmall of stature, but with a curvy figure and translucent skin — just touching her seems enough to send you to heaven.\\r\\n\\nShe's still in training, so she's a bit stiff — please break her in with your customer seasoning rod!\\r\\n(This establishment prohibits the real thing)\\r\\n\\r\\n\\r\\nTime: Trial 40-minute course\\r\\nPlay: Condomless blowjob\\r\\nOption: Take-home underwear, Commemorative photo (no face), Iremama, Facial",
+   "ed": "A word from the manager\\n\\nToday marks the arrival of our eagerly awaited rookie, 'Luna'!\\r\\nSmall of stature, but with a curvy figure and translucent skin — just touching her seems enough to send you to heaven.\\r\\n\\nShe's still in training, so she's a bit stiff — please break her in with your customer seasoning rod!\\r\\n(This establishment prohibits the real thing)\\r\\n\\r\\n\\r\\nTime: Trial 40-minute course\\r\\nPlay: Condomless blowjob\\r\\nOption: Take-home underwear, Commemorative photo (no face), Iremama, Facial",
+   "bucket": "D",
+   "provenance_note": "rec:extraction-audit-2026-12-27-round2"
+  }
+ }
+}
