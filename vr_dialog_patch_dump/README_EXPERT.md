@@ -37,7 +37,7 @@ LunarI18n v3.0 loaded: 1470 pairs            (banner; version string lags)
 `ManualLogSource("LunarI18n")`, so a fresh run will show whether the follower
 attaches and whether it is moving the rect (`[dialog] follow rect=… dist=…`).
 
-## What has been tried (timeline)
+## What has been tried (timeline, v2.9 → v3.9)
 1. **v2.9** — prefix→false on `Sync*`, follower on controller GameObject. Failed:
    prefix never fired in VR (type null at Load; placement happens elsewhere) and the
    follower moved the controller transform, not the rect.
@@ -47,6 +47,38 @@ attaches and whether it is moving the rect (`[dialog] follow rect=… dist=…`)
    IL2CPP Type interop friction). Still silent: Start-postfix never installed.
 4. **v3.2/3.3** — `TryPatchConvHooks` lazy retry on the identity-patch cadence.
    **Hooks now fire** (evidence above); instances register; box still visually fixed.
+
+### v3.5 — expert round 1 fixes
+- `ClassInjector.RegisterTypeInIl2Cpp<DialogHeadFollow/DialogFollowBinder>()` at top of
+  Load (the 20:41 log proved `AddComponent<T>` threw
+  `TypeInitializationException: MethodInfoStoreGeneric_AddComponent_Public_T_0`1`).
+- Unified attach helper `Plugin.AttachDialogFollower(rect)` — rect is sole host.
+- XR detection switched from editor-only `CameraType.VR` to `cam.stereoEnabled`.
+- Result (21:08 log): registration ✓, conv hooks ✓, 3 instances registered ✓,
+  but ZERO binder ticks → Unity does not pump injected MonoBehaviours' Update.
+
+### v3.6 — binder telemetry (alive / 1Hz tick / rect dossier)
+
+### v3.7 — carrier-independent execution
+- `DialogHeadFollow.Step/Pump` (frame-guarded) + static `DialogFollowBinder.Poll`
+  (0.3s, XR-gated) driven from the PROVEN TranslateText setter tick.
+- Result: no attach, no follow lines.
+
+### v3.8 — NRE hardening (translation regression fix)
+- 21:17 log: `NullReferenceException at DialogFollowBinder.PollStatic()` thrown
+  through the setter prefix → truncated EN on affected lines (53 trampoline errors).
+- Poll now try/catch'd end-to-end; `_f2` cached + null-guarded; per-instance
+  GetValue guarded. Translation regression fixed (user-confirmed).
+- BUT still no attach: PollStatic exits SILENTLY at one gate. v3.9 adds exit
+  telemetry (`poll exit: IsXrActive=false | convType null | conversationRect
+  field null`) + one-shot camera census (`name(stereo=…,type=…)`).
+
+## Current problem statement (v3.9 pending run)
+Hooks fire, instances register, carrier runs, translation safe — yet no attach.
+Either (a) `IsXrActive()` false because `stereoEnabled` is not set on this game's
+XR camera (census will show), (b) `conversationRect` GetField null on the wrapped
+type, or (c) attach succeeds but `Step` never runs (Pump/Active registry issue).
+The v3.9 exit line + census disambiguate in one run.
 
 ## Suspects to confirm from dump.cs / live state (in priority order)
 1. **Canvas render mode.** If `rootCanvas` is `ScreenSpaceCamera`/`ScreenSpaceOverlay`,

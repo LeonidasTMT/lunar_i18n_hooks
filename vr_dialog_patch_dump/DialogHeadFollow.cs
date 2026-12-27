@@ -41,8 +41,18 @@ namespace LunarI18n
         // Carrier-independent pump: called from the proven TranslateText setter tick
         // (and from LateUpdate if Unity pumps injected MonoBehaviours). The frame
         // guard makes double execution in one frame a no-op.
+        private static bool _censused;
+
         internal static void Pump(float dt)
         {
+            if (DialogHeadFollow.DebugOn && Camera.allCameras.Length > 0 && !_censused && Time.unscaledTime > 3f)
+            {
+                var sb = new System.Text.StringBuilder("[dialog] cam census:");
+                foreach (var c in Camera.allCameras)
+                    sb.Append(string.Format(" {0}(stereo={1},type={2})", c.name, c.stereoEnabled, c.cameraType));
+                _log.LogInfo(sb.ToString());
+                _censused = true;
+            }
             for (int i = 0; i < Active.Count; i++)
                 if (Active[i] != null) Active[i].Step(dt);
         }
@@ -226,6 +236,14 @@ namespace LunarI18n
     {
         private static float _tS;
         private static System.Reflection.FieldInfo _f2;
+        private static float _exitT;
+        private static void ExitLog(string msg)
+        {
+            if (!DialogHeadFollow.DebugOn) return;
+            if (Time.unscaledTime - _exitT < 5f) return;
+            _exitT = Time.unscaledTime;
+            DialogHeadFollow._log.LogInfo("[dialog] poll exit: " + msg);
+        }
 
         internal static void Poll()
         {
@@ -241,13 +259,13 @@ namespace LunarI18n
 
         private static void PollStatic()
         {
-            if (!Plugin.IsXrActive()) return;
+            if (!Plugin.IsXrActive()) { ExitLog("IsXrActive=false (no stereo camera)"); return; }
             var ct2 = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
-            if (ct2 == null) return;
+            if (ct2 == null) { ExitLog("convType null"); return; }
             if (_f2 == null)
                 _f2 = ct2.GetField("conversationRect",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (_f2 == null) return;
+            if (_f2 == null) { ExitLog("conversationRect field null"); return; }
             foreach (var inst in Plugin.ConvInstances)
             {
                 if (inst == null) continue;
@@ -258,6 +276,7 @@ namespace LunarI18n
                 {
                     Plugin.AttachDialogFollower(rect);
                     DialogHeadFollow._log.LogInfo("[dialog] poll attached follower to conversationRect " + rect.name);
+                    return;
                 }
             }
         }
