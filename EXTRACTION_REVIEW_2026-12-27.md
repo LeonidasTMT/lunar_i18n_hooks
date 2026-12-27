@@ -54,8 +54,14 @@ Encrypter/XrPass/EmotionParticle engine errors (not player-visible). No action.
   (dead keys: multi-line JP never matches a single-frame string, but they are
   misleading and would display if ever matched)
 - **duplicate JP keys: 5** (んあっ…♡ ×3, あうぅぅぅ…♡ ×3, ふう ×3,
-  んん…んあ…♡ ×3, ロリコン変態ご主人様 ×2) — all with IDENTICAL EN
-  (benign; dedupe recommended)
+  んん…んあ…♡ ×3, ロリコン変态ご主人様 ×2) — NOT accidental: they are
+  intentional SCENARIO-ROUTE reuse (chapterN / chapterN_love / chapterN_ura,
+  plus scene_select+pool for the last one). All carry IDENTICAL EN.
+  DECISION: keep every row so each route's review shows full dialog; enforce
+  propagation with `tools/catalog_consistency.py` (check mode, exit 1 on
+  divergence; --fix propagates canonical EN = most frequent, tie -> first
+  occurrence). Runtime is already deterministic: LoadPairs is first-wins.
+  Current gate result: 5/5 groups OK, 0 divergence.
 - mojibake/PUA keys: 0 by PUA regex — but the **Encrypter shift-JIS mis-decode
   family** exists (flagged via B4 placeholder check, e.g. ǉ̌f[ĥpĎP[Whu{0}v…)
 - half-width katakana: 0 in candidates AND FINAL — HasJp blind spot theoretical only
@@ -107,6 +113,8 @@ integrity gate exists in build_catalog.
 4. **Fix the 4 meta-annotation ENs**: split multi-line keys per line or drop.
 5. **Generate runtime_register.csv** (registry.py already designs it) so composed
    multi-line lines are tracked and attributed.
-6. **Dedupe the 5 identical-EN keys**; investigate the 24 `kept_but_not_promoted`.
+6. **Keep the 5 route-reuse duplicate groups** (full dialog per scene); run
+   `tools/catalog_consistency.py` in CI/review to catch EN divergence.
+   Investigate the 24 `kept_but_not_promoted` register rows.
 7. Finer categorisation (optional): per-key runtime_seen flag; tag Unity culture
    tables as non-translatable; split player_visible_candidate into dialogue/UI/system.
