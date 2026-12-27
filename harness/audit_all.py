@@ -77,12 +77,16 @@ def mono(prev, nxt, extension_fix):
 def sim(line, exp, new):
     global pend
     pend = {}
-    """new=True -> v2.1.0 logic; False -> v2.0.0 logic. Returns final rendered string."""
+    """new=True -> v2.9 logic (incl. unmapped-identity rule); False -> v2.0.0 logic."""
     lastSet = lastJp = lastKey = None
     frames = [line[:i] for i in range(1, len(line)+1)] + [line, line]
     for cand in frames:
         if lastSet is None:
-            if new and exp and len(exp) > len(cand) and exp.startswith(cand) and exp in MAP:
+            if new and exp and len(exp) > len(cand) and exp.startswith(cand):
+                if exp not in MAP:
+                    # expert rule: positively identified but UNMAPPED full line —
+                    # never let an unrelated shorter key translate a compatible fragment
+                    lastJp = cand; lastKey = None; lastSet = cand; continue
                 pref = prop(exp, cand, True)
                 out = pref or cand; lastJp = cand; lastKey = exp; lastSet = out; continue
             en = MAP.get(cand)
@@ -96,17 +100,27 @@ def sim(line, exp, new):
         app = cand[len(lastJp):] if cand.startswith(lastJp) else None
         if app is None: lastSet = cand; lastJp = cand; continue
         candidate = lastJp + app
-        # contamination adoption (both versions)
-        if (candidate not in MAP and bpk(candidate) is None and app not in MAP and bpk(app) is None):
+        # contamination adoption (both versions) — never adopt away from a compatible
+        # identity (mirrors the C# ExpectedJp.StartsWith guards)
+        compat = bool(exp) and (exp.startswith(candidate) or exp.startswith(app))
+        if (candidate not in MAP and bpk(candidate) is None and app not in MAP
+                and bpk(app) is None and not compat):
             candidate = app
         if exp and exp.startswith(candidate):
-            ek = candidate if (candidate in MAP and exp not in MAP) else (exp if exp in MAP else candidate)
-            pref = prop(ek, candidate, new)
-            if new and lastKey is not None and ek is not None and lastKey != ek:
-                out = pref
+            if exp not in MAP:
+                # unmapped identity: even a MAPPED intermediate key must not steal the
+                # compatible fragment — stay Japanese until incompatible (expert rule #1)
+                out = candidate
             else:
-                out = mono(lastSet, pref, new)
-            lastKey = ek; lastJp = candidate; lastSet = out; continue
+                ek = exp
+                pref = prop(ek, candidate, new)
+                if pref is None:
+                    out = candidate
+                elif new and lastKey is not None and ek is not None and lastKey != ek:
+                    out = pref
+                else:
+                    out = mono(lastSet, pref, new)
+            lastKey = ek if exp in MAP else None; lastJp = candidate; lastSet = out; continue
         exact = candidate in MAP; longer = bpk(candidate)
         settled = None
         if exact:
@@ -165,3 +179,20 @@ for k, want, old_in, new_in, cls in affected:
     rep.write("  NEW : " + (new_in or "None").replace("\n", "\\n") + "\n\n")
 rep.close()
 print("affected:", len(affected), "fixed:", len(fixed), "still_broken:", len(still_broken))
+
+# ---- Regression: unmapped identity with a MAPPED shorter prefix (expert review #1) ----
+PREFIX_KEY = "フフ"                      # mapped in catalog (-> Tch…)
+assert PREFIX_KEY in MAP, "regression needs a mapped prefix key"
+UNMAPPED = PREFIX_KEY + "ッフフッフフッフフ"   # full line deliberately NOT in MAP
+assert UNMAPPED not in MAP
+mid = PREFIX_KEY + "ッフ"                 # intermediate typewriter frame
+out_mid = sim(mid, UNMAPPED, True)
+assert out_mid == mid, f"unmapped-identity leak: {out_mid!r} != Japanese {mid!r}"
+out_full_partial = sim(PREFIX_KEY + "ッフフッフ", UNMAPPED, True)
+assert out_full_partial == PREFIX_KEY + "ッフフッフ", f"unmapped leak2: {out_full_partial!r}"
+# control: same shape but MAPPED identity must still render proportional EN
+MAPPED = "フフッ、サイテー♡"
+assert MAPPED in MAP, "control needs a mapped identity"
+out_ctl = sim("フフッ、", MAPPED, True)
+assert out_ctl != "フフッ、", "mapped identity should render EN proportionally"
+print("regression unmapped-identity: PASS (mid frames stay JP, mapped control renders EN)")

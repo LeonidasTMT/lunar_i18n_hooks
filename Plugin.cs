@@ -27,7 +27,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "2.1.0")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "2.9.0")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -69,6 +69,15 @@ namespace LunarI18n
             DialogHeadFollow.FollowK = Bind("dialog", "dialogFollowK", 6f, "exponential damping rate").Value;
             DialogHeadFollow.ConeDeg = Bind("dialog", "dialogConeDeg", 35f, "lazy-follow cone half-angle").Value;
             DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
+            try
+            {
+                // expert review #2: make dev-time corpus collection opt-outable
+                _corpusOn = Config.Bind("logging", "corpusLogging", true,
+                    "buffered write of unique JP setter frames to work/runtime_corpus.txt").Value;
+            }
+            catch { }
+            // never lose buffered corpus lines on shutdown (BasePlugin has no OnDestroy)
+            try { System.AppDomain.CurrentDomain.ProcessExit += (s, e) => FlushCorpus(); } catch { }
             var convType = AccessTools.TypeByName("ConversationUIRectXController");
             if (convType != null)
             {
@@ -143,10 +152,11 @@ namespace LunarI18n
 
             _harmony = h;
             TryPatchIdentity();
-            // Il2CppInterop type wrappers can lag plugin Load by seconds; a per-frame
+            // Il2CppInterop type wrappers can lag plugin Load by seconds; retries are
+            // EVENT-DRIVEN (Load, every 10th set_text call, every ScanTexts pass) —
             // runner installs the identity hook the instant the type resolves so even
             // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
-            Log.LogInfo($"LunarI18n v2.8 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+            Log.LogInfo($"LunarI18n v2.9 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
         }
 
         // Il2CppInterop generates game-type wrappers lazily: at plugin Load() time
@@ -322,8 +332,18 @@ namespace LunarI18n
                                    : (ExpectedJpLove != null && ExpectedJpLove.StartsWith(candidate) ? ExpectedJpLove : null);
                     if (primary != null)
                     {
-                        string ek = Map.ContainsKey(candidate) && !Map.ContainsKey(primary) ? candidate
-                                  : (ExpectedKey ?? primary);
+                        if (!Map.ContainsKey(primary))
+                        {
+                            // Expert rule #1: the positively identified FULL line has no
+                            // catalog entry. Even a mapped intermediate key must not steal
+                            // the compatible fragment — stay Japanese while compatible.
+                            result = candidate;
+                            lastJp = candidate;
+                            hits++;
+                        }
+                        else
+                        {
+                        string ek = ExpectedKey ?? primary;
                         // re-key: the pinned key changed (usually the previous frame-0 guess
                         // was a decoy prefix key like 本指名待ってます♪ stealing 本日は…). Take the
                         // new key's EN directly instead of Monotonic-locking onto the wrong
@@ -332,9 +352,18 @@ namespace LunarI18n
                         lastKey = ek;
                         LastKey[id] = ek;
                         string pref = ProportionalFromKey(ek, candidate);
-                        result = rekey ? pref : Monotonic(StripTags(lastSet), pref);
+                        if (pref == null)
+                        {
+                            // Expert rule #1: ek resolved to an UNMAPPED key (the positively
+                            // identified full line has no catalog entry) — keep the compatible
+                            // fragment Japanese; never fall through to unrelated shorter keys.
+                            result = candidate;
+                        }
+                        else
+                            result = rekey ? pref : Monotonic(StripTags(lastSet), pref);
                         lastJp = candidate;
                         hits++;
+                        }
                     }
                     else
                     {
@@ -580,11 +609,23 @@ namespace LunarI18n
             // standalone … would otherwise win and lock that phrasing in). A frame that
             // IS the full node line, or a standalone line whose own node is that short
             // (e.g. …), falls through to the exact lookup below.
-            if (ExpectedJp != null && ExpectedKey != null
+            if (ExpectedJp != null
                 && ExpectedJp.Length > stripped.Length && ExpectedJp.StartsWith(stripped))
             {
-                string ipref = ProportionalFromKey(ExpectedKey, stripped);
-                if (ipref != null) { lastJp = stripped; lastKey = ExpectedKey; hits++; return ipref; }
+                if (ExpectedKey != null)
+                {
+                    string ipref = ProportionalFromKey(ExpectedKey, stripped);
+                    if (ipref != null) { lastJp = stripped; lastKey = ExpectedKey; hits++; return ipref; }
+                }
+                else
+                {
+                    // Expert rule: the FULL line is positively identified but UNMAPPED.
+                    // An unrelated shorter catalog entry must never translate it while the
+                    // fragment stays compatible with the identity — leave it Japanese.
+                    // (Once the frame reaches/exceeds the identity, normal fallbacks resume.)
+                    lastJp = stripped;
+                    return stripped;
+                }
             }
             string t = TranslateOne(stripped);
             if (t != null) { lastJp = stripped; hits++; lastKey = stripped; return t; }
@@ -639,14 +680,59 @@ namespace LunarI18n
             "..", "..", "..", "lunar_i18n", "work", "match_log.txt");
         private static int _logCount = 0;
         private static readonly System.Collections.Generic.HashSet<string> _seenCorpus = new System.Collections.Generic.HashSet<string>();
+        // Batched corpus I/O (expert review #2): unique strings only, buffered and
+        // flushed on a count/time threshold instead of one AppendAllText per typewriter
+        // frame. Incremental fragments are derivable from completed lines anyway.
+        private static readonly System.Collections.Generic.List<string> _corpusPending = new System.Collections.Generic.List<string>();
+        private static System.DateTime _corpusLastFlush = System.DateTime.UtcNow;
+        private const int CorpusFlushCount = 64;
+        private static bool _corpusOn = true;
+
         private static void DumpCorpus(string s)
         {
-            if (string.IsNullOrEmpty(s)) return;
-            try { lock (CorpLock) { File.AppendAllText(CorpusPath, s.Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8); } } catch { }
+            if (!_corpusOn || string.IsNullOrEmpty(s)) return;
+            bool isNew;
+            try
+            {
+                lock (CorpLock)
+                {
+                    isNew = _seenCorpus.Add(s);
+                    if (isNew)
+                    {
+                        _corpusPending.Add(s);
+                        var now = System.DateTime.UtcNow;
+                        if (_corpusPending.Count >= CorpusFlushCount
+                            || (now - _corpusLastFlush).TotalSeconds >= 2.0)
+                            FlushCorpusLocked();
+                    }
+                }
+            }
+            catch { return; }
+            if (!isNew) return;
             // terminal tap: unique multi-char JP lines, so LogOutput.log shows true dialog order
             string clean = StripTags(s);
-            if (clean.Length > 2 && HasJp(clean) && _seenCorpus.Add(s))
+            if (clean.Length > 2 && HasJp(clean))
                 try { Log.LogInfo("[jp] " + clean.Replace("\n", " | ").Replace("\r", "")); } catch { }
+        }
+
+        private static void FlushCorpus()
+        {
+            try { lock (CorpLock) FlushCorpusLocked(); } catch { }
+        }
+
+        private static void FlushCorpusLocked()
+        {
+            if (_corpusPending.Count == 0) return;
+            try
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var s in _corpusPending)
+                    sb.Append(s.Replace("\n", "\\n").Replace("\r", "\\r")).Append('\n');
+                File.AppendAllText(CorpusPath, sb.ToString(), Encoding.UTF8);
+            }
+            catch { }
+            _corpusPending.Clear();
+            _corpusLastFlush = System.DateTime.UtcNow;
         }
         private static void LogMatch(string a, string b)
         {
@@ -670,7 +756,7 @@ namespace LunarI18n
             {
                 string s = t.text;
                 if (string.IsNullOrEmpty(s) || !HasJp(s)) continue;
-                if (_seenCorpus.Add(s)) DumpCorpus(s);
+                DumpCorpus(s);
                 string en = MapTranslate(s);
                 if (en != null && en != s) t.text = en;
                 else if (s.IndexOf('\n') < 0 && _seenText.Add(s)) LogMatch(s, s);
@@ -679,7 +765,7 @@ namespace LunarI18n
             {
                 string s = t.text;
                 if (string.IsNullOrEmpty(s) || !HasJp(s)) continue;
-                if (_seenCorpus.Add(s)) DumpCorpus(s);
+                DumpCorpus(s);
                 string en = MapTranslate(s);
                 if (en != null && en != s) t.text = en;
                 else if (s.IndexOf('\n') < 0 && _seenText.Add(s)) LogMatch(s, s);
@@ -1265,6 +1351,7 @@ namespace LunarI18n
         {
             return Config.Bind(sect, key, def, new ConfigDescription(desc));
         }
+
 
         // Prefix on the one-shot XR placement: take over only while an XR camera is live.
         private static bool DialogXrPrefix(Component __instance)
