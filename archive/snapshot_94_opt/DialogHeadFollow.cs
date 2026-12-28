@@ -417,12 +417,12 @@ namespace LunarI18n
                 Vector3 adjPos = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
                 Self(false);
                 RaycastHit hit;
-                bool blocked = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
+                bool blockedHit = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
                         Radius, _anchorFwd, out hit, Distance, ~0) &&
                         !(hit.collider != null && (hit.collider.transform == ownE ||
                           hit.collider.transform.IsChildOf(ownE) ||
                           hit.collider.transform.IsChildOf(cam.transform)));
-                if (blocked)
+                if (blockedHit)
                     adjPos = hit.point - _anchorFwd * (Radius + 0.02f);
                 for (int pass = 0; pass < 2; pass++)
                 {
@@ -443,7 +443,7 @@ namespace LunarI18n
                     if (!moved) break;
                 }
                 Self(true);
-                _lastBlocked = blocked; _lastAdjPos = adjPos;
+                _lastBlocked = blockedHit; _lastAdjPos = adjPos;
             }
             if (_lastBlocked) targetPos = _lastAdjPos;
             bool blocked = _lastBlocked;
