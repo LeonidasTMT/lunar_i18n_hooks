@@ -870,15 +870,17 @@ namespace LunarI18n
                 _camYaw = tr.eulerAngles.y; _camPitch = tr.eulerAngles.x;
                 _camLastMs = DialogHeadFollow.Ms();
                 Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
-                Log.LogInfo("[freecam] test cam: WASD+QE move, mouse look, Shift turbo, ESC unlock (mousePresent="
+                Log.LogInfo("[freecam] test cam: WASD+QE move, mouse look, Shift turbo, ` unlock (mousePresent="
                     + Input.mousePresent + ")");
             }
             long now = DialogHeadFollow.Ms();
             float dt = Mathf.Clamp((now - _camLastMs) / 1000f, 0f, 0.1f);
             _camLastMs = now;
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.BackQuote))
             {
-                Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+                bool lockNow = Cursor.lockState != CursorLockMode.Locked;
+                Cursor.lockState = lockNow ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !lockNow;
             }
             bool locked = Cursor.lockState == CursorLockMode.Locked;
             if (locked)
