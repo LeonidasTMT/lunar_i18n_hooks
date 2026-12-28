@@ -1,0 +1,86 @@
+# Dialog Head-Follow — Variables & Behaviour Ledger
+
+Single source of truth for every knob, writer and rule in the VR dialog follower,
+what it changed, and what to touch next time. Cross-ref: `CHANGELOG.md` (timeline),
+`README.md` §3b (architecture), `vr_dialog_patch_dump/` (game + patch source).
+
+## 1. Placement variables (snapshot-migrated known-good)
+
+| Var | Value | Where | Notes / observed behaviour |
+|---|---|---|---|
+| `Distance` | 0.9 m | `DialogHeadFollow.cs:16`, cfg `dialogDistance` | Metres in front of camera along anchor. Perceived ~0.95 m incl. panel pivot + HeightBias. |
+| `HeightBias` | 0.05 m | `:17`, cfg `dialogHeightBias` | Lift above eye line; also the cast origin lift. |
+| `FollowK` | 6 /s | `:18`, cfg `dialogFollowK` | Exponential damping `k=1-exp(-K*dt)`. Higher = stiffer. |
+| `ConeDeg` | 35 (cfg default 20) | `:19`, cfg `dialogConeDeg` | Lazy cone: anchor Slerps ONLY past this half-angle (snapshot behaviour). Below = deadband. |
+| `PitchBlend` | 0.15 | `:20`, cfg `dialogPitchBlend` | 0 = yaw-only billboard, 1 = full look-at. Rotation = Slerp(flat, full, this). |
+| `Radius` | 0.22 m | EvalCollision | SphereCast/Overlap probe radius. |
+| park margin | `Radius+0.02` | EvalCollision | Park depth at cast hit surface. |
+| push-out margin | `Radius+0.05`, 2 passes | EvalCollision | Snapshot iterative push-out from collider centres (never embeds). |
+| collision gate | 100 ms or >15° anchor swing | PumpFromGameUpdate | One eval per gate; offset rides moving base between evals (10 Hz ceiling). |
+
+## 2. Execution architecture
+
+| Mechanism | Current | Introduced | Why |
+|---|---|---|---|
+| Sole driver | `PumpFromGameUpdate()` in `EncrypterCore.Update` postfix, BEFORE 60-tick scan throttle | 14:10 | Game-owned carrier; one cam read / one collision / one pose per frame. |
+| Freecam | `TestFreeCamTick()` BEFORE pump | review P2-b | Pump must consume post-look camera (was 1-frame lag). |
+| Watchdog | `InvokeRepeating` 1 Hz, fires only if `_lastPumpMs` >250 ms stale | 14:10 | Recovery only; cannot double-advance filter (dt floor). |
+| LateUpdate | DELETED | 14:10 | Injected Unity message pumps unreliable in IL2CPP trampoline. |
+| Consumers | `ApplyCentralPose` gated `_snapped && activeInHierarchy`; re-snap on reactivation | review P2-c | Hidden popups never driven; re-shown popups re-snap. |
+| Weld | every `Canvas - Conv*` child of ALL cached UI parents (one per `LilyAsset(Clone)` instance chain) posed to `_sharedPos/_sharedRot`; cache 2 s refresh; `[weld] uiCaches=N` | 14:47, multi-root 16:4x | Per-instance UI roots; single-cache weld missed sibling clones (hallway-parked text). |
+| Vanilla suppression | `DialogXrPrefix` returns true ONLY when `!IsXrActive() && !AnyControlled()`; once a follower attaches, predefined character-anchor / `screenOffsetX` / `flatBaseWidth` placement is disregarded entirely | 16:4x | Was leaking the developer-intended left/right + character-head poses on flat display (box embedded in character, 16:40). |
+
+## 3. Facing rules (the mirror war — locked)
+
+| Rule | Current | Evidence that pinned it |
+|---|---|---|
+| Text base rotation | `LookRotation(yaw toward camera)` — root-convention-INDEPENDENT | 15:48–15:50 inversion appeared only after root flipped to view-plane facing while latch rode `alignTo.rotation`. |
+| Latch | `det>0 ⇒ *Y180` constant (content authored local −Z) | Plain-root branch mirrored in every 14:38–40 shot; det<0 cancels (negative scale impossible per review: ForceWorldCanvas rescale strictly positive). |
+| Deadband | 5° world-angle threshold, 1 Hz recheck + on snap | Prevents per-frame write flood. |
+| Text rotation replay in `_moves` | REMOVED (position-only) | Stale `Item3` replay fought AlignFacing at 1 Hz → oscillation/flicker (`[facetext]` localRot 0,180↔0,0,0). |
+| Box rotation | view-plane: Slerp(LookRotation(anchorYaw), LookRotation(cam.forward), PitchBlend) | Snapshot known-good; stable height, no sink. |
+
+## 4. Capture scope (who may be dragged by offsets)
+
+| Filter | Rule | Why |
+|---|---|---|
+| Descendants of own | skip (parenting welds) | Double-transform otherwise. |
+| Foreign canvas (`GetComponentInParent<Canvas>()` differs) | skip | Cross-instance dragging = floating/mirrored text. |
+| Descendants of welded Conv root | skip | Sideways/head-clip offset replay under rotated rect (14:40:57). |
+| Scene props (no Canvas ancestor) | skip | Bed rode the box (10:14). |
+| `RefreshMoves` | early-return under RigidRoot | Prevents `_moves` re-growth (~519 entries/follower flood in old build). |
+
+## 5. Version ledger (behaviour-defining commits)
+
+| Time (12-28) | md5 tail | Change | Behaviour delta |
+|---|---|---|---|
+| 13:07 | — | Validate PREFIX→POSTFIX | Visibility restored; rect pinned again |
+| 13:15 | — | Billboard faces TOWARD viewer | Mirror back-face first fix |
+| 13:22 | — | 8 ms authorship window | Freeze (pump-cycle stall) fixed |
+| 14:10 | — | Centralised pump + cam validation | Single trajectory; 3× fewer ops |
+| 14:33 | — | 3D anchor + sides/vert dodge | Vertical FOV; lateral avoidance |
+| 14:47 | — | Canvas-scoped `_moves` | No foreign drag |
+| ~14:5x | — | Weld ALL Conv roots | Halves never separate |
+| fba2f2 | — | Review P1/P2 (predicate product, rot seed, gates, freecam order) | Transient misface cells closed |
+| bbbfb3 | — | Snapshot placement + constant latch | Stable height; flicker killed |
+| dca536 | — | Camera-yaw text base | Root-flip inversion regression fixed |
+| (this) | see MD5SUMS | Snapshot push-out migrated | Park+2-pass push-out replaces candidate list |
+
+## 6. Next-time decision table
+
+| Symptom | Touch |
+|---|---|
+| Box at character / predefined left-right | `AnyControlled()` suppression gate in `DialogXrPrefix` |
+| Halves in different rooms | `[weld] uiCaches` count vs instance count; `_uiCaches` refresh |
+| Text mirrored | §3 base/latch (yaw base + Y180 rule) |
+| Text rolled 180° | `_moves` rotation replay re-entry, or root local roll |
+| Box under/behind props | push-out margins / pass count; park depth |
+| Dialog off-screen when looking down | PitchBlend ↑ or blend pitch into anchor (2-line) |
+| Lag on turns | `FollowK` ↑ or ConeDeg ↓ (cfg) |
+| Halves far apart | Weld prefix list / `_uiCache` refresh |
+| Perf drop | `[telemetry]` writes rate; `_moves` size; scan cooldowns |
+| Flicker on dialogue advance | Validate postfix order; freecam-before-pump order |
+| Wrong camera on headset | `ResolveCentralCam` order (stereo→xr→world→main) + `[camcheck]` |
+
+Telemetry lines: `[camcheck]` 1 Hz, `[weld]` on cache refresh, `[facetext]` proof window,
+`[dialog] follow` per pose change. All gated by `dialogDebug`.

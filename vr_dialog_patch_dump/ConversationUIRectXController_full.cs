@@ -94,3 +94,44 @@ public class ConversationUIRectXController : MonoBehaviour // TypeDefIndex: 1694
 	private float GetScaledScreenOffsetXForFlatDisplay() { }
 
 	// RVA: 0x5EDEA0 Offset: 0x5ECCA0 VA: 0x1805EDEA0
+	private Camera GetCanvasCamera() { }
+
+	// RVA: 0x5F00C0 Offset: 0x5EEEC0 VA: 0x1805F00C0
+	private bool Validate() { }
+
+	// RVA: 0x5EF670 Offset: 0x5EE470 VA: 0x1805EF670
+	private void SyncToCharacterWorldXR() { }
+
+	// RVA: 0x5F00B0 Offset: 0x5EEEB0 VA: 0x1805F00B0
+	private bool UsesXrCameraForPlacement() { }
+
+	// RVA: 0x5EE250 Offset: 0x5ED050 VA: 0x1805EE250
+	private Transform GetXrPlacementParent() { }
+
+	// RVA: 0x5EE9E0 Offset: 0x5ED7E0 VA: 0x1805EE9E0
+	private static Vector3 OrthonormalRightTowardCamera(Vector3 faceForward, Transform cameraTransform) { }
+
+	// RVA: 0x5EDB60 Offset: 0x5EC960 VA: 0x1805EDB60
+	private void ApplyXrYawSignFromCurrentRotation(int yawSign) { }
+
+	// RVA: 0x5EEBC0 Offset: 0x5ED9C0 VA: 0x1805EEBC0
+	private Vector3 ResolveXrPenetrationPosition(Vector3 desiredPos, Vector3 anchorPos) { }
+
+	// RVA: 0x5EE170 Offset: 0x5ECF70 VA: 0x1805EE170
+	private Vector3 GetVisualForwardForEscape() { }
+
+	// RVA: 0x5EFD80 Offset: 0x5EEB80 VA: 0x1805EFD80
+	private bool TryFindEscapeDistance(Vector3 origin, Vector3 direction, out float escapeDistance) { }
+
+	// RVA: 0x5EE310 Offset: 0x5ED110 VA: 0x1805EE310
+	private bool HasBlockingOverlapAt(Vector3 worldPos) { }
+
+	// RVA: 0x5EDFA0 Offset: 0x5ECDA0 VA: 0x1805EDFA0
+	private Vector3 GetConversationHalfExtentsWorld() { }
+
+	// RVA: 0x5EE610 Offset: 0x5ED410 VA: 0x1805EE610
+	private bool MovesTowardAnchor(Vector3 moveDirection, Vector3 fromPos, Vector3 anchorPos) { }
+
+	// RVA: 0x5F0420 Offset: 0x5EF220 VA: 0x1805F0420
+	public void .ctor() { }
+}

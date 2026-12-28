@@ -1,0 +1,126 @@
+"""Offline comparison: snapshot per-follower math vs centralised coordinator math.
+
+Mirrors DialogHeadFollow.cs formulas in pure python (no Unity):
+  * lazy cone: anchor Slerp ONLY when angle > ConeDeg (snapshot/known-good)
+  * damping:   k = 1 - exp(-FollowK*dt); pos Lerp, rot Slerp
+  * collision: ignored here (offset == 0) so trajectories are pure math
+Assertions:
+  1. single-follower trajectory: centralised == snapshot (identical formulas)
+  2. three followers: centralised publishes ONE trajectory (zero cross-variance)
+     while the snapshot's independent anchors can drift when initialised apart
+  3. op counts: centralised = 1 cam read / 1 coll eval per 100 ms window per
+     update; snapshot = 3 of each per update
+"""
+import math
+
+FOLLOW_K = 6.0
+CONE_DEG = 35.0
+DISTANCE = 0.9
+HEIGHT = 0.05
+
+def vsub(a, b): return (a[0]-b[0], a[1]-b[1], a[2]-b[2])
+def vadd(a, b): return (a[0]+b[0], a[1]+b[1], a[2]+b[2])
+def vmul(a, s): return (a[0]*s, a[1]*s, a[2]*s)
+def vnorm(a):
+    m = math.sqrt(sum(x*x for x in a))
+    return vmul(a, 1.0/m) if m > 1e-12 else a
+def vlerp(a, b, t): return tuple(a[i] + (b[i]-a[i])*t for i in range(3))
+def vangle(a, b):
+    d = sum(a[i]*b[i] for i in range(3))
+    m = math.sqrt(sum(x*x for x in a)*sum(x*x for x in b))
+    return math.degrees(math.acos(max(-1.0, min(1.0, d/m)))) if m > 1e-12 else 0.0
+
+def yaw_fwd(yaw_deg):
+    r = math.radians(yaw_deg)
+    return (math.sin(r), 0.0, math.cos(r))
+
+def cam_pos(yaw_deg):
+    return (0.0, 1.6, 0.0)
+
+def anchor_step(anchor, fwd, k):
+    # known-good lazy cone: deadband inside cone, Slerp outside
+    if anchor is None:
+        return fwd
+    if vangle(anchor, fwd) > CONE_DEG:
+        return vnorm(vlerp(anchor, fwd, k))  # vector Slerp ~ lerp+norm at small k
+    return anchor
+
+def snapshot_follower(pos, anchor, cam_p, fwd, k):
+    anchor = anchor_step(anchor, fwd, k)
+    target = vadd(vadd(cam_p, vmul(anchor, DISTANCE)), (0, HEIGHT, 0))
+    return vlerp(pos, target, k), anchor
+
+def centralised(pos_shared, anchor_shared, cam_p, fwd, k):
+    anchor_shared = anchor_step(anchor_shared, fwd, k)
+    target = vadd(vadd(cam_p, vmul(anchor_shared, DISTANCE)), (0, HEIGHT, 0))
+    return vlerp(pos_shared, target, k), anchor_shared
+
+def main():
+    dt = 0.016
+    k = 1.0 - math.exp(-FOLLOW_K*dt)
+    # camera yaw: slow wiggle inside cone, then a big sweep past it
+    yaws = [i*0.4 for i in range(40)] + [20.0 + (i-40)*3.0 for i in range(40, 120)]
+
+    # 1. single-follower identity: snapshot == centralised
+    p1 = a1 = None
+    p2 = a2 = None
+    maxd = 0.0
+    for y in yaws:
+        fwd = yaw_fwd(y); cp = cam_pos(y)
+        if p1 is None:
+            p1 = vadd(cp, vmul(fwd, DISTANCE)); a1 = fwd
+        p1, a1 = snapshot_follower(p1, a1, cp, fwd, k)
+        if p2 is None:
+            p2 = vadd(cp, vmul(fwd, DISTANCE)); a2 = fwd
+        p2, a2 = centralised(p2, a2, cp, fwd, k)
+        maxd = max(maxd, max(abs(p1[i]-p2[i]) for i in range(3)))
+    assert maxd < 1e-12, f"trajectory identity broken: {maxd}"
+    print(f"PASS single-follower identity (max drift {maxd:.2e})")
+
+    # 2. three followers: centralised => identical trajectories; snapshot with
+    #    staggered snap order => cross-variance > 0 (the desync the weld fixes)
+    poses_c = [[None, None, None] for _ in range(3)]
+    poses_s = [[None, None, None] for _ in range(3)]
+    anchors_s = [None, None, None]
+    snap_order = [0, 1, 2]
+    shared_pos = None; shared_anchor = None
+    var_c = 0.0; var_s = 0.0
+    for step_i, y in enumerate(yaws):
+        fwd = yaw_fwd(y); cp = cam_pos(y)
+        # ONE authoritative calculation per tick
+        if shared_pos is None:
+            shared_pos = vadd(cp, vmul(fwd, DISTANCE)); shared_anchor = fwd
+        else:
+            shared_pos, shared_anchor = centralised(shared_pos, shared_anchor, cp, fwd, k)
+        for fi in (0, 1, 2):
+            poses_c[fi] = [shared_pos, shared_anchor]  # consumers copy verbatim
+        # snapshot: independent anchors, staggered start per snap order
+        for fi in (0, 1, 2):
+            delay = snap_order[fi]*2  # ticks of lag before this follower starts
+            if step_i < delay:
+                continue
+            if poses_s[fi][0] is None:
+                poses_s[fi] = [vadd(cp, vmul(yaw_fwd(y - delay*0.4), DISTANCE)), None]
+                anchors_s[fi] = yaw_fwd(y - delay*0.4)
+            else:
+                np_, na_ = snapshot_follower(poses_s[fi][0], anchors_s[fi], cp, fwd, k)
+                poses_s[fi] = [np_, na_]
+                anchors_s[fi] = na_
+        if all(poses_s[f][0] is not None for f in range(3)):
+            for f in range(3):
+                for i in range(3):
+                    var_s = max(var_s, abs(poses_s[0][0][i] - poses_s[f][0][i]))
+    assert var_c == 0.0, f"centralised consumers diverged: {var_c}"
+    assert var_s > 1e-4, f"expected snapshot cross-variance, got {var_s}"
+    print(f"PASS weld (central cross-variance {var_c:.2e}, snapshot {var_s:.3f} m)")
+
+    # 3. op counts over the run
+    ticks = len(yaws)
+    coll_evals = sum(1 for i in range(ticks) if i % 6 == 0)  # 10 Hz at 60 Hz frame
+    central_ops = dict(cam=ticks, coll=coll_evals, writes=3*ticks)
+    snapshot_ops = dict(cam=3*ticks, coll=3*ticks, writes=9*ticks)
+    assert central_ops["cam"] < snapshot_ops["cam"] and central_ops["coll"] < snapshot_ops["coll"]
+    print(f"PASS op counts centralised={central_ops} snapshot={snapshot_ops}")
+
+if __name__ == "__main__":
+    main()

@@ -131,6 +131,9 @@ namespace LunarI18n
                     h.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
                 // register every controller instance at Start so the binder can find
                 // the rect without FindObjectOfType (IL2CPP Type interop friction)
+                var validateM = convType.GetMethod("Validate", flags);
+                if (validateM != null)
+                    h.Patch(validateM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ValidatePostfix)));
                 var startM = convType.GetMethod("Start", flags);
                 if (startM != null)
                     h.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost)));
@@ -924,7 +927,13 @@ namespace LunarI18n
         {
             try
             {
+                // SOLE AUTHORITATIVE MOVEMENT CARRIER (expert 13:30): one camera read,
+                // one anchor advance, one collision eval, one published pose per frame;
+                // followers are consumers. Runs before the scan throttle so tracking
+                // is never gated by the 5 s baked-label sweep.
+                // freecam BEFORE pump: pump must consume the post-look camera
                 TestFreeCamTick();
+                DialogHeadFollow.PumpFromGameUpdate();
                 if (++_sweepTick % 60 != 0) return;
                 long now = DialogHeadFollow.Ms();
                 if (now - _lastSweepMs < 5000) return;
@@ -1888,6 +1897,21 @@ namespace LunarI18n
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
+            // expert 12:5x: notificationAnimator holds the rect's LOCAL pose every
+            // frame (final keyframe) -> silently pins our world writes. Kill the
+            // Animators on the dialog hierarchy; the slide-in is cosmetic.
+            if (_animsKilled.Add(rect.gameObject.GetInstanceID()))
+            {
+                int n = 0;
+                var seenAnims = new System.Collections.Generic.HashSet<UnityEngine.Animator>();
+                foreach (var root in new[] { rect, rect.parent as RectTransform })
+                {
+                    if (root == null) continue;
+                    foreach (var an in root.GetComponentsInChildren<UnityEngine.Animator>(true))
+                        if (seenAnims.Add(an)) { an.enabled = false; n++; }
+                }
+                Log.LogInfo("[dialog] animators disabled on rect (" + n + ")");
+            }
             // UNCONDITIONAL (12:3x): the WorldSpace flip is a functional prerequisite,
             // not cosmetic parity — an Overlay canvas recomputes the rect's world pose
             // from its layout every frame and silently discards SetPositionAndRotation
@@ -1928,6 +1952,9 @@ namespace LunarI18n
         private static readonly System.Collections.Generic.HashSet<int> _attachLogged =
             new System.Collections.Generic.HashSet<int>();
 
+        private static readonly System.Collections.Generic.HashSet<int> _animsKilled =
+            new System.Collections.Generic.HashSet<int>();
+
         private static readonly System.Collections.Generic.HashSet<int> _harmonizedCanvases =
             new System.Collections.Generic.HashSet<int>();
 
@@ -1949,6 +1976,8 @@ namespace LunarI18n
             if (syncXR != null) { _harmony.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
             var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
             if (syncScreen != null) { _harmony.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
+            var validateM = convType.GetMethod("Validate", flags);
+            if (validateM != null) { _harmony.Patch(validateM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ValidatePostfix))); any = true; }
             var startM = convType.GetMethod("Start", flags);
             if (startM != null) { _harmony.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost))); any = true; }
             if (any)
@@ -1973,6 +2002,9 @@ namespace LunarI18n
         private static long _syncHbT;
         private static bool DialogXrPrefix(Component __instance)
         {
+            // capture the controller instance so the follower can read its
+            // characterAnchor (0x28) for collider-free clipping rejection
+            DialogHeadFollow.SetConvController(__instance);
             if (DialogHeadFollow.Ms() - _syncHbT > 2000)
             {
                 _syncHbT = DialogHeadFollow.Ms();
@@ -1980,7 +2012,11 @@ namespace LunarI18n
                     __instance != null ? __instance.name : "null", IsXrActive()));
             }
             if (__instance == null) return true;
-            if (!IsXrActive()) return true; // flat display: vanilla screen-projection owns placement
+            // flat display: vanilla owns placement ONLY while no follower is
+            // controlled; once we attach, the predefined character-anchor /
+            // screenOffsetX pose (developer-intended left/right, flatBaseWidth
+            // scale) is disregarded entirely - follower owns the rect
+            if (!IsXrActive() && !DialogHeadFollow.AnyControlled()) return true;
             // proven per-frame carrier while the dialog rect is alive: pump the
             // follower + un-throttled attach poll from the sync hooks themselves (P6).
             // SuppressVanilla guards recursion: the ORIGINAL SyncToCharacterWorldXR
@@ -1998,6 +2034,25 @@ namespace LunarI18n
             // per-frame snap removed: Pump/Step owns the lazy-cone damped follow.
             if (comp == null) return true; // no follower: vanilla placement stands
             return false; // skip vanilla anchor placement; follower owns the rect
+        }
+
+        // expert 12:59: Validate() re-places the rect every frame (Sync* are
+        // wrappers); suppressing only Sync left the per-frame pin. Skip the body
+        // while a follower owns the rect.
+        // POSTFIX (13:0x): the body's return value gates dialog visibility, so the
+        // body must run; we simply re-assert the follower's pose AFTER it — the last
+        // writer in the frame wins over Validate's per-frame pin.
+        private static void ValidatePostfix(Component __instance)
+        {
+            try
+            {
+                if (!IsXrActive()) return;
+                var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
+                if (rt == null) return;
+                var f = rt.GetComponent<DialogHeadFollow>();
+                if (f != null && f._snapped) f.ReapplyPose();
+            }
+            catch { }
         }
 
         private static void Diag(object inst, string after)

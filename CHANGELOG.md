@@ -1,0 +1,39 @@
+# Build timeline 09:51 → 17:2x (2026-12-28) — live truth: DIALOG_BEHAVIOR_LEDGER.md
+
+Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
+`vr_dialog_patch_dump/runtime_dialog_log_excerpt_*.log` are the evidence trail.
+
+| Time | Build | Change / finding |
+|------|-------|------------------|
+| 09:51 | — | bed rode `_moves`: scene props captured → `IsSceneProp` (no Canvas ancestor ⇒ prop) |
+| 10:06 | v+ | freecam opt-in (`` toggle, InputSystem devices); legacy Input dead in build |
+| 10:22 | v+ | `dialogWorldSpaceForce`: overlay→WorldSpace flip + 0.7 m rescale |
+| 10:37 | v+ | rigid root-canvas drive (`RigidRoot`) under force flag |
+| 10:50 | v+ | `HarmonizeCanvases` (nested scale=1, overlay flip, foreign conv roots welded) + `DumpCanvases` |
+| 10:54 | v+ | activeInHierarchy attach gate + re-snap (3 stacked NotificationManagers) |
+| 11:11 | v+ | shared-pose weld (50 ms window) + snap-log throttle (15k-line flood was perf hit) |
+| 11:21 | v+ | per-frame hard snap REMOVED (lazy-cone damped follow); TMP facing 180°Y fix; LogHierarchy throttled |
+| 11:24 | v+ | cone 35→55 half-angle (expert); carrier table corrected |
+| 11:30 | v+ | expert batch1: per-pump-cycle pose authorship (kills 20 Hz ceiling); `TryVanillaPlacement` recursion removed from Step; `CamFromController` via ResolveFieldOrProp; ConvController refresh on attach; 2 Hz `FixFacingRecheck`; redundant second snap gone |
+| 11:47 | v+ | `RefreshMoves` 1 Hz (per-line spawned Description TMP escaped one-shot collect) + facing recheck over `_moves` |
+| 12:01 | v+ | cone deadband 55→20 (deadband felt static) |
+| 12:42 | v+ | **P12**: overlay canvas recomputes child world poses every frame and DISCARDS `SetPositionAndRotation` → WorldSpace flip made UNCONDITIONAL (flag demoted to debug extras) |
+| 12:47 | v+ | continuous soft-pull inside cone (k*0.35) — small turns track, big turns full-k |
+| 12:56 | v+ | `notificationAnimator` kill on dialog hierarchy (suspect #2 for per-frame pin) |
+| 13:03 | v+ | **P14**: `Validate()` proven the per-frame writer via `wr=` same-tick readback probe (wr=0.00 with prefix suppression, pinned before); ValidatePrefix added |
+| 13:05 | v+ | REGRESSION: prefix-skip made Validate return default `false` → game hid the dialog (textbox invisible) |
+| 13:07 | v+ | **CURRENT**: ValidatePrefix→Postfix; body runs (visibility intact), `ReapplyPose()` re-asserts follower pose AFTER the body — last writer in frame wins. Awaiting headset verification. |
+
+| 13:15 | v+ | billboard faces TOWARD viewer (mirror back-face fix) |
+| 13:20 | v+ | tp/dt probe proved shared-pose freeze (_pumpCycle never advances when Pump idle) |
+| 13:22 | v+ | 8 ms wall-clock authorship window replaces pump-cycle (freeze fix) |
+| 13:40 | v+ | CENTRALISED rebuild: single carrier/anchor/collision/publish; consumers copy verbatim; watchdog 1Hz; stereo-first cam + census; scan cooldown 2s; offline tests PASS |
+| 14:10 | v+ | EXPERT REBUILD: PumpFromGameUpdate sole driver (SweepTickPost-first); snapshot lazy-cone restored (Slerp past cone, in-cone pull removed); collision cached 10 Hz/15 deg; ResolveCentralCam stereo-first + camcensus/camcheck HMD validation; followers = ApplyCentralPose consumers; LateUpdate deleted; watchdog 1 Hz; ScanInstances 2 s cooldown; op counters (3x fewer cam/coll/writes) |
+| 14:33 | v+ | 3D pitch-aware anchor (vertical FOV); lateral+vertical dodge candidates (sides>up/down>combos) replacing park-at-hit; AlignFacing snaps text world rot to rect (kills mirror heuristic) |
+| 14:47 | v+ | canvas-scoped _moves capture |
+| 15:0x | v+ | review P1/P2 (predicate product, rot seed, gates, freecam-before-pump, re-snap) |
+| 15:5x | v+ | snapshot placement (horizontal anchor, view-plane rot) + Y180 latch |
+| 16:0x | v+ | camera-yaw text base (root-flip inversion fix) |
+| 16:2x | v+ | snapshot park+2-pass push-out migrated |
+| 16:4x | v+ | AnyControlled vanilla suppression + multi-root weld + 0.6 m anchor reject |
+| 17:2x | v+ | docs completeness: BUILD_AND_DEPLOY, TELEMETRY_DICTIONARY, LIFECYCLE, DEAD_CODE, RVA fix, archive/ |

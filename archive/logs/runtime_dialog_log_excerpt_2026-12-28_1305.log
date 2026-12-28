@@ -1,0 +1,40 @@
+[Info   : LunarI18n] [dialog] animators disabled on rect (1)
+[Info   : LunarI18n] [dialog] driving root canvas Canvas - Conv (rigid box+text)
+[Info   : LunarI18n] [dialog] snap OK rect=Canvas - Conv from=(-2.20, 51.23, -14.62) to=(-2.20, 51.23, -14.62) cam=-1286(Main Camera) xrCam=-1286(Main Camera) match=True rectPos=(-2.20, 51.23, -14.62) camPos=(-2.25, 51.17, -13.74)
+[Info   : LunarI18n] [dialog] snap OK rect=Canvas - Conv from=(-2.17, 51.23, -14.62) to=(-2.17, 51.23, -14.62) cam=-1286(Main Camera) xrCam=-1286(Main Camera) match=True rectPos=(-2.17, 51.23, -14.62) camPos=(-2.25, 51.17, -13.74)
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=setter rectPos=(-2.17, 51.23, -14.62) camPos=(-2.25, 51.17, -13.74) dist=0.88 cone=0.0 blocked=0 cy=147 ay=147 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.87, 51.22, -14.54) camPos=(-2.27, 51.17, -13.75) dist=0.88 cone=6.8 blocked=0 cy=158 ay=152 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.87, 51.22, -14.54) camPos=(-2.28, 51.17, -13.78) dist=0.87 cone=10.4 blocked=0 cy=168 ay=158 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.87, 51.22, -14.54) camPos=(-2.48, 51.16, -14.67) dist=0.63 cone=1.4 blocked=0 cy=173 ay=172 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=late rectPos=(-1.87, 51.22, -14.54) camPos=(-2.61, 51.13, -15.43) dist=1.16 cone=12.4 blocked=0 cy=117 ay=130 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 1 xr=True
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=setter rectPos=(-1.87, 51.21, -14.81) camPos=(-2.60, 51.13, -15.43) dist=0.96 cone=0.0 blocked=0 cy=117 ay=117 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=late rectPos=(-1.86, 51.20, -15.37) camPos=(-2.94, 51.14, -15.56) dist=1.10 cone=7.8 blocked=0 cy=107 ay=114 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.08, 51.14, -15.48) dist=1.23 cone=4.3 blocked=0 cy=107 ay=111 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.50, 51.14, -14.63) dist=1.80 cone=3.8 blocked=0 cy=115 ay=111 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.58, 51.05, -14.14) dist=2.12 cone=30.9 blocked=0 cy=192 ay=161 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.61, 51.25, -14.01) dist=2.21 cone=8.8 blocked=0 cy=199 ay=-153 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.46, 51.16, -13.96) dist=2.14 cone=16.4 blocked=0 cy=87 ay=103 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.70, 51.20, -13.68) dist=2.50 cone=36.5 blocked=0 cy=197 ay=160 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.75, 51.19, -13.49) dist=2.67 cone=8.2 blocked=0 cy=274 ay=-94 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.63, 51.17, -13.54) dist=2.55 cone=4.6 blocked=0 cy=244 ay=-111 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.53, 51.17, -13.40) dist=2.58 cone=3.0 blocked=0 cy=254 ay=-109 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-1.86, 51.20, -15.37) camPos=(-3.57, 51.18, -12.98) dist=2.94 cone=26.5 blocked=0 cy=215 ay=-118 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 2 xr=True
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=setter rectPos=(-2.68, 51.21, -14.27) camPos=(-3.43, 51.16, -13.01) dist=1.46 cone=9.8 blocked=0 cy=142 ay=152 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=late rectPos=(-2.68, 51.21, -14.27) camPos=(-3.43, 51.16, -13.01) dist=1.46 cone=7.2 blocked=0 cy=142 ay=149 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-2.74, 51.21, -14.11) camPos=(-3.49, 51.16, -11.78) dist=2.44 cone=10.4 blocked=0 cy=167 ay=157 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] sync hook fired inst=Popup Notification 3 xr=True
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=setter rectPos=(-2.82, 51.21, -13.76) camPos=(-3.25, 51.16, -11.41) dist=2.39 cone=0.0 blocked=0 cy=176 ay=176 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-2.89, 51.21, -13.41) camPos=(-3.24, 51.16, -11.41) dist=2.03 cone=2.0 blocked=0 cy=175 ay=173 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=setter rectPos=(-3.13, 51.21, -12.39) camPos=(-3.24, 51.16, -11.41) dist=0.99 cone=0.8 blocked=0 cy=173 ay=174 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=late rectPos=(-3.13, 51.21, -12.36) camPos=(-2.95, 51.17, -11.25) dist=1.13 cone=5.8 blocked=0 cy=238 ay=-128 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-3.13, 51.21, -12.36) camPos=(-2.84, 51.19, -11.30) dist=1.10 cone=22.3 blocked=0 cy=172 ay=150 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-3.13, 51.21, -12.36) camPos=(-2.62, 51.19, -11.92) dist=0.68 cone=5.3 blocked=0 cy=178 ay=173 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=late rectPos=(-3.13, 51.21, -12.36) camPos=(-2.65, 51.18, -12.95) dist=0.76 cone=0.8 blocked=0 cy=177 ay=178 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-3.13, 51.21, -12.36) camPos=(-2.64, 51.13, -13.96) dist=1.67 cone=6.0 blocked=0 cy=163 ay=169 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-3.13, 51.21, -12.36) camPos=(-2.61, 51.01, -14.43) dist=2.14 cone=1.7 blocked=0 cy=178 ay=176 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=keepalive rectPos=(-3.13, 51.21, -12.36) camPos=(-2.51, 51.11, -14.27) dist=2.01 cone=5.3 blocked=0 cy=89 ay=84 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=late rectPos=(-3.13, 51.21, -12.36) camPos=(-2.73, 51.22, -14.32) dist=2.00 cone=14.8 blocked=0 cy=199 ay=-176 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=late rectPos=(-3.13, 51.21, -12.36) camPos=(-2.61, 51.17, -14.40) dist=2.10 cone=3.0 blocked=0 cy=160 ay=163 snap=6 wr=0.00
+[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv carrier=late rectPos=(-3.13, 51.21, -12.36) camPos=(-2.64, 51.17, -14.40) dist=2.10 cone=2.1 blocked=0 cy=168 ay=166 snap=6 wr=0.00

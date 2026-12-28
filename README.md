@@ -1,191 +1,253 @@
-# Lunar VR dialog head-follow — expert repo (VR-only content)
+# Lunar VR dialog head-follow — expert README (overview; LIVE truth = DIALOG_BEHAVIOR_LEDGER.md)
 
-Problem: conversation UI (pink frame + text) is placed ONCE by vanilla and stays
-fixed in VR; patch must smoothly camera-follow (damped, lazy cone, no snap, no
-clipping). Read `vr_dialog_patch_dump/README_EXPERT.md` for suspect ranks and
-`vr_dialog_patch_dump/FLIPXR_AND_XR_GATE.md` for how the game's XR flag is forced.
+Orientation doc. LIVE knobs/rules/decision table: `DIALOG_BEHAVIOR_LEDGER.md`;
+build/deploy/verify: `BUILD_AND_DEPLOY.md`; telemetry formats:
+`TELEMETRY_DICTIONARY.md`. Code (authoritative): `lunar_i18n/work/i18nmod/`,
+mirrored in `vr_dialog_patch_dump/` and `next_candidate/`; deployed DLL md5
+`1eaebe07…` (all three copies + live verified identical).
+Historical suspect ranks: `archive/docs/README_EXPERT.md`.
+Detailed build-by-build table: `CHANGELOG.md`.
 
-**EXPERT ENTRY POINT: read `PROBLEM_STATEMENT.md` first** — the numbered issue
-set (P1–P8) with symptoms, causes, shipped fixes, and open questions.
+---
 
-## LIVE STATUS (2026-12-28, post-11:24 build) — read this second
+## 0. File map — game code vs patch code
 
-Head-follow WORKS in VR and desktop-test mode. Current architecture + open
-issues live in `vr_dialog_patch_dump/README_EXPERT.md` § "Current status & open
-issues". Headline state:
-- Carriers: SyncToCharacter* prefix (vanilla suppressed), EncrypterCore.Update
-  postfix, 300 ms binder poll; wall-clock throttles only.
-- 3 stacked NotificationManager instances weld via shared static pose
-  (50 ms publish window); attach gated on activeInHierarchy + re-snap.
-- Lazy cone half-angle now 55° (110° total, VR H-FOV parity); FollowK=6 ease.
-- Desktop test flags: dialogForceFollow / dialogWorldSpaceForce / debugFreeCam
-  (free-cam = InputSystem devices, ` toggle, default-inactive).
-- Facing fix: TMP children opposing camera get 180° Y flip at snap.
-- Perf: per-frame hard snap removed; snap/LogHierarchy throttled to change-or-1Hz;
-  harmonize/dump one-shot HashSets.
-- KNOWN RESIDUALS: notificationAnimator local-pose writes (jitter → disable
-  Animator on driven rect), 50 ms window authorship micro-jitter, dialogDebug
-  1 Hz line volume.
+| File | Side | Contents |
+|---|---|---|
+| `vr_dialog_patch_dump/game_ConversationUIRectXController.cs` | GAME | il2cpp class dump: fields (conversationRect 0x20, characterAnchor 0x28), Sync*/Validate/RVA list |
+| `archive/game_stubs/game_NotificationManager.cs` | GAME | `DisableNotification>d__41` stub ONLY (bodies native); fields in `_full` slice; `StartNotification>d__6` lives in `game_NotificationStacking.cs` |
+| `vr_dialog_patch_dump/game_NotificationStacking.cs` | GAME | stacking/animation flags (useStacking, notificationAnimator) |
+| `vr_dialog_patch_dump/game_EncrypterCore.cs` | GAME | Update() carrier we postfix |
+| `vr_dialog_patch_dump/ConversationUIRectXController_full.cs` | GAME | earlier fuller extract (same class, wider slice) |
+| `vr_dialog_patch_dump/Plugin.cs` | PATCH | Harmony hooks, ResolveFieldOrProp, harmonize, freecam, canvas dump |
+| `vr_dialog_patch_dump/DialogHeadFollow.cs` | PATCH | follower drive math, weld, facing, refresh, probes |
+| `vr_dialog_patch_dump/i18nmod.csproj` | PATCH | build refs (incl. AnimationModule, InputSystem, InputLegacy) |
+| `vr_dialog_patch_dump/LunarI18n_deployed.dll` + `MD5SUMS.txt` | PATCH | compiled binary, md5 == live plugin |
+| `vr_dialog_patch_dump/tests/offline_follow_tests.py` | PATCH | offline math/logic suite |
+| `runtime_dialog_log_excerpt_*.log` | EVIDENCE | per-run telemetry extracts |
+| `vr_dialog_patch_dump/next_candidate/` | PATCH (new) | 13:4x centralised rebuild: `PumpFromGameUpdate()` sole carrier (EncrypterCore.Update postfix), 10 Hz collision cache, stereo-cam-first resolver + `[camcensus]`, 2 s ScanInstances cooldown, `[camcheck]` 1 Hz telemetry; `offline_central_tests.py` PASS x3; deployed DLL md5 in its MD5SUMS.txt |
+| `MASTER_OVERRIDE_MAP.md` | PATCH (doc) | COMPLETE hook/override inventory: Harmony table, canvas/camera overrides, object handling, collider policy, knobs, telemetry |
+| `BUILD_AND_DEPLOY.md` | PATCH (doc) | toolchain, HintPath caveat, deploy+restart, sibling plugins (LunarDump/LunarKeyDump), certutil verify, offline test usage, VR profile |
+| `TELEMETRY_DICTIONARY.md` | PATCH (doc) | every emitted line + current field formats + legacy-format note |
+| `LIFECYCLE_AND_RESETS.md` | PATCH (doc) | scene-reload/patch persistence, registry fake-null self-heal, per-dialog lifecycle, freecam/VR toggles |
+| `DEAD_CODE.md` | PATCH (doc) | dead/inert symbol register (ForceWorldSpace knob, EnsureVrPads, TryVanillaPlacement, ResolveCam divergence, binder Update…) |
+| `archive/` | ARCHIVE | logs (≤13:05), old docs (README_EXPERT, VR_DIALOG_PATCH), game stubs, work dupes — retention purposes in relevance audit |
+| `GAME_PLACEMENT_SPEC.md` | GAME (doc) | Field/RVA dump of vanilla placement + no-animator proof + predefined-vs-relative spec |
+| `WELD_REFERENCE.md` | PATCH (doc) | Verbatim weld/consumer/AddMove revert blocks |
+| `archive/snapshot_goodtrack_badminperf/` | PATCH (old) | commit 63af698: per-frame `InitializeAndSnap()` in prefix+attach = the GOOD head tracking / HORRIBLE perf build (15k-line log flood + snap every frame). Diff against current for the tracking delta |
 
-## Historical (2026-12-28, post-01:12 run)
+Compare GAME (original placement/validate logic) against PATCH (suppression +
+drive) to audit ownership conflicts; the RVAs in the game dumps locate the
+original method bodies if they want native-level diffing.
 
-### 01:12 run — FIRST fully-visible telemetry run. Verdict + expert ask:
-```
-poll hb xr=True cams=4 insts=0..3 :: [Main Camera stereo=True type=Game active=True] …
-poll exit: conversationRect field null
-sync prefix: inst=Popup Notification 1 type=ConversationUIRectXController rf=False rectVal=FIELD-NOT-FOUND
-```
-- XR gate: **SOLVED** — `Main Camera stereo=True` (SafeStereo works once VR is up);
-  `insts` climbs 0→3 (Start-postfix registration works); `xr=False` only on the
-  pre-VR title-screen heartbeat (expected).
-- **Remaining blocker, now named:** `conversationRect` is NOT resolvable as a
-  `FieldInfo` on the il2cpp interop wrapper — plain `GetField` AND
-  `AccessTools.Field` both return null, while `dump.cs` proves the field exists
-  (`private RectTransform conversationRect; // 0x20`, TypeDefIndex 1694).
-- **Hypothesis (high confidence):** Il2CppInterop wrapper types expose private
-  instance fields as **properties** (`prop:<name>` accessors) plus
-  `NativeFieldInfoPtr_<name>` IntPtr metadata pointers — our own 01:00 identity
-  dump shows exactly this shape on EventStateBehaviour
-  (`NativeFieldInfoPtr_Conv … prop:Conv prop:ConvRoute2`). So
-  `GetProperty("conversationRect")` / `AccessTools.Property` should resolve it;
-  worst case a raw IL2CPP offset read at 0x20 via the object pointer.
-- **Fix shipped in the deployed dll (awaiting expert review):**
-  `Plugin.ResolveFieldOrProp(type, inst, name)` — FieldInfo → AccessTools.Field →
-  PropertyInfo → AccessTools.Property — now used by `DialogXrPrefix`,
-  `PollStatic._f2` (now `MemberInfo` + `MemberGet` helper), binder `_rectF`, and
-  the dossier `rootCanvas` read. Diagnosis line upgraded to
-  `sync prefix: … access=field|prop|NONE rectVal=…`.
-- **Expert ask:** confirm the property-route assumption against Il2CppInterop
-  wrapper generation (or vet the raw-0x20 fallback design) BEFORE the next run,
-  or advise an alternative (e.g. `Il2CppInterop.Runtime` native field access).
-  If `access=prop` appears and `rectVal` is a RectTransform name → attach proceeds
-  and the dossier/follow lines take over; if `access=NONE` persists → go straight
-  to raw offset 0x20 read (don't iterate reflection flags).
+## 1. What the patch does
 
-Deployed dll: `Lunar/BepInEx/plugins/LunarI18n.dll` (build source:
-`lunar_i18n/work/i18nmod/`, kept byte-synced with `vr_dialog_patch_dump/`).
+The conversation UI is a stacked `NotificationManager` system: three
+`ConversationUIRectXController` instances ("Popup Notification 1/2/3"); each
+rect has children `Shadow / Background(pink box) / Icon / Title /
+Description(text)`. Per-line, the manager SPAWNS a fresh `Description` TMP.
+Vanilla places the rect once (`SyncToCharacterScreenX` flat /
+`SyncToCharacterWorldXR` XR) and re-pins it every frame via `Validate()`.
 
-Confirmed working in the 01:00 VR run (LogOutput.log):
-- XR gate PASSES: `[dialog] sync hook fired inst=Popup Notification N xr=True` (×13).
-  The gate now resolves via the game's own state (`GameDataStore.XRSubsystemsStarted`
-  / `.XR` static props) after `Camera.stereoEnabled`/`CameraType.VR`/
-  `RuntimeUtilities.isVREnabled` all proved blind (see Attempt timeline, Dec 28).
-- LunarDump's `FlipXR` forces `GameDataStore.ExtraPatch_XR = true` at boot
-  (line ~1082 of the 00:34 log) — the game's XR init then runs (OpenXR + SteamVR).
-  Full mechanics: `vr_dialog_patch_dump/FLIPXR_AND_XR_GATE.md`.
+The mod:
+1. **Suppresses/overrides vanilla placement**: Harmony prefix on both Sync
+   methods returns `false` while a follower owns the rect (vanilla body
+   skipped); `Validate()` gets a **postfix** that re-asserts the follower pose
+   after the body's write (last writer in frame wins).
+2. **WorldSpace prerequisite**: overlay canvases recompute child world poses
+   from layout every frame and DISCARD world writes (P12). `ForceWorldCanvas`
+   flips the Conv canvas (and rescales pixel-authored roots to ~0.7 m) at
+   attach; VR early-returns (game flips its own). `HarmonizeCanvases` one-shot
+   flattens nested canvases (localScale=1, overlay→WorldSpace, conv-named
+   foreign roots welded under the driven root).
+3. **Drives** the conversation rect (or the root canvas under
+   `RigidRoot`) with snapshot lazy-cone follow: position = cam + anchorFwd*0.9
+   + heightBias; anchor Slerps ONLY past ConeDeg (deadband inside; no in-cone pull)
+   (FollowK=6); SphereCast + 2-pass OverlapSphere push-out prevents clipping;
+   `RefreshMoves` 1 Hz captures per-line spawned sibling text into `_moves`
+   (welded via TransformPoint offsets); `FixFacingRecheck` 2 Hz flips single-
+   sided TMP children whose forward opposes the camera.
+4. **Welds the 3 stacked instances** via per-pump-cycle shared pose: `Pump()`
+   increments `_pumpCycle`; first follower publishes `_sharedPos/_sharedRot`,
+   rest consume verbatim (no 20 Hz ceiling, no per-instance drift).
+5. **Gates**: attach + Step on `activeInHierarchy`; re-snap on re-activation;
+   hidden stacked popups never driven; `notificationAnimator`s disabled on the
+   dialog hierarchy (they held local poses per-frame — suspect #1 for pin,
+   ultimately Validate was the writer).
 
-RESOLVED SINCE 01:00 (kept for the record):
-- All `DialogHeadFollow` telemetry was VOID until the 01:00 build: `_log` was
-  `new ManualLogSource(...)` (orphan in BepInEx 6 — never attached to the log
-  manager). Fixed to `Logger.CreateLogSource("LunarI18n")`. Every heartbeat /
-  exit / attach / snap / follow line from DialogHeadFollow.cs is now visible
-  (01:12 run proves it: `poll hb` / `poll exit` / `sync prefix` all print).
-- XR gate blindness fixed via `GameDataStore.XRSubsystemsStarted/.XR` props +
-  working `stereoEnabled` in-VR; RuntimeUtilities lookup one-shot (1 warning/run).
+## 2. Execution mechanisms (audited — do not assume all pump tracking)
 
-## Expected lines on the NEXT VR run (no silence by construction)
-1. `[dialog] poll hb xr=True cams=[name stereo=… type=… active=…] insts=N` (2 s throttle)
-2. `[dialog] sync prefix: inst=… rf=… rectVal=…`  — ONLY if the rect read fails
-3. `[dialog] poll exit: <gate>` OR `[dialog] dossier rect=… renderMode=… children=…`
-4. `[dialog] poll attached follower…` / `[dialog] head-follow attached -> conversationRect …`
-5. 1 Hz `[dialog] follow rect=… rectPos=… camPos=… dist=… cone=… blocked=…`
+| Mechanism | What it does |
+|---|---|
+| `SyncToCharacter*` prefix | pumps followers, polls controllers, suppresses vanilla body |
+| `TMP_Text.set_text` prefix | pumps followers + polls |
+| `EncrypterCore.Update` postfix | free-cam tick + throttled text scan |
+| `DialogFollowBinder.Update()` | maintenance poll (injected Update NOT proven pumped) |
+| `PollMaintenance()` | invoked from text setter |
+| `KeepAliveTick()` | InvokeRepeating 16 ms per follower |
+| `Validate()` postfix | re-asserts follower pose after vanilla per-frame pin |
 
-Decision tree after the next run:
-- (1)+(3) but no (4) and no (2): PollStatic's instance loop finds no rect →
-  instance registration or field-read issue; dossier line says which.
-- (2) with `rf=False`: il2cpp interop hides the private field → switch to raw
-  offset read (`conversationRect` @ 0x20 on TypeDefIndex 1694).
-- (2) with `rectVal=null`: rect not assigned at sync time → attach from the
-  Start-postfix/instance path instead (PollStatic already does; check its exit).
-- (4)+(5) but box visually static: `renderMode` in dossier decides —
-  ScreenSpace-Camera canvas needs a WorldSpace force, or widen the visual root.
+Constraints: IL2CPP wrappers expose private fields as PROPERTIES
+(`ResolveFieldOrProp`); `Canvas.root` absent (parent-walk `RootName`);
+injected MonoBehaviours may never get `OnEnable` (Active list filled at
+attach); `UnityEngine.Time.*` dead in DMD trampolines → wall-clock `Ms()`.
 
-## Attempt timeline (what was tried, what failed, evidence)
-- **v2.9** prefix→false on `SyncToCharacterWorldXR/ScreenX`, follower on controller
-  GameObject. FAILED: prefix never fired in VR and follower moved the controller
-  transform, not `conversationRect`.
-- **v3.0** follower drives private `conversationRect` via reflection. FAILED silent:
-  `TypeByName` null at Load (lazy IL2CPP wrapper) ⇒ whole dialog hook block skipped.
-- **v3.1** scene-walk binder. FAILED silent: Start-postfix never installed (same issue).
-- **v3.2/3.3** `TryPatchConvHooks` lazy retry. Hooks FIRE, instances register ×3 —
-  still no attach (all diagnostics were `Debug.Log`, invisible under IL2CPP).
-- **v3.5** `ClassInjector.RegisterTypeInIl2Cpp` (fixes `AddComponent<T>`
-  TypeInitializationException), unified `AttachDialogFollower`, stereo gate.
-  Registration ✓ hooks ✓ instances ✓ — injected MonoBehaviours' `Update()` NOT pumped.
-- **v3.6/3.7** binder `Update()` telemetry = dead code; moved to static `Poll`/`Pump`
-  driven from the proven `TranslateText` setter tick. Still silent.
-- **v3.8** NRE hardening in `PollStatic` (21:17 log proved the throw truncated EN lines).
-- **v3.10–3.12** `SafeStereo` per-field try, `DiagErr` names swallowed throws,
-  `RuntimeUtilities.isVREnabled` gate added (dump TypeDefIndex 11059).
-- **v3.13** `Time.deltaTime/frameCount` DO NOT ADVANCE inside the DMD trampoline →
-  all accumulators frozen; every clock switched to `Stopwatch.GetTimestamp()`.
-- **Dec 28, 23:42 run** (pre-heartbeat build): hooks ✓ instances ✓, then total silence.
-- **Dec 28, 00:34 run** (v4.x build): `TypeByName("RuntimeUtilities")` FAILED ×77 —
-  Harmony's assembly scan is poisoned by `LightProbesQueryDisposeJob … format is
-  invalid` TypeLoadException walls from `UnityEngine.CoreModule`. `CameraType.VR` is
-  editor-only; `stereoEnabled` not reporting at gate time ⇒ **all three XR gates
-  blind while the game ran real OpenXR stereo** ⇒ `IsXrActive()=false` ⇒ vanilla
-  placement every frame ⇒ box fixed in 3D. THE root cause of the visual symptom.
-- **Dec 28, 01:00 run** (XR-prop gate build): gate passes (`xr=True` ×13) but zero
-  attach. Two discoveries: (a) `DialogHeadFollow._log` was an ORPHAN
-  `ManualLogSource` — every [dialog] line from that class void in EVERY run;
-  (b) `DialogXrPrefix`'s `conversationRect` read is the last silent exit.
-  Fixes shipped: `Logger.CreateLogSource`, `AccessTools.Field` fallbacks on both
-  rect lookups, throttled `sync prefix` rect diagnosis, `EnsureXrFlag` property
-  fallback (interop exposes `ExtraPatch_XR` as property; plain `GetField` missed it
-  — the `[xr] ExtraPatch_XR field not found` warning at 01:00 line 1269).
+## 3. Closed issues (with the discriminator that proved each)
 
-## File map
-- `ConversationUIRectXController_full.cs` — vanilla class (field offsets, rotation
-  helpers, coroutine d__27)
-- `Plugin.cs` — Harmony wiring, prefixes, `AttachDialogFollower`, `IsXrActive`
-  (stereo | VR-type | GameDataStore.XR props | one-shot isVREnabled), `DiagErr`,
-  setter tick carrier, `TryPatchXrGate`/`EnsureXrFlag` (ExtraPatch_XR force)
-- `DialogHeadFollow.cs` — follower `Step/Pump` (wall clock), `DialogFollowBinder`
-  (static `Poll` + Update), `SafeStereo`, dossier/exit/census telemetry,
-  `EnsureXrFlag` call from PollStatic, rect-read fallbacks
-- `NOTES.md`, `VR_DIALOG_PATCH.md`, `README_EXPERT.md` — doctrine + design + suspects
-- `FLIPXR_AND_XR_GATE.md` — LunarDump FlipXR mechanics + game XR gate + bundle facts
-- `runtime_dialog_log_excerpt.log` (21:42) + `runtime_dialog_log_excerpt_2026-12-28.log`
-  (01:00 run: xr=True sync fires, RuntimeUtilities ×1, orphan-log evidence) +
-  `runtime_dialog_log_excerpt_2026-12-28_0112.log` (01:12 run: FULL telemetry —
-  gate solved, `FIELD-NOT-FOUND` verdict, insts 0→3)
+- **P5 bed rode the follower** — sibling/OverlapSphere capture grabbed scene
+  meshes. Fix: `IsSceneProp` = Renderer with NO Canvas ancestor (bounds-size
+  caps failed: bed is ~2–3 m).
+- **P1 inter-instance desync** — 3 followers, independent lazy anchors.
+  Fix: shared-pose weld (cycle authorship) + active gate + re-snap.
+- **P2 mirrored text** — single-sided TMP in world space. Fix: 180°Y flip
+  (snap-time + 2 Hz recheck over rect children AND `_moves`).
+- **P3 perf** — per-frame hard snap ×3 + 15k-line `snap OK`/`hierarchy` log
+  flood + per-frame `FindObjectsOfTypeAll`. Fix: snap removed from prefix,
+  change-or-1 Hz log throttle, one-shot HashSets. FPS confirmed recovered.
+- **P9 recursive vanilla invoke** — `TryVanillaPlacement()` reflected into the
+  PATCHED Sync method; prefix returned false (body skipped) yet Invoke()
+  "succeeded" → follower skipped its own math. Fix: removed from continuous
+  path.
+- **P10 GetField-only camera** — xrCamera/worldCamera are properties on
+  wrappers; fell back to "first stereo camera". Fix: ResolveFieldOrProp.
+- **P11 per-line text escape** — Description spawned AFTER one-shot
+  CollectMoves. Fix: RefreshMoves 1 Hz ancestor scan.
+- **P12 overlay discards world writes** — overlay layout recomputes child
+  world poses every frame; rectPos pinned, dist≈layout. Proven by dist going
+  2.0→0.9 after unconditional flip. Fix: flip unconditionally at attach.
+- **P13 animator local-pose hold** — disabled at attach (1 animator found).
+- **Invisibility regression (13:05)** — Validate PREFIX-skip returned default
+  `false` → game hid the dialog. Fix: postfix instead (13:07).
 
-## Resource map (expert access)
-- Game: `C:\Users\User\Desktop\Docker_Containers\Lunar` (IL2CPP; BepInEx 6 be.697)
-- Live log: `Lunar/BepInEx/LogOutput.log` (overwritten each run; archive excerpts here)
-- IL2CPP dump: `Lunar_VR_Work/dump_full/dump.cs` (+ `il2cpp.h`, `stringliteral.json`)
-- Config: `Lunar/BepInEx/config/lunar.i18n.cfg` (`dialogDebug=true` already on)
-- Build: `cd lunar_i18n/work/i18nmod && dotnet build -c Release`
-  → deploy `bin/Release/netstandard2.1/LunarI18n.dll` → `Lunar/BepInEx/plugins/`
-- Bundle facts (encrypted, hashed names): mapping in
-  `lunar_i18n/tools/reconstruct_raws.py`; `extrapatch_xr` bundle is NOT on disk
-  (7 files = common, commonr18, vol1, title, freecamera + 2 non-bundle)
-- Crypto/keydump: `lunar_i18n/work/keydump/` (passwords incl. DLC map)
+## 3b. Expert rebuild (14:10 candidate) — acceptance checklist
 
-## i18n side-fix (01:26 build, same dll): the 解放条件 case
-Scene-select header 解放条件 stayed JP on first display and only registered after a
-few UI switches. Two mechanisms, both fixed in `Plugin.cs`:
-1. **Stale identity gate:** `FreshTranslate`'s ExpectedJp fragment-gate runs BEFORE
-   exact lookup; `ExpectedJp` is never cleared outside conversations. Any UI frame
-   that is a strict prefix of the last node line got silently returned-as-JP (no
-   LogMiss — the gate returns before TranslateOne). match_log proof: single
-   `IN: 解放条件 / OUT: 解放条件`, zero `IN→OUT: Unlock Conditions` entries ever.
-   Fix: gate condition now requires `!Map.ContainsKey(stripped)` — a complete
-   catalog key always wins over the stale-node gate.
-2. **Baked-label sweep gap:** serialized `m_text` never trips `set_text`; the
-   ScanTexts sweep only ran every 120 setter calls (rare on static screens).
-   Fix: throttled (~5 s) ScanTexts rider on `EncrypterCore.Update` postfix.
-   (`SceneManager.sceneLoaded` is an interop UnityAction<> field — += fails to
-   compile; the rider covers first-display instead.) Also fixed: `_pairsLoaded`
-   was never initialized → spurious "pairs reloaded" on first sweep.
-Expert ask: confirm no regression on the vertical-text `<rotate>` append path —
-the exact-key bypass only fires when the frame IS a whole key, so proportional
-fragments still route through the gate.
+Single authoritative driver (`PumpFromGameUpdate` in EncrypterCore.Update postfix,
+before scan throttle); ONE camera read / ONE anchor filter / ONE collision eval
+(10 Hz cache, 15 deg re-trigger) / ONE pose publish per update; three
+NotificationManager instances apply verbatim via `ApplyCentralPose` (weld).
+Camera selection validated: `[camcensus]` one-shot table (stereo / controller /
+main) + `[camcheck]` 1 Hz HMD-correlation line. Op counters in `[telemetry]`:
+expect cam=1/update, coll<=10/s, writes=3*instances. `LateUpdate` deleted;
+`InvokeRepeating` = 1 Hz stall watchdog only. Offline suite: PASS (weld variance
+0.00; snapshot desync 0.016 m; ops 3x down). Residual risks: stereo probe null
+-> stereo-root fallback; cached collision offset up to 100 ms.
 
-## Doctrine
-On IL2CPP, never ship a new carrier (MonoBehaviour, prefix tick, reflection field)
-without a heartbeat log at creation + first success/failure. "Silence" is not
-evidence of absence. Gates that can fail silently (stereoEnabled, GetField,
-TypeByName lazy wrappers, orphan ManualLogSource) must each log their exit
-reason, throttled.
+## 3c. Game placement spec (short form — full dump in GAME_PLACEMENT_SPEC.md)
+
+The game places the dialog **procedurally** (no Animator on the Conv controller):
+- FLAT (`SyncToCharacterScreenX` RVA 0x5F03B0): screen X = characterAnchor screen X
+  + `screenOffsetX` (px, negative=left, the authored left/right), scaled by
+  `flatBaseWidth/Height`, clamped by `uiWidthScreenPixels`.
+- XR (`SyncToCharacterWorldXR` RVA 0x5EF230): forward per `xrPlacementForwardMode`
+  (AnchorToXrCamera | ParentLocal), `xrForwardDistance` + `xrHeightOffset`,
+  `xrYawSign` anti-mirror compensation, then `ResolveXrPenetrationPosition`
+  (binary-search escape, layer/thickness/step/padding knobs).
+- It assumes a FIXED standing position around `characterAnchor`.
+
+**Our spec disregards the predefined pose**: while any follower is controlled the
+Sync prefix returns false; position is relative to the player
+(`camPos + anchorFwd*0.9 + up*0.05`), rotation view-plane (PitchBlend 0.15),
+avoidance = park + 2-pass push-out + 0.6 m lateral reject around characterAnchor,
+and every `Canvas - Conv*` root of every instance chain welded to one pose.
+
+### Current issues
+1. 16:41 escaped-instance "hallway text" (watch `[weld] uiCaches=`).
+2. Collider-free 0.6 m anchor reject added — verify clipping in headset.
+3. Mirror locked: yaw-base + Y180 latch (det>0).
+4. TMP rotation authority must stay AlignFacing-only (position-only `_moves` replay).
+
+### Debug log map
+`[camcheck]` 1 Hz camera+op rates · `[weld]` coverage · `[facetext]` facing proof ·
+`[dialog] follow` pose write-back (wr≈0) · `[canvas] attach` canvas map.
+All under `dialogDebug=true`.
+
+## 4. Bug history since 13:07 (HISTORICAL — superseded by ledger 16:4x/17:2x state) (theory + evidence) and CURRENT state (13:22)
+
+**13:15 mirror fix**: billboard used `LookRotation(cam.forward)` — panel +Z
+pointed AWAY from the player, so the symmetric box read fine but single-sided
+TMP showed its mirrored back face. Now `LookRotation(toCam)` faces the viewer.
+
+**13:20 freeze proof (tp/wr/dt probe)**: `wr=0.00` (writes stick), `dt` normal,
+`tp≈0.36` (computed target MOVES) yet `rectPos` pinned → the shared-pose
+CONSUME branch overwrote the moving target with a stale published pose.
+Root cause: `_pumpCycle` only advances inside `Pump()`; if `Pump` doesn't fire
+on a run, `_sharedCycle == _pumpCycle` stays true forever and every follower
+consumes the FIRST published (spawn) pose → "spawns where you look, then
+freezes" + mirrored/rolled old rotation.
+
+**13:22 fix**: authorship moved off `_pumpCycle` onto an 8 ms wall-clock window
+(`Ms() - _sharedFrameMs < 8` → consume, else publish). Pump-independent,
+~125 Hz ceiling (no 20 Hz artefact), stacked instances still weld.
+
+**CURRENT (13:22, awaiting headset test)**: expected visible + facing viewer +
+`rectPos` chasing `camPos` at dist≈0.9 + `wr=0.00` + `tp≈0` after settle.
+Residual suspects if mirrored persists: nested-canvas rotation (harmonize
+flattens scale/mode only), or the facing-flip heuristic double-flipping a now
+correct panel (threshold `< -0.2` should prevent; verify via `ay`/`cy`).
+
+OLD 13:07 section (Validate postfix) superseded: visibility restored, weld
+restored; freeze was the shared-pose cycle, fixed 13:22.
+
+The per-frame writer is `Validate()` (proven: `wr=` same-tick readback probe
+showed pinned readbacks before suppression and `wr=0.00` after the 13:03
+prefix-skip, at which point writes stuck but the dialog hid). The 13:07 build
+runs the body (visibility intact) and re-asserts the pose in the postfix.
+
+**Awaiting headset verification.** Expected: visible + `rectPos` chasing
+`camPos` at `dist≈0.9`, `wr=0.00`, `ay`→`cy` on turns.
+If `wr` still nonzero with the postfix in place, remaining writer candidates,
+in order: `WaitXRCheckedThenRefreshXrCamera` coroutine (re-places on XR
+ready), a nested-canvas CanvasScaler/layout rebuild, or the text sibling's own
+layout. Next probe would extend `wr=` to read back after one frame
+(`wr1=`) to separate same-tick from next-tick overwrites.
+
+## 5. Telemetry legend (`[dialog] follow rect=` line)
+
+Current format: `rect= rectPos= camPos= dist= snap= wr=`
+- `snap` = InitializeAndSnap count (≈1 per dialog; per-frame growth = bug)
+- `wr` = |written pose − readback pose| same tick (0.00 = sticks)
+- Legacy fields `cone/blocked/cy/ay/tp/dt/carrier` exist ONLY in ≤13:2x excerpts.
+Full per-line dictionary (incl. `[weld]`, `[facetext]`, `[camcensus]`, `[vrdbg]`):
+**TELEMETRY_DICTIONARY.md**.
+
+Other lines: `[dialog] attach inst=… rect=…` (one-shot per instance),
+`[canvas] attach …` (full canvas map: mode/sort/root/chain/wpos/wscale),
+`[dialog] animators disabled on rect (n)`, `snap OK` (throttled), `poll hb`.
+
+## 6. Config (`BepInEx/config/lunar.i18n.cfg`, section `[dialog]`)
+
+| key | value | purpose |
+|---|---|---|
+| dialogDistance | 0.9 | reading distance (m) |
+| dialogHeightBias | 0.05 | lift above eye line |
+| dialogFollowK | 6 | damping rate (1/s) |
+| dialogConeDeg | 20 | half-angle; soft-pull inside, full-k ease outside |
+| dialogPitchBlend | 0.15 | 0=yaw-only billboard |
+| dialogDebug | true | verbose telemetry |
+| dialogForceFollow | true (desktop) | IsXrActive short-circuit |
+| dialogWorldSpaceForce | false | gates debug extras only (flip is unconditional) |
+| debugFreeCam | true | test fly-cam (InputSystem Keyboard/Mouse; `` ` `` backquoteKey toggle, no ESC unlock; default-inactive) |
+
+VR/real gameplay: ForceFollow/WorldSpaceForce/FreeCam all false.
+
+## 7. Test matrix (fresh launch each)
+
+1. VR: turn 360°, strafe L/R → box visible, welded text, dist≈0.9, wr=0.00.
+2. Multi-line conv: each new line captured ≤1 s, oriented correctly.
+3. Hide→reactivate: re-snap, no stale pose.
+4. Scene-select: cursor free until `` pressed (freecam default-inactive).
+5. Perf: no per-frame snap lines; log ≤ few Hz.
+
+## 8. Expert asks (highest-value reviews)
+
+1. Harmony **postfix ordering guarantee** on IL2CPP for `Validate()` — is the
+   postfix guaranteed after the body within the same call? (Assumed yes.)
+2. If pin returns: design the `wr1=` next-tick probe vs patching
+   `WaitXRCheckedThenRefreshXrCamera` directly.
+3. Shared-pose authorship under multi-carrier (keepalive vs sync prefix):
+   first-authoritative-per-cycle is assumed; any race if carriers interleave?
+4. `_moves` welding of spawned sibling text under nested-canvas scale
+   flattening: offset math assumes uniform scale — verify vs wscale dump.
+5. Whether disabling Animators globally on the Conv hierarchy regresses any
+   presentation the studio ships (slide-in), or whether channels should be
+   isolated instead.

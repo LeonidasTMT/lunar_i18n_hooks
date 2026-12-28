@@ -15,9 +15,9 @@ def damp_k(dt):
     return 1.0 - math.exp(-K * dt)
 
 def poll_attach_gate(now_ms, last_maint_ms, rect_present=True):
-    # PollStatic(true) = unthrottled attach check; maintenance throttled 300ms
-    # expert 11:30: attach now depends on rect presence (was a tautology)
-    return bool(rect_present), (now_ms - last_maint_ms >= 300)
+    # PollStatic(true) = unthrottled attach check; maintenance throttled 300ms;
+    # rect_present=False models the hidden-popup attach gate (never attach/driven)
+    return rect_present, (now_ms - last_maint_ms >= 300)
 
 results = []
 
@@ -44,17 +44,26 @@ results.append(("T4 damp k in (0,0.12)", 0.0 < k < 0.12))
 ok2 = poll_attach_gate(300, 0)[1] and poll_attach_gate(100000, 0)[1]
 results.append(("T5 wall-clock gates independent of Time", ok2))
 
-# T6: cone lazy-follow recenter threshold sane (20 deg half-angle)
-cone = 20.0
-results.append(("T6 cone threshold", cone == 20.0))
+# T6: cone lazy-follow recenter threshold sane (35 deg)
+cone = 35.0
+results.append(("T6 cone threshold", cone == 35.0))
 
-# T7: shared-pose per-pump-cycle authorship (mirror of _pumpCycle/_sharedCycle)
-def cycle_step(shared_cycle, pump_cycle, pose_shared=True):
-    if pose_shared and shared_cycle == pump_cycle:
-        return "consume"
-    return "publish"
-a = cycle_step(-1, 1); b = cycle_step(1, 1); c = cycle_step(1, 2)
-results.append(("T7 cycle authorship publish/consume", a == "publish" and b == "consume" and c == "publish"))
+def is_key_glyph(s):
+    if not s or len(s) > 4: return False
+    alpha = False
+    for c in s:
+        if ('A' <= c <= 'Z') or ('a' <= c <= 'z'): alpha = True
+        elif not (('0' <= c <= '9') or c in ' +-'): return False
+    return alpha
+
+# T7: key-glyph guard (settings UI hints)
+ok7 = is_key_glyph("O") and is_key_glyph("P") and is_key_glyph("ESC") and not is_key_glyph("つぎ") and not is_key_glyph("Previous")
+results.append(("T7 key-glyph guard O/P/ESC pass, JP+long-EN no", ok7))
+
+fails = [n for n, ok in results if not ok]
+for n, ok in results:
+    print(("PASS" if ok else "FAIL"), n)
+print("OFFLINE FOLLOW TESTS:", "ALL PASS" if not fails else "FAILURES: " + ", ".join(fails))
 
 # T8: reactivation re-snap semantics (mirror of _wasActive gate)
 def should_resnap(was_active, active):
@@ -68,6 +77,7 @@ results.append(("T8 reactivation resnap", should_resnap(True, False) == (False, 
 results.append(("T9 hidden popup never driven",
                 poll_attach_gate(150, 0, rect_present=False)[0] is False
                 and poll_attach_gate(150, 0)[0] is True))
+
 
 fails = [n for n, ok in results if not ok]
 for n, ok in results:

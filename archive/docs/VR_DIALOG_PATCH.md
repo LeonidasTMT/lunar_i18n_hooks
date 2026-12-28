@@ -1,3 +1,5 @@
+> **HISTORICAL** — original design doc (LateUpdate follower, prefix-false, cone 55). Superseded by centralised 14:10+ architecture; retained as revert-design reference.
+
 # VR Dialog Box — Head-Locked Follow Patch Design
 
 ## Problem
