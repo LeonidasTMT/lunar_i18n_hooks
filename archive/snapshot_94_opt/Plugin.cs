@@ -360,6 +360,8 @@ namespace LunarI18n
             // raw key names — never JP keys — so they must pass through verbatim instead
             // of fragment-matching into longer lines (the STOPS/VERTICAL nonsense).
             if (IsKeyGlyph(stripped)) { __0 = stripped; return; }
+            // no identity yet (pre-hook prologue / failed enter): capture from live AM
+            if (string.IsNullOrEmpty(ExpectedJp)) TryLazyIdentity(stripped);
             // TMP native typewriter only sends the first frame to set_text; resolve
             // 1-2 char candidates against the live node's full Conv.What/WhatLove string
             int id = InstId(__instance);
@@ -1161,14 +1163,18 @@ namespace LunarI18n
                 bool love = ReadLoveFlag();
                 object conv = FindConvData(eventState, "Conv");
                 object conv2 = FindConvData(eventState, "ConvRoute2");
-                string what = ReadListField(conv, "What");
-                string wlove = ReadListField(conv, "WhatLove");
-                string what2 = ReadListField(conv2, "What");
-                string wlove2 = ReadListField(conv2, "WhatLove");
-                // love-route scenes: all lines come from the WhatLove half (fairly obvious
-                // to the engine via AnimatorManager.Love), so cache that as primary
-                ExpectedJp = love ? FirstNonEmpty(wlove, wlove2, what) : FirstNonEmpty(what, what2);
-                ExpectedJpLove = FirstNonEmpty(wlove, wlove2);
+                string[] what = ReadWhatArray(conv, "What");
+                string[] wlove = ReadWhatArray(conv, "WhatLove");
+                string[] what2 = ReadWhatArray(conv2, "What");
+                string[] wlove2 = ReadWhatArray(conv2, "WhatLove");
+                // route truth = engine evidence first (which half the lines prefix),
+                // AnimatorManager.Love flag as fallback
+                love = DecideLove(what, wlove, what2, wlove2, love, null);
+                ExpectedJp = love ? FirstOfAny(wlove, wlove2, what) : FirstOfAny(what, what2);
+                ExpectedJpLove = FirstOfAny(wlove, wlove2);
+                if (_debugOn)
+                    Log.LogInfo("[identity] enter: half=" + (love ? "LOVE" : "NORMAL")
+                        + " whatN=" + (what == null ? -1 : what.Length) + " wloveN=" + (wlove == null ? -1 : wlove.Length));
                 // telemetry BEFORE any dictionary use — Map.ContainsKey(null) throws
                 if (string.IsNullOrEmpty(ExpectedJp))
                 {
@@ -1179,22 +1185,7 @@ namespace LunarI18n
                         + ", conv2=" + (conv2 == null ? "null" : conv2.GetType().Name) + ")";
                     if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogWarning(msg); }
                 }
-                ExpectedKey = !string.IsNullOrEmpty(ExpectedJp) && Map.ContainsKey(ExpectedJp) ? ExpectedJp : null;
-                IdentityTailKey = null;
-                if (ExpectedKey == null && !string.IsNullOrEmpty(ExpectedJp))
-                {
-                    string bestTail = null;
-                    foreach (var kv in Map)
-                    {
-                        string k = kv.Key;
-                        if (k.Length >= 2 && k.Length <= ExpectedJp.Length
-                            && ExpectedJp.StartsWith(k)
-                            && ExpectedJp.Length - k.Length <= 3
-                            && (bestTail == null || k.Length > bestTail.Length))
-                            bestTail = k;
-                    }
-                    IdentityTailKey = bestTail;
-                }
+                ApplyIdentityCore(ExpectedJp);
                 if (!string.IsNullOrEmpty(ExpectedJp) && _debugOn)
                 {
                     string flat = ExpectedJp.Replace("\n", " | ");
@@ -1228,6 +1219,126 @@ namespace LunarI18n
         {
             foreach (var x in s) if (!string.IsNullOrEmpty(x)) return x;
             return null;
+        }
+        private static string FirstOf(params string[] s)
+        {
+            foreach (var x in s) if (!string.IsNullOrEmpty(x)) return x;
+            return null;
+        }
+        private static string FirstOfAny(params string[][] lists)
+        {
+            foreach (var a in lists)
+                if (a != null) foreach (var x in a) if (!string.IsNullOrEmpty(x)) return x;
+            return null;
+        }
+
+        // Il2Cpp List<string> reader: What/WhatLove are PROPERTIES over NativeFieldInfoPtr
+        // typed Il2Cpp List (no System IList) -> Count + get_Item indexer.
+        private static string[] ReadWhatArray(object conv, string name)
+        {
+            if (conv == null) return null;
+            try
+            {
+                var t = conv.GetType();
+                object list = null;
+                var pv = t.GetProperty(name, FieldFlags);
+                if (pv != null) { try { list = pv.GetValue(conv, null); } catch { list = null; } }
+                if (list == null)
+                {
+                    var fv = t.GetField(name, FieldFlags);
+                    if (fv != null) { try { list = fv.GetValue(conv); } catch { list = null; } }
+                }
+                if (list == null) return null;
+                var lt = list.GetType();
+                var ip = lt.GetMethod("get_Item");
+                var cp = lt.GetProperty("Count");
+                if (ip == null || cp == null) return null;
+                int n = 0;
+                var cv = cp.GetValue(list, null);
+                if (cv is int ci) n = ci;
+                if (n <= 0 || n > 4096) return null;
+                var arr = new string[n];
+                for (int i = 0; i < n; i++) arr[i] = ip.Invoke(list, new object[] { i }) as string;
+                return arr;
+            }
+            catch { return null; }
+        }
+
+        // direct engine evidence: which half does the live typewriter text prefix-match?
+        private static int BestHalf(string[] arr, string live)
+        {
+            if (arr == null || string.IsNullOrEmpty(live)) return 0;
+            int best = 0;
+            foreach (var e in arr)
+                if (e != null && e.StartsWith(live) && e.Length > best) best = e.Length;
+            return best;
+        }
+        private static bool DecideLove(string[] what, string[] wlove, string[] what2, string[] wlove2, bool flag, string live)
+        {
+            if (!string.IsNullOrEmpty(live))
+            {
+                int bestN = System.Math.Max(System.Math.Max(BestHalf(what, live), BestHalf(what2, live)), 0);
+                int bestL = System.Math.Max(System.Math.Max(BestHalf(wlove, live), BestHalf(wlove2, live)), 0);
+                if (bestL > bestN) return true;
+                if (bestN > bestL) return false;
+            }
+            return flag;
+        }
+
+        // shared identity application: ExpectedJp -> ExpectedKey / IdentityTailKey
+        private static void ApplyIdentityCore(string jp)
+        {
+            ExpectedKey = !string.IsNullOrEmpty(jp) && Map.ContainsKey(jp) ? jp : null;
+            IdentityTailKey = null;
+            if (ExpectedKey == null && !string.IsNullOrEmpty(jp))
+            {
+                string bestTail = null;
+                foreach (var kv in Map)
+                {
+                    string k = kv.Key;
+                    if (k.Length >= 2 && k.Length <= jp.Length
+                        && jp.StartsWith(k)
+                        && jp.Length - k.Length <= 3
+                        && (bestTail == null || k.Length > bestTail.Length))
+                        bestTail = k;
+                }
+                IdentityTailKey = bestTail;
+            }
+        }
+
+        private static long _lastLazyMs;
+        // pre-hook / failed-capture fallback: pull identity from the live AnimatorManager
+        private static void TryLazyIdentity(string live)
+        {
+            long now = System.Environment.TickCount;
+            if (now - _lastLazyMs < 250) return;
+            _lastLazyMs = now;
+            try
+            {
+                var amT = AccessTools.TypeByName("AnimatorManager");
+                if (amT == null) return;
+                var convF = amT.GetField("conv", FieldFlags);
+                var loveF = amT.GetField("Love", FieldFlags);
+                foreach (var mb in UnityEngine.Resources.FindObjectsOfTypeAll<MonoBehaviour>())
+                {
+                    if (mb == null || mb.GetType() != amT) continue;
+                    object conv = convF != null ? convF.GetValue(mb) : null;
+                    if (conv == null) continue;
+                    bool flag = loveF != null && loveF.GetValue(mb) is bool b && b;
+                    string[] what = ReadWhatArray(conv, "What");
+                    string[] wlove = ReadWhatArray(conv, "WhatLove");
+                    bool love = DecideLove(what, wlove, null, null, flag, live);
+                    string jp = love ? FirstOfAny(wlove, what) : FirstOfAny(what, wlove);
+                    if (string.IsNullOrEmpty(jp)) continue;
+                    ExpectedJp = jp;
+                    ExpectedJpLove = FirstOfAny(wlove);
+                    ApplyIdentityCore(jp);
+                    if (_debugOn)
+                        Log.LogInfo("[identity] lazy: half=" + (love ? "LOVE" : "NORMAL") + " flag=" + flag + " live=" + live.Substring(0, System.Math.Min(10, live.Length)));
+                    return;
+                }
+            }
+            catch { }
         }
 
         private static bool ReadLoveFlag()
