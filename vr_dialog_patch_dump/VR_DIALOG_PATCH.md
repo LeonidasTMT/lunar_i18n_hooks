@@ -16,7 +16,7 @@ at it from a "third-person cuck" angle — exactly the complaint.
 Box appears where the user is **facing**, at reading distance, upright and damped:
 - position = head/camera + yaw-only forward * `distance` (+ small height bias)
 - rotation = face the camera (yaw-damped; optional 20% pitch)
-- lazy recenter: hold until head yaw leaves a ±35° cone, then glide back (reduces sickness)
+- lazy recenter: hold until head yaw leaves the cone (±35° orig, ±55° at 11:24), then glide back (reduces sickness)
 
 ## Patch plan (BepInEx + Harmony, lands in `Lunar_VR_Work/i18nmod` or a sibling `lunavrmod`)
 

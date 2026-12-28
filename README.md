@@ -5,7 +5,26 @@ fixed in VR; patch must smoothly camera-follow (damped, lazy cone, no snap, no
 clipping). Read `vr_dialog_patch_dump/README_EXPERT.md` for suspect ranks and
 `vr_dialog_patch_dump/FLIPXR_AND_XR_GATE.md` for how the game's XR flag is forced.
 
-## LIVE STATUS (2026-12-28, post-01:12 run) — read this first
+## LIVE STATUS (2026-12-28, post-11:24 build) — read this first
+
+Head-follow WORKS in VR and desktop-test mode. Current architecture + open
+issues live in `vr_dialog_patch_dump/README_EXPERT.md` § "Current status & open
+issues". Headline state:
+- Carriers: SyncToCharacter* prefix (vanilla suppressed), EncrypterCore.Update
+  postfix, 300 ms binder poll; wall-clock throttles only.
+- 3 stacked NotificationManager instances weld via shared static pose
+  (50 ms publish window); attach gated on activeInHierarchy + re-snap.
+- Lazy cone half-angle now 55° (110° total, VR H-FOV parity); FollowK=6 ease.
+- Desktop test flags: dialogForceFollow / dialogWorldSpaceForce / debugFreeCam
+  (free-cam = InputSystem devices, ` toggle, default-inactive).
+- Facing fix: TMP children opposing camera get 180° Y flip at snap.
+- Perf: per-frame hard snap removed; snap/LogHierarchy throttled to change-or-1Hz;
+  harmonize/dump one-shot HashSets.
+- KNOWN RESIDUALS: notificationAnimator local-pose writes (jitter → disable
+  Animator on driven rect), 50 ms window authorship micro-jitter, dialogDebug
+  1 Hz line volume.
+
+## Historical (2026-12-28, post-01:12 run)
 
 ### 01:12 run — FIRST fully-visible telemetry run. Verdict + expert ask:
 ```

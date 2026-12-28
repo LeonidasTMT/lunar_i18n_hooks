@@ -43,9 +43,9 @@ results.append(("T4 damp k in (0,0.12)", 0.0 < k < 0.12))
 ok2 = poll_attach_gate(300, 0)[1] and poll_attach_gate(100000, 0)[1]
 results.append(("T5 wall-clock gates independent of Time", ok2))
 
-# T6: cone lazy-follow recenter threshold sane (35 deg)
-cone = 35.0
-results.append(("T6 cone threshold", cone == 35.0))
+# T6: cone lazy-follow recenter threshold sane (55 deg half-angle)
+cone = 55.0
+results.append(("T6 cone threshold", cone == 55.0))
 
 fails = [n for n, ok in results if not ok]
 for n, ok in results:
