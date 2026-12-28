@@ -1791,6 +1791,11 @@ namespace LunarI18n
         // canvases are rescaled so the box reads ~0.7 m wide at 0.9 m distance.
         // One-shot canvas map: every active canvas with name/root/chain/mode/scale.
         // Reveals nested-canvas scalers and foreign roots that break rigid drives.
+        private static string RootName(Transform t)
+        {
+            try { while (t.parent != null) t = t.parent; return t.name; } catch { return "?"; }
+        }
+
         internal static void DumpCanvases(string tag)
         {
             try
@@ -1804,7 +1809,7 @@ namespace LunarI18n
                     var p = go.transform.parent; int d = 0;
                     while (p != null && d++ < 6) { chain = p.name + "/" + chain; p = p.parent; }
                     Log.LogInfo("[canvas] " + tag + " name=" + cv.name + " mode=" + cv.renderMode +
-                        " sort=" + cv.sortingOrder + " root=" + (cv.root != null ? cv.root.name : "?") +
+                        " sort=" + cv.sortingOrder + " root=" + RootName(t) +
                         " chain=" + chain +
                         " wpos=" + (rt != null ? rt.position.ToString() : "-") +
                         " wscale=" + (rt != null ? rt.lossyScale.ToString() : "-"));
@@ -1833,7 +1838,7 @@ namespace LunarI18n
                         if (p == rootRt) { under = true; break; }
                     if (!isRoot && !under)
                     {
-                        string nm = (cv.name + " " + (cv.root != null ? cv.root.name : "")).ToLowerInvariant();
+                        string nm = (cv.name + " " + RootName(t)).ToLowerInvariant();
                         if (!nm.Contains("conv") && !nm.Contains("popup") && !nm.Contains("notif") && !nm.Contains("dialog")) continue;
                         // foreign conv root: weld it under the driven root, keep world pose
                         try { t.SetParent(rootRt, true); } catch { continue; }
