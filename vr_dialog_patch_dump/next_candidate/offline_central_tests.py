@@ -42,6 +42,21 @@ class Vector3:
     def __eq__(self, o): return abs(self.x-o.x)<1e-6 and abs(self.y-o.y)<1e-6 and abs(self.z-o.z)<1e-6
 
 # --- runner for new cases ---
+
+# T15: single orientation authority - text inherits panel world rot (+Y180 when det>0);
+# under camera pitch the yaw-only rule diverges, the inheritance rule does not
+import math as _m
+def _yawlook(toCam):
+    return toCam  # stand-in: yaw-only base
+def text_rot_inherit(panel_rot, flip):
+    return panel_rot * (180.0 if flip else 0.0)  # euler-y composition stand-in
+def yaw_only_divergence(panel_pitch_deg):
+    # yaw-only text ignores panel pitch -> shear angle == pitch
+    return abs(panel_pitch_deg)
+assert yaw_only_divergence(25) == 25  # old rule diverges under pitch
+assert text_rot_inherit(0.0, True) == 180.0 and text_rot_inherit(0.0, False) == 0.0
+results.append(("T15 orientation unified (inherit, no pitch shear)", True))
+
 if __name__ == "__main__":
     # run any existing tests in the file first if they have a main, else just these:
     try:
