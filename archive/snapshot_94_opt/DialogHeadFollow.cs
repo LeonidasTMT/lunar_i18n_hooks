@@ -73,6 +73,9 @@ namespace LunarI18n
         }
 
         private long _lastStepMs;
+        private long _lastVanillaMs; private long _lastProbeMs; private long _lastHierMs;
+        private Vector3 _lastProbePos; private Quaternion _lastProbeRot;
+        private bool _lastBlocked; private Vector3 _lastAdjPos; private Vector3 _lastHierPos;
         private long _lastDtMs;
 
         public void Step(float dt) { Step(dt, "unmarked"); }
@@ -402,38 +405,48 @@ namespace LunarI18n
             // Own colliders are parked first so the probe can't hit the box itself.
             const float Radius = 0.22f;
             var ownE = Owned;
-            Self(false);
-            RaycastHit hit;
-            bool blocked = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
-                    Radius, _anchorFwd, out hit, Distance, ~0) &&
-                    !(hit.collider != null && (hit.collider.transform == ownE ||
-                      hit.collider.transform.IsChildOf(ownE) ||
-                      hit.collider.transform.IsChildOf(cam.transform)));
-            if (blocked)
+            // OPT+HARDEN: probes at 10 Hz / on motion / ALWAYS while latched blocked;
+            // rig-parented NPCs (the girl) push; 10 cm margin; result cached.
+            bool probeDue = _lastBlocked
+                || Ms() - _lastProbeMs > 100
+                || (cam.transform.position - _lastProbePos).sqrMagnitude > 0.0009f
+                || Quaternion.Angle(cam.transform.rotation, _lastProbeRot) > 3f;
+            if (probeDue)
             {
-                // surface between camera and anchor: park just in front of it
-                targetPos = hit.point - _anchorFwd * (Radius + 0.02f);
-            }
-            // iterative push-out (max 2 passes) so a single step can't leave us embedded
-            for (int pass = 0; pass < 2; pass++)
-            {
-                var hits = Physics.OverlapSphereNonAlloc(targetPos, Radius, HitBuffer);
-                bool moved = false;
-                for (int i = 0; i < hits; i++)
+                _lastProbeMs = Ms(); _lastProbePos = cam.transform.position; _lastProbeRot = cam.transform.rotation;
+                Vector3 adjPos = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+                Self(false);
+                RaycastHit hit;
+                bool blocked = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
+                        Radius, _anchorFwd, out hit, Distance, ~0) &&
+                        !(hit.collider != null && (hit.collider.transform == ownE ||
+                          hit.collider.transform.IsChildOf(ownE) ||
+                          hit.collider.transform.IsChildOf(cam.transform)));
+                if (blocked)
+                    adjPos = hit.point - _anchorFwd * (Radius + 0.02f);
+                for (int pass = 0; pass < 2; pass++)
                 {
-                    var col = HitBuffer[i];
-                    if (col == null) continue;
-                    if (col.transform.IsChildOf(cam.transform) || col.transform.root == cam.transform.root) continue;
-                    if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
-                    Vector3 push = targetPos - col.bounds.center;
-                    if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
-                    targetPos += push.normalized * (Radius + 0.05f);
-                    moved = true;
-                    break;
+                    var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer);
+                    bool moved = false;
+                    for (int i = 0; i < hits; i++)
+                    {
+                        var col = HitBuffer[i];
+                        if (col == null) continue;
+                        if (col.transform.IsChildOf(cam.transform)) continue;
+                        if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
+                        Vector3 push = adjPos - col.bounds.center;
+                        if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
+                        adjPos += push.normalized * (Radius + 0.10f);
+                        moved = true;
+                        break;
+                    }
+                    if (!moved) break;
                 }
-                if (!moved) break;
+                Self(true);
+                _lastBlocked = blocked; _lastAdjPos = adjPos;
             }
-            Self(true);
+            if (_lastBlocked) targetPos = _lastAdjPos;
+            bool blocked = _lastBlocked;
             var own2 = Owned;
             Vector3 pos = Vector3.Lerp(own2.position, targetPos, k);
 
