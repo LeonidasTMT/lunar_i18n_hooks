@@ -157,3 +157,15 @@ never entered _moves and stayed at the game anchor while the box followed
 (screenshot 11:56). Fix: RefreshMoves() 1 Hz ancestor TMP scan adds unseen
 text to _moves; FixFacingRecheck extended to _moves entries (spawned text is
 a sibling of the rect, not a child).
+
+## P12 — Overlay canvas discards world writes  [FIXED 12:35, log-proven]
+12:29 run log: rectPos pinned at the layout anchor while cone swept 5→54°,
+dist≈2.0 (layout distance, not 0.9) despite Step computing a valid
+cam+anchor*0.9 target every keepalive tick. Root cause: with
+dialogWorldSpaceForce=false the conv canvas stayed ScreenSpaceOverlay; an
+overlay canvas recomputes child world poses from its layout each frame and
+silently overwrites SetPositionAndRotation. The 11:24 "followed the head"
+behavior only existed because the flip was ON then; VR is unaffected because
+the game flips its own canvas (ForceWorldCanvas early-returns).
+Fix: ForceWorldCanvas + rigid retarget + harmonize now UNCONDITIONAL at
+attach; the flag only gates debug extras (DumpCanvases/forced log).

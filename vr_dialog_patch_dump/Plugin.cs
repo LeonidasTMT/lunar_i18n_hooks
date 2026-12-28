@@ -1881,15 +1881,22 @@ namespace LunarI18n
             // hidden popup instance: never drive it (independent damping desyncs box vs text)
             if (!rect.gameObject.activeInHierarchy) return null;
             if (_attachLogged.Add(rect.gameObject.GetInstanceID()))
+            {
                 Log.LogInfo("[dialog] attach inst=" + rect.gameObject.GetInstanceID() + " rect=" + rect.name);
+                DumpCanvases("attach"); // canvas map independent of ForceWorldSpace gate
+            }
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
-            if (ForceWorldSpace) ForceWorldCanvas(rect);
+            // UNCONDITIONAL (12:3x): the WorldSpace flip is a functional prerequisite,
+            // not cosmetic parity — an Overlay canvas recomputes the rect's world pose
+            // from its layout every frame and silently discards SetPositionAndRotation
+            // (rectPos pinned, dist≈layout). VR already flips its own canvas; this
+            // early-returns there. ForceWorldSpace now only gates the debug extras.
+            ForceWorldCanvas(rect);
             // Rigid-body drive: the conversation TEXT may live outside the driven rect
             // (several Popup Notification instances share one "Canvas - Conv" root).
             // Driving the root canvas transform moves box+text+popups as one body.
-            if (ForceWorldSpace)
             {
                 var cvT = rect.GetComponentInParent<Canvas>();
                 var rootRt = cvT != null ? cvT.transform as RectTransform : null;
