@@ -850,6 +850,7 @@ namespace LunarI18n
         internal static bool ForceFollow;
         internal static bool DebugFreeCam;
         private static bool _camInit;
+        private static bool _camActive;   // opt-in: cursor stays free until ` is pressed
         private static float _camYaw, _camPitch;
         private static long _camLastMs;
 
@@ -864,24 +865,28 @@ namespace LunarI18n
             var cam = Camera.main;
             if (cam == null) return;
             var tr = cam.transform;
-            if (!_camInit)
+            // ` toggles: OFF by default so menus/scene-select keep their cursor
+            if (Input.GetKeyDown(KeyCode.BackQuote))
             {
-                _camInit = true;
-                _camYaw = tr.eulerAngles.y; _camPitch = tr.eulerAngles.x;
-                _camLastMs = DialogHeadFollow.Ms();
-                Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
-                Log.LogInfo("[freecam] test cam: WASD+QE move, mouse look, Shift turbo, ` unlock (mousePresent="
-                    + Input.mousePresent + ")");
+                _camActive = !_camActive;
+                Cursor.lockState = _camActive ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !_camActive;
+                if (_camActive)
+                {
+                    _camYaw = tr.eulerAngles.y; _camPitch = tr.eulerAngles.x;
+                    _camLastMs = DialogHeadFollow.Ms();
+                    if (!_camInit)
+                    {
+                        _camInit = true;
+                        Log.LogInfo("[freecam] test cam ON: WASD+QE move, mouse look, Shift turbo, ` off (mousePresent="
+                            + Input.mousePresent + ")");
+                    }
+                }
             }
+            if (!_camActive) return;
             long now = DialogHeadFollow.Ms();
             float dt = Mathf.Clamp((now - _camLastMs) / 1000f, 0f, 0.1f);
             _camLastMs = now;
-            if (Input.GetKeyDown(KeyCode.BackQuote))
-            {
-                bool lockNow = Cursor.lockState != CursorLockMode.Locked;
-                Cursor.lockState = lockNow ? CursorLockMode.Locked : CursorLockMode.None;
-                Cursor.visible = !lockNow;
-            }
             bool locked = Cursor.lockState == CursorLockMode.Locked;
             if (locked)
             {
