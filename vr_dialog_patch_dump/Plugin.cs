@@ -103,6 +103,8 @@ namespace LunarI18n
                 "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;
             ForceFollow = Config.Bind("dialog", "dialogForceFollow", false,
                 "desktop test: attach head-follow without the XR gate (follows Camera.main)").Value;
+            ForceWorldSpace = Config.Bind("dialog", "dialogWorldSpaceForce", false,
+                "desktop test: flip the conversation canvas to WorldSpace (mimics VR 6DOF); DISABLE for real gameplay").Value;
             DebugFreeCam = Config.Bind("dialog", "debugFreeCam", false,
                 "desktop test: wire the game's FreeCamera onto Main Camera (Look/Move/Zoom actions)").Value;
             try
@@ -848,6 +850,7 @@ namespace LunarI18n
         }
         private static int patchTryCounter = 0;
         internal static bool ForceFollow;
+        internal static bool ForceWorldSpace;
         internal static bool DebugFreeCam;
         private static bool _camInit;
         private static bool _camActive;   // opt-in: cursor stays free until ` is pressed
@@ -1782,12 +1785,32 @@ namespace LunarI18n
             }
         }
 
+        // Desktop-test parity with VR: the conversation canvas ships ScreenSpaceOverlay
+        // on flat display; in VR the world placement path implies world-space rendering.
+        // Flipping it makes the desktop head-follow visually truthful. Pixel-authored
+        // canvases are rescaled so the box reads ~0.7 m wide at 0.9 m distance.
+        internal static void ForceWorldCanvas(RectTransform rect)
+        {
+            try
+            {
+                var cv = rect.GetComponentInParent<Canvas>();
+                if (cv == null || cv.renderMode == RenderMode.WorldSpace) return;
+                cv.renderMode = RenderMode.WorldSpace;
+                var rt = cv.GetComponent<RectTransform>();
+                if (rt != null && rt.sizeDelta.x > 1f)
+                    cv.transform.localScale = Vector3.one * (0.7f / rt.sizeDelta.x);
+                Log.LogInfo("[dialog] canvas forced WorldSpace for desktop test (scale=" + cv.transform.localScale.x.ToString("F4") + ")");
+            }
+            catch (System.Exception e) { Log.LogWarning("[dialog] ForceWorldCanvas err: " + e.Message); }
+        }
+
         internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
         {
             if (rect == null) return null;
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
+            if (ForceWorldSpace) ForceWorldCanvas(rect);
             // explicit registration: IL2CPP may never fire OnEnable on injected
             // MonoBehaviours, so the Active pump list is filled HERE, not by lifecycle
             if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);

@@ -117,6 +117,8 @@ instrumented (`sync prefix: … rf=… rectVal=…` + `AccessTools.Field` fallba
    rect read is the remaining silent exit (now diagnosed + fallback-hardened).
 
 ## Config knobs (BepInEx cfg, section `[dialog]`)
+- `dialogWorldSpaceForce=true` → flips the conversation canvas ScreenSpaceOverlay→WorldSpace
+  (VR-parity for desktop; rescales pixel-authored canvas to ~0.7 m wide). DISABLE for real gameplay.
 `dialogDebug=true` (default on), `dialogDistance=0.9`, `dialogHeightBias=0.05`,
 `dialogFollowK=6`, `dialogConeDeg=35`, `dialogPitchBlend=0.15`.
 
