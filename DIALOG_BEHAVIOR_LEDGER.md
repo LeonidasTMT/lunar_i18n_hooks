@@ -84,3 +84,15 @@ what it changed, and what to touch next time. Cross-ref: `CHANGELOG.md` (timelin
 
 Telemetry lines: `[camcheck]` 1 Hz, `[weld]` on cache refresh, `[facetext]` proof window,
 `[dialog] follow` per pose change. All gated by `dialogDebug`.
+## Weld triad + isolation + anti-clip (locked 2026-12-28 ~23:5x, base 94d3923)
+
+Do not re-troubleshoot; these are the locked mechanisms (verbatim from the 913e300-era known-good):
+
+1. **Unified rotation authority** — `AlignFacing(tt, own, cam)`: yaw-only `LookRotation(ProjectOnPlane(toCam,up),up)`; `ScaleDetSign` product of localScale determinants up to `own`; `det > 0` ⇒ `* Y180` (content authored on −Z; negative chain mirrors once and cancels). Non-TMP visuals keep frozen `own.rotation * Item3`. Applied in `ApplyMoves` for snap, per-frame and `ReapplyPose`.
+2. **NeutralizeInnerRot** — inner `Conv*`/`Popup*` children get `localRotation = identity` (positions survive) before the root drive; kills the bed-lying **parallelogram** (vanilla-baked inner tilt composites on top otherwise).
+3. **Clamp weld** — `Validate` postfix (`ValidatePostfix`, cached `conversationRect` MemberInfo + follower dict — no per-call reflection) calls `ReapplyPose()` = `ApplyMoves` as last writer of the frame.
+4. **Bed isolation** — `IsDialogVisual` whitelist: first `Canvas` ancestor must contain "Conv"; room/bed/HUD stay static in BOTH capture paths.
+5. **Anti-clip** — push-out skips only direct camera children (rig-parented NPCs push); re-probe every tick while `_lastBlocked`; margin Radius+0.10; probes 10 Hz + motion-gated otherwise; `[probe]` 1 Hz trace logs blocked/hit-name/adj.
+6. **Perf** — vanilla reflective invoke 5 Hz; LogHierarchy 1 Hz/5 cm; these are the two costs the bed build paid per-frame.
+
+Revert reference: `archive/snapshot_94_opt/` holds the exact sources; `next_candidate/MD5SUMS.txt` the DLL hash.
