@@ -103,3 +103,12 @@ The triad was ALWAYS in the repo; we lost it because compaction summaries preser
 1. Port weld math VERBATIM from `archive/snapshot_94_opt/` (or the 913-era commits), never from prose.
 2. When a symptom returns, DIFF the live source against the pinned good source first; do not add parameters (Hz/margins/gates) before checking structure.
 3. Physical symptom → physical cause map: parallelogram/roll = inner local rotations or look-axis authority; clip = probe exclusion/freeze; desync = two writers; lag = per-frame reflection/hierarchy walks.
+
+## Why THIS build worked when earlier audits didn't (verdict)
+
+Not luck alone — it was the first build where ALL THREE layers were simultaneously verbatim:
+- **Structure**: 94d3923 base kept per-frame rigid writes + unthrottled probes (the later central-pose/shared-pose architecture required carrier rewiring; ports into it kept approximating).
+- **Rotation**: 913-era AlignFacing/ScaleDetSign/NeutralizeInnerRot copied byte-exact; its `det>0` Y180 default transferred because this game's canvas hierarchy (Canvas - Conv / Conv* / Popup* names, −Z authored content, positive scale chain) is identical to the 913-era runtime.
+- **Isolation/clip**: whitelist + rig-NPC push + latched re-probe matched the physical failure modes instead of parameter guesses.
+
+Earlier audits failed because they compared DOCS/telemetry, not bytes: the working DLLs were never archived beside their sources (mirror lag), so each round re-derived one layer verbatim and left the others approximated. The bed's brute-force probe had masked approximations until whitelisting exposed them. Luck contributed only the name/hierarchy alignments above; the completeness did not.
