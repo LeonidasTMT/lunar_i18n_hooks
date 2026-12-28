@@ -136,6 +136,15 @@ namespace LunarI18n
             Vector3 from = own.position;
             if (!_collected) CollectMoves();
             own.SetPositionAndRotation(target, rot);
+            // text-plane facing fix: TMP children authored facing away read mirrored
+            // in world space; flip 180 deg about Y so they match the box
+            foreach (var tt in own.GetComponentsInChildren<TMPro.TMP_Text>(true))
+            {
+                if (tt == null) continue;
+                Vector3 toCam = cam.transform.position - tt.position;
+                if (toCam.sqrMagnitude > 1e-6f && Vector3.Dot(tt.forward, toCam.normalized) < -0.2f)
+                    tt.localRotation = tt.localRotation * Quaternion.Euler(0f, 180f, 0f);
+            }
             foreach (var mv in _moves)
             {
                 var t = mv.Item1;
@@ -157,8 +166,8 @@ namespace LunarI18n
                 xcam != null ? xcam.name : "none",
                 xcam != null ? (xcam.GetInstanceID() == cam.GetInstanceID()).ToString() : "n/a",
                 target, cam.transform.position));
+                LogHierarchy(own, cam);
             }
-            LogHierarchy(own, cam);
             if (!_keepAliveStarted)
             {
                 _keepAliveStarted = true;

@@ -1913,9 +1913,8 @@ namespace LunarI18n
             // explicit registration: IL2CPP may never fire OnEnable on injected
             // MonoBehaviours, so the Active pump list is filled HERE, not by lifecycle
             if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
-            // immediate synchronous snap on EVERY attach path (P1/P3): no waiting for
-            // the first damped Step; the box must land at the headset pose at once
-            follower.InitializeAndSnap();
+            // hard snap ONLY on first attach (P1/P3); later frames ride the damped Step
+            if (!follower._snapped) follower.InitializeAndSnap();
             return follower;
         }
 
@@ -1987,8 +1986,8 @@ namespace LunarI18n
             var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
             if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
             var comp = AttachDialogFollower(rt);
-            Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
-            if (comp != null) comp.InitializeAndSnap();
+            // per-frame snap removed: Pump/Step owns the lazy-cone damped follow.
+            if (comp == null) return null;
             return false; // skip vanilla anchor placement; follower owns the rect
         }
 
