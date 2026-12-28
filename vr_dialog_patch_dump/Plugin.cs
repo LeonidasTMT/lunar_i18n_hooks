@@ -1809,7 +1809,7 @@ namespace LunarI18n
                     var p = go.transform.parent; int d = 0;
                     while (p != null && d++ < 6) { chain = p.name + "/" + chain; p = p.parent; }
                     Log.LogInfo("[canvas] " + tag + " name=" + cv.name + " mode=" + cv.renderMode +
-                        " sort=" + cv.sortingOrder + " root=" + RootName(t) +
+                        " sort=" + cv.sortingOrder + " root=" + RootName(go.transform) +
                         " chain=" + chain +
                         " wpos=" + (rt != null ? rt.position.ToString() : "-") +
                         " wscale=" + (rt != null ? rt.lossyScale.ToString() : "-"));
