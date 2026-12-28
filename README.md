@@ -5,7 +5,10 @@ fixed in VR; patch must smoothly camera-follow (damped, lazy cone, no snap, no
 clipping). Read `vr_dialog_patch_dump/README_EXPERT.md` for suspect ranks and
 `vr_dialog_patch_dump/FLIPXR_AND_XR_GATE.md` for how the game's XR flag is forced.
 
-## LIVE STATUS (2026-12-28, post-11:24 build) — read this first
+**EXPERT ENTRY POINT: read `PROBLEM_STATEMENT.md` first** — the numbered issue
+set (P1–P8) with symptoms, causes, shipped fixes, and open questions.
+
+## LIVE STATUS (2026-12-28, post-11:24 build) — read this second
 
 Head-follow WORKS in VR and desktop-test mode. Current architecture + open
 issues live in `vr_dialog_patch_dump/README_EXPERT.md` § "Current status & open
