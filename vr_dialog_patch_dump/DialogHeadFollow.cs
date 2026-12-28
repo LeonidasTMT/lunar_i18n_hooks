@@ -82,6 +82,18 @@ namespace LunarI18n
         // when re-activated so every visible instance shares the live camera pose.
         private bool _wasActive;
 
+        // Shared-pose weld: first follower in a frame window publishes, the rest copy
+        // verbatim so ALL stacked visible NotificationManager instances land identical.
+        internal static bool _poseShared = true;
+        internal static Vector3 _sharedPos;
+        internal static Quaternion _sharedRot;
+        internal static long _sharedFrameMs;
+
+        // snap-OK log throttle state (15k lines/frame-flood was the perf hit)
+        private Vector3 _lastLoggedPos;
+        private Quaternion _lastLoggedRot;
+        private long _lastLoggedLogMs;
+
         public void Step(float dt, string carrier)
         {
             var ownA = Owned;
@@ -119,6 +131,8 @@ namespace LunarI18n
             Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
             Quaternion flat = Quaternion.LookRotation(_anchorFwd, Vector3.up);
             Quaternion rot = Quaternion.Slerp(flat, full, PitchBlend);
+            if (_poseShared && Ms() - _sharedFrameMs < 50) { target = _sharedPos; rot = _sharedRot; }
+            else { _sharedPos = target; _sharedRot = rot; _sharedFrameMs = Ms(); }
             Vector3 from = own.position;
             if (!_collected) CollectMoves();
             own.SetPositionAndRotation(target, rot);
@@ -131,6 +145,11 @@ namespace LunarI18n
             }
             _snapped = true;
             var xcam = XrActiveCam();
+            bool logPose = (own.position - _lastLoggedPos).sqrMagnitude > 0.000025f
+                || Quaternion.Angle(own.rotation, _lastLoggedRot) > 0.5f;
+            if (logPose || Ms() - _lastLoggedLogMs > 1000)
+            {
+                _lastLoggedPos = own.position; _lastLoggedRot = own.rotation; _lastLoggedLogMs = Ms();
             _log.LogInfo(string.Format(
                 "[dialog] snap OK rect={0} from={1} to={2} cam={3}({4}) xrCam={5}({6}) match={7} rectPos={8} camPos={9}",
                 own.name, from, target, cam.GetInstanceID(), cam.name,
@@ -138,6 +157,7 @@ namespace LunarI18n
                 xcam != null ? xcam.name : "none",
                 xcam != null ? (xcam.GetInstanceID() == cam.GetInstanceID()).ToString() : "n/a",
                 target, cam.transform.position));
+            }
             LogHierarchy(own, cam);
             if (!_keepAliveStarted)
             {
@@ -424,6 +444,8 @@ namespace LunarI18n
             Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
             Quaternion targetRot = Quaternion.Slerp(flat, full, PitchBlend);
             Quaternion rot = Quaternion.Slerp(own2.rotation, targetRot, k);
+            if (_poseShared && Ms() - _sharedFrameMs < 50) { pos = _sharedPos; rot = _sharedRot; }
+            else { _sharedPos = pos; _sharedRot = rot; _sharedFrameMs = Ms(); }
 
             own2.SetPositionAndRotation(pos, rot);
 

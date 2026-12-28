@@ -1893,15 +1893,20 @@ namespace LunarI18n
             {
                 var cvT = rect.GetComponentInParent<Canvas>();
                 var rootRt = cvT != null ? cvT.transform as RectTransform : null;
-                if (rootRt != null && rootRt != rect)
+                if (rootRt != null)
                 {
-                    follower.Target = rootRt;
-                    follower.RigidRoot = true;
-                    HarmonizeCanvases(rootRt);
-                    if (DialogHeadFollow.DebugOn)
+                    if (rootRt != rect)
                     {
-                        Log.LogInfo("[dialog] driving root canvas " + rootRt.name + " (rigid box+text)");
-                        DumpCanvases("attach");
+                        follower.Target = rootRt;
+                        follower.RigidRoot = true;
+                        if (DialogHeadFollow.DebugOn)
+                            Log.LogInfo("[dialog] driving root canvas " + rootRt.name + " (rigid box+text)");
+                    }
+                    // one-shot per root: flatten nested per-popup canvases (scale/mode)
+                    if (_harmonizedCanvases.Add(rootRt.GetInstanceID()))
+                    {
+                        HarmonizeCanvases(rootRt);
+                        if (DialogHeadFollow.DebugOn) DumpCanvases("attach");
                     }
                 }
             }
@@ -1915,6 +1920,9 @@ namespace LunarI18n
         }
 
         private static readonly System.Collections.Generic.HashSet<int> _attachLogged =
+            new System.Collections.Generic.HashSet<int>();
+
+        private static readonly System.Collections.Generic.HashSet<int> _harmonizedCanvases =
             new System.Collections.Generic.HashSet<int>();
 
         internal static bool _convHooksPatched;
