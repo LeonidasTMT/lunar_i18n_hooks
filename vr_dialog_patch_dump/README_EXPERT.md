@@ -202,3 +202,12 @@ changing but the visual is static ⇒ suspect 1 or 2 confirmed.
 4. Multi-line conversation → each new line attached+snapped.
 5. Pink frame + text move together (hierarchy children list).
 6. Close/reopen dialog, scene transition → no stale followers, flat mode unchanged.
+
+### 3-instance stacking (oracle 10:56)
+Popup Notification 1/2/3 are stacked NotificationManager items
+(descriptionObj/notificationAnimator/useStacking). Box="Background",
+text="Description" are SIBLINGS under one rect -> rigid drive welds them;
+desync was inter-instance (separate lazy-cone anchors per follower).
+Gate: attach+Step on activeInHierarchy, re-snap on re-activation.
+Residual: two-active desync -> shared static target pose; animator jitter ->
+disable Animator on driven rect.
