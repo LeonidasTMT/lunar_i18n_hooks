@@ -141,9 +141,10 @@ namespace LunarI18n
             foreach (var tt in own.GetComponentsInChildren<TMPro.TMP_Text>(true))
             {
                 if (tt == null) continue;
-                Vector3 toCam = cam.transform.position - tt.position;
-                if (toCam.sqrMagnitude > 1e-6f && Vector3.Dot(tt.forward, toCam.normalized) < -0.2f)
-                    tt.localRotation = tt.localRotation * Quaternion.Euler(0f, 180f, 0f);
+                var ttT = tt.transform;
+                Vector3 toCam = cam.transform.position - ttT.position;
+                if (toCam.sqrMagnitude > 1e-6f && Vector3.Dot(ttT.forward, toCam.normalized) < -0.2f)
+                    ttT.localRotation = ttT.localRotation * Quaternion.Euler(0f, 180f, 0f);
             }
             foreach (var mv in _moves)
             {
