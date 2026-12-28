@@ -120,6 +120,24 @@ instrumented (`sync prefix: … rf=… rectVal=…` + `AccessTools.Field` fallba
 `dialogDebug=true` (default on), `dialogDistance=0.9`, `dialogHeightBias=0.05`,
 `dialogFollowK=6`, `dialogConeDeg=35`, `dialogPitchBlend=0.15`.
 
+### Bed-follow fix (10:06 build)
+The P4 sibling scan captured EVERY Renderer in the rect's two ancestor levels +
+the 1.4 m collider sphere → scene furniture sharing the dialog container (the
+bed) rode along. Fix: `DialogHeadFollow.IsSceneProp(Renderer)` — bounds.size
+magnitude > 4 m ⇒ scene prop, never added to `_moves` (dialog frame/text are
+small). Applied in both the ancestor scan and the OverlapSphere walk.
+
+### Desktop test mode (10:06 build)
+- `dialogForceFollow=true` → `IsXrActive()` short-circuits true: follower
+  attaches on the monitor and follows `Camera.main` (ResolveCam fallback).
+- `debugFreeCam=true` → self-contained test camera driven from the
+  `EncrypterCore.Update` postfix (wall-clock dt — Time.* dead in trampolines):
+  WASD+QE, mouse look, Shift turbo, ESC unlock. Uses legacy `UnityEngine.Input`
+  (InputLegacyModule reference added to csproj). Init log reports
+  `mousePresent=` — if the build disabled the legacy input manager the camera
+  will be inert and the expert should switch to MainInputActions wiring instead.
+  NOTE: keep false in VR sessions (it would fight headset tracking).
+
 ## What we need from you
 - Verdict on suspects 1–4 with dump.cs line numbers.
 - Minimal verbatim code fix (file + method + snippet) we can apply to

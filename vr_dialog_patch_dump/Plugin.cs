@@ -101,6 +101,10 @@ namespace LunarI18n
             DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
             DialogHeadFollow.DebugOn = Config.Bind("dialog", "dialogDebug", true,
                 "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;
+            ForceFollow = Config.Bind("dialog", "dialogForceFollow", false,
+                "desktop test: attach head-follow without the XR gate (follows Camera.main)").Value;
+            DebugFreeCam = Config.Bind("dialog", "debugFreeCam", false,
+                "desktop test: wire the game's FreeCamera onto Main Camera (Look/Move/Zoom actions)").Value;
             try
             {
                 // expert review #2: make dev-time corpus collection opt-outable
@@ -843,6 +847,61 @@ namespace LunarI18n
             try { System.IO.File.AppendAllText(_logPath, _log.ToString()); _log.Clear(); } catch { }
         }
         private static int patchTryCounter = 0;
+        internal static bool ForceFollow;
+        internal static bool DebugFreeCam;
+        private static bool _camInit;
+        private static float _camYaw, _camPitch;
+        private static long _camLastMs;
+
+        // Desktop test camera: pure transform math driven from the EncrypterCore.Update
+        // postfix (the only proven per-frame carrier; Time.* is dead in DMD trampolines,
+        // so dt comes from the wall clock). WASD + Q/E, mouse look, Shift turbo.
+        // If the build disabled the legacy Input Manager this silently does nothing —
+        // the init log line reports mouse presence so we can tell.
+        internal static void TestFreeCamTick()
+        {
+            if (!DebugFreeCam) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            var tr = cam.transform;
+            if (!_camInit)
+            {
+                _camInit = true;
+                _camYaw = tr.eulerAngles.y; _camPitch = tr.eulerAngles.x;
+                _camLastMs = DialogHeadFollow.Ms();
+                Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+                Log.LogInfo("[freecam] test cam: WASD+QE move, mouse look, Shift turbo, ESC unlock (mousePresent="
+                    + Input.mousePresent + ")");
+            }
+            long now = DialogHeadFollow.Ms();
+            float dt = Mathf.Clamp((now - _camLastMs) / 1000f, 0f, 0.1f);
+            _camLastMs = now;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            }
+            bool locked = Cursor.lockState == CursorLockMode.Locked;
+            if (locked)
+            {
+                float mx = Input.GetAxis("Mouse X"), my = Input.GetAxis("Mouse Y");
+                if (mx != 0f || my != 0f)
+                {
+                    _camYaw += mx * 2.2f;
+                    _camPitch = Mathf.Clamp(_camPitch - my * 2.2f, -85f, 85f);
+                    tr.rotation = Quaternion.Euler(_camPitch, _camYaw, 0f);
+                }
+            }
+            float sp = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) ? 9f : 3.5f;
+            Vector3 dir = Vector3.zero;
+            if (Input.GetKey(KeyCode.W)) dir += tr.forward;
+            if (Input.GetKey(KeyCode.S)) dir -= tr.forward;
+            if (Input.GetKey(KeyCode.D)) dir += tr.right;
+            if (Input.GetKey(KeyCode.A)) dir -= tr.right;
+            if (Input.GetKey(KeyCode.E)) dir += Vector3.up;
+            if (Input.GetKey(KeyCode.Q)) dir -= Vector3.up;
+            if (dir.sqrMagnitude > 0.0001f) tr.position += dir.normalized * sp * dt;
+        }
+
         private static int scanCounter = 0;
         private static long _lastSweepMs;
         private static int _sweepTick;
@@ -851,6 +910,7 @@ namespace LunarI18n
         {
             try
             {
+                TestFreeCamTick();
                 if (++_sweepTick % 60 != 0) return;
                 long now = DialogHeadFollow.Ms();
                 if (now - _lastSweepMs < 5000) return;
@@ -1611,6 +1671,8 @@ namespace LunarI18n
 
         internal static bool IsXrActive()
         {
+            // desktop test mode: force the follower on without an XR session
+            if (ForceFollow) return true;
             // CameraType.VR is an EDITOR-only flag; a real headset renders CameraType.Game
             foreach (var cam in Camera.allCameras)
                 if (DialogHeadFollow.SafeStereo(cam)) return true;

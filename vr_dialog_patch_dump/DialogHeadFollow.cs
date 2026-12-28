@@ -197,6 +197,15 @@ namespace LunarI18n
                 if (_self[i] != null) _self[i].enabled = on;
         }
 
+        // Dialog visuals (pink frame mesh, text panels) are small; scene furniture
+        // (bed, headboard, walls) shares ancestor hierarchies and got captured by the
+        // P4 sibling scan → the bed rode along with the box (09:51 screenshot).
+        // Bounds-magnitude cap separates the two worlds reliably.
+        private static bool IsSceneProp(Renderer r)
+        {
+            try { return r.bounds.size.magnitude > 4.0f; } catch { return false; }
+        }
+
         private void AddMove(Transform own, Transform vis, System.Collections.Generic.HashSet<Transform> seen)
         {
             if (vis == null || vis == own || seen.Add(vis) == false) return;
@@ -219,7 +228,7 @@ namespace LunarI18n
             {
                 foreach (var t in p.GetComponentsInChildren<TMPro.TMP_Text>(true)) AddMove(own, t.transform, seen);
                 foreach (var r in p.GetComponentsInChildren<Renderer>(true))
-                    if (r != null && r.transform != null) AddMove(own, r.transform, seen);
+                    if (r != null && r.transform != null && !IsSceneProp(r)) AddMove(own, r.transform, seen);
                 if (p.parent == null) break;
             }
             int n = Physics.OverlapSphereNonAlloc(own.position + Vector3.up * HeightBias, 1.4f, ScanBuffer);
@@ -234,7 +243,9 @@ namespace LunarI18n
                       && vis.GetComponent<TMPro.TMP_Text>() == null && vis.parent != null; d++)
                     vis = vis.parent;
                 if (vis == null || vis == own || seen.Add(vis) == false) continue;
-                if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
+                var vr = vis.GetComponent<Renderer>();
+                if (vr != null && IsSceneProp(vr)) continue;  // bed/wall-scale scene prop
+                if (vr == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
                 _moves.Add(System.Tuple.Create(vis,
                     own.InverseTransformPoint(vis.position),
                     Quaternion.Inverse(own.rotation) * vis.rotation));

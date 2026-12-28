@@ -18,5 +18,6 @@
     <Reference Include="Unity.TextMeshPro"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/Unity.TextMeshPro.dll</HintPath></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.UIModule.dll</HintPath></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.UI.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.InputLegacyModule.dll</HintPath></Reference>
   </ItemGroup>
 </Project>
