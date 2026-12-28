@@ -1,1 +1,1 @@
-f6b8028e37d84e8b51b820cfe8e740dc  LunarI18n_deployed.dll (TL: love-evidence mid-line flip)
+3d383fdbd2108cb6848cf99627ffe050  LunarI18n_deployed.dll (TL: tag-stripped halves + flipdiag)

@@ -370,6 +370,14 @@ namespace LunarI18n
             {
                 bool nOK = ExpectedJp.StartsWith(stripped);
                 bool lOK = ExpectedJpLove.StartsWith(stripped);
+                if (_debugOn && _lastFlipDiagMs == 0 || System.Environment.TickCount - _lastFlipDiagMs > 1000)
+                {
+                    _lastFlipDiagMs = System.Environment.TickCount;
+                    Log.LogInfo("[identity] flipdiag nOK=" + nOK + " lOK=" + lOK
+                        + " eJ=" + ExpectedJp.Substring(0, System.Math.Min(8, ExpectedJp.Length))
+                        + " eL=" + ExpectedJpLove.Substring(0, System.Math.Min(8, ExpectedJpLove.Length))
+                        + " live=" + stripped.Substring(0, System.Math.Min(8, stripped.Length)));
+                }
                 if (!nOK && lOK)
                 {
                     ExpectedJp = ExpectedJpLove;
@@ -1293,7 +1301,11 @@ namespace LunarI18n
                     var sv = ip.Invoke(list, new object[] { i });
                     // Il2Cpp interop lists yield Il2CppSystem.String wrappers:
                     // `as string` nulls them; ToString() marshals to managed string.
-                    arr[i] = sv as string ?? (sv != null ? sv.ToString() : null);
+                    var marsh = sv as string ?? (sv != null ? sv.ToString() : null);
+                    // candidates are TAG-FREE (typewriter sees stripped text):
+                    // strip the same rich-text tags from array entries or
+                    // StartsWith diverges mid-line and identity never matches
+                    arr[i] = marsh != null ? StripTags(marsh) : null;
                 }
                 if (_arrReadLogged != lt.FullName)
                 {
@@ -1349,6 +1361,7 @@ namespace LunarI18n
         }
 
         private static long _lastLazyMs;
+        private static long _lastFlipDiagMs;
         // pre-hook / failed-capture fallback: pull identity from the live AnimatorManager
         private static void TryLazyIdentity(string live)
         {
