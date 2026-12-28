@@ -96,3 +96,10 @@ Do not re-troubleshoot; these are the locked mechanisms (verbatim from the 913e3
 6. **Perf** — vanilla reflective invoke 5 Hz; LogHierarchy 1 Hz/5 cm; these are the two costs the bed build paid per-frame.
 
 Revert reference: `archive/snapshot_94_opt/` holds the exact sources; `next_candidate/MD5SUMS.txt` the DLL hash.
+
+## Anti-reversion rule (learned the hard way 2026-12-28)
+
+The triad was ALWAYS in the repo; we lost it because compaction summaries preserved the *prose* of fixes ("unified authority", "det flip") but not the *code*, and every session re-implemented from prose — each rewrite drifts (yaw vs full, det>0 vs det<0, frozen vs live probe). Rules:
+1. Port weld math VERBATIM from `archive/snapshot_94_opt/` (or the 913-era commits), never from prose.
+2. When a symptom returns, DIFF the live source against the pinned good source first; do not add parameters (Hz/margins/gates) before checking structure.
+3. Physical symptom → physical cause map: parallelogram/roll = inner local rotations or look-axis authority; clip = probe exclusion/freeze; desync = two writers; lag = per-frame reflection/hierarchy walks.
