@@ -1,1 +1,1 @@
-30f11853638b8730e397892c7ecaa1d1  LunarI18n_deployed.dll (lateral dodge + hysteresis)
+1d814a0f3ed492164f3bd0e85da7ff6a  LunarI18n_deployed.dll (wider safety margin, stronger side bias)

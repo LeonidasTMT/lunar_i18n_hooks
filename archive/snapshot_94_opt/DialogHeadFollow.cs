@@ -498,18 +498,19 @@ namespace LunarI18n
                         // (near-but-clear does NOT trigger, killing boundary flip-flop)
                         float ext = col.bounds.extents.magnitude;
                         float dist = push.magnitude;
-                        if (dist > ext + Radius + 0.10f) continue;
+                        const float Safety = Radius + 0.25f;   // wider personal space -> side bias
+                        if (dist > ext + Safety) continue;
                         // forgiving lateral preference: right/left flank dominant
                         Vector3 pR = cam.transform.right * Vector3.Dot(push, cam.transform.right);
                         Vector3 pU = Vector3.up * Vector3.Dot(push, Vector3.up);
-                        if (pR.sqrMagnitude < pU.sqrMagnitude) pR *= 2.0f;
-                        Vector3 want = (pR + pU * 0.35f).normalized;
+                        if (pR.sqrMagnitude < pU.sqrMagnitude) pR *= 3.0f;   // stronger side preference
+                        Vector3 want = (pR + pU * 0.25f).normalized;         // less vertical pop
                         if (want.sqrMagnitude < 1e-6f) want = _anchorFwd;
                         // hysteresis: keep the committed side unless the new one is
                         // clearly different (dot <= 0.25 ~ >75 deg apart)
                         Vector3 dir = (_commitDir.sqrMagnitude > 1e-6f && Vector3.Dot(want, _commitDir) > 0.25f) ? _commitDir : want;
                         _commitDir = dir;
-                        adjPos += dir * (Radius + 0.10f);
+                        adjPos += dir * Safety;
                         moved = true;
                         break;
                     }
