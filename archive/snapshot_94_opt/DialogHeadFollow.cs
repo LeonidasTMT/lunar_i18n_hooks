@@ -77,6 +77,9 @@ namespace LunarI18n
         private Vector3 _lastProbePos; private Quaternion _lastProbeRot;
         private bool _lastBlocked; private Vector3 _lastAdjPos; private Vector3 _lastHierPos;
         private string _lastHitName = "-"; private long _lastProbeLogMs;
+        internal static bool DebugLog;
+        private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
+            new System.Collections.Generic.HashSet<int>();
         private long _lastDtMs;
 
         public void Step(float dt) { Step(dt, "unmarked"); }
@@ -129,15 +132,6 @@ namespace LunarI18n
             own.SetPositionAndRotation(target, rot);
             ApplyMoves(own, cam);
             _snapped = true;
-            var xcam = XrActiveCam();
-            _log.LogInfo(string.Format(
-                "[dialog] snap OK rect={0} from={1} to={2} cam={3}({4}) xrCam={5}({6}) match={7} rectPos={8} camPos={9}",
-                own.name, from, target, cam.GetInstanceID(), cam.name,
-                xcam != null ? xcam.GetInstanceID() : -1,
-                xcam != null ? xcam.name : "none",
-                xcam != null ? (xcam.GetInstanceID() == cam.GetInstanceID()).ToString() : "n/a",
-                target, cam.transform.position));
-            LogHierarchy(own, cam);
             if (!_keepAliveStarted)
             {
                 _keepAliveStarted = true;
@@ -194,8 +188,7 @@ namespace LunarI18n
                 var t = mv.Item1;
                 if (t == null) continue;
                 t.position = own2.TransformPoint(mv.Item2);
-                var tmp = t.GetComponent<TMPro.TMP_Text>();
-                if (tmp != null) AlignFacing(t, own2, cam);
+                if (_tmpMoveIds.Contains(t.GetInstanceID())) AlignFacing(t, own2, cam);
                 else t.rotation = own2.rotation * mv.Item3;
             }
         }
@@ -310,6 +303,7 @@ namespace LunarI18n
             if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) return;
             if (!IsDialogVisual(vis)) return;  // bed/wall/HUD isolation
             if (vis.IsChildOf(own)) return;  // children follow the rect rigidly already
+            if (vis.GetComponent<TMPro.TMP_Text>() != null) _tmpMoveIds.Add(vis.GetInstanceID());
             _moves.Add(System.Tuple.Create(vis,
                 own.InverseTransformPoint(vis.position),
                 Quaternion.Inverse(own.rotation) * vis.rotation));
@@ -351,6 +345,7 @@ namespace LunarI18n
                 var vr = vis.GetComponent<Renderer>();
                 if (vr == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
                 if (!IsDialogVisual(vis)) continue;  // proximity whitelist: bed/walls stay static
+                if (vis.GetComponent<TMPro.TMP_Text>() != null) _tmpMoveIds.Add(vis.GetInstanceID());
                 _moves.Add(System.Tuple.Create(vis,
                     own.InverseTransformPoint(vis.position),
                     Quaternion.Inverse(own.rotation) * vis.rotation));
@@ -507,11 +502,7 @@ namespace LunarI18n
                 _lastBlocked = blockedHit; _lastAdjPos = adjPos;
                 _lastHitName = (blockedHit && hit.collider != null) ? hit.collider.name : "-";
             }
-            if (Ms() - _lastProbeLogMs > 1000)
-            {
-                _lastProbeLogMs = Ms();
-                _log.LogInfo(string.Format("[probe] blocked={0} hit={1} adj={2}", _lastBlocked ? 1 : 0, _lastHitName, _lastAdjPos.ToString("F2")));
-            }
+
             if (_lastBlocked) targetPos = _lastAdjPos;
             bool blocked = _lastBlocked;
             var own2 = Owned;

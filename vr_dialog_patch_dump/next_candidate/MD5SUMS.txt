@@ -1,1 +1,1 @@
-a34a41286519a16fd6ee32f21db8bae9  LunarI18n_deployed.dll (94d3923 + known-good weld triad + cached postfix + probe trace)
+f0028fdf1485bdf2a70048d2d24d4df8  LunarI18n_deployed.dll (SHIPPING: 94d3923 + weld triad + throttles, telemetry off)
