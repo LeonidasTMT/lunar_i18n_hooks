@@ -362,6 +362,8 @@ namespace LunarI18n
             if (IsKeyGlyph(stripped)) { __0 = stripped; return; }
             // no identity yet (pre-hook prologue / failed enter): capture from live AM
             if (string.IsNullOrEmpty(ExpectedJp)) TryLazyIdentity(stripped);
+            // unique-key line resolution against the live conv halves (toggle-proof)
+            if (stripped.Length >= 4) TryEvidenceRoute(stripped);
             // love-route evidence flip: the enter-time route call said NORMAL, but this
             // line provably prefixes into the WhatLove half -> swap identity mid-line.
             // Ties (identical lines in both halves) never flip; base route never fires.
@@ -1193,6 +1195,7 @@ namespace LunarI18n
                 string[] wlove2 = ReadWhatArray(conv2, "WhatLove");
                 // route truth = engine evidence first (which half the lines prefix),
                 // AnimatorManager.Love flag as fallback
+                CacheHalves(what, wlove, what2, wlove2);
                 love = DecideLove(what, wlove, what2, wlove2, love, null);
                 ExpectedJp = love ? FirstOfAny(wlove, wlove2, what) : FirstOfAny(what, what2);
                 ExpectedJpLove = FirstOfAny(wlove, wlove2);
@@ -1362,6 +1365,55 @@ namespace LunarI18n
 
         private static long _lastLazyMs;
         private static long _lastFlipDiagMs;
+        private static string[] _halfWhat, _halfWhatLove, _halfWhat2, _halfWhatLove2;
+        private static long _lastEvMs;
+        private static string _evHalf = "";
+
+        // cache the live conv halves so per-frame evidence can resolve exact lines
+        private static void CacheHalves(string[] what, string[] wlove, string[] what2, string[] wlove2)
+        {
+            if (what != null) _halfWhat = what;
+            if (wlove != null) _halfWhatLove = wlove;
+            if (what2 != null) _halfWhat2 = what2;
+            if (wlove2 != null) _halfWhatLove2 = wlove2;
+        }
+
+        private static string BestEntry(string[] a, string live)
+        {
+            if (a == null) return null;
+            string best = null;
+            foreach (var e in a)
+                if (e != null && e.StartsWith(live) && (best == null || e.Length > best.Length)) best = e;
+            return best;
+        }
+
+        // unique-key line resolution: the live prefix names the exact catalog entry;
+        // the half that UNIQUELY contains it is the route truth (toggle-proof, mid-line safe)
+        private static void TryEvidenceRoute(string live)
+        {
+            long now = System.Environment.TickCount;
+            if (now - _lastEvMs < 200) return;
+            _lastEvMs = now;
+            try
+            {
+                string bestN = BestEntry(_halfWhat, live);
+                if (bestN == null) bestN = BestEntry(_halfWhat2, live);
+                string bestL = BestEntry(_halfWhatLove, live);
+                if (bestL == null) bestL = BestEntry(_halfWhatLove2, live);
+                string half; string jp;
+                if (bestL != null && bestN == null) { half = "LOVE"; jp = bestL; }
+                else if (bestN != null && bestL == null) { half = "NORMAL"; jp = bestN; }
+                else { half = ""; jp = null; }  // tie or nothing: leave flag-based identity alone
+                if (_debugOn && half.Length > 0 && half != _evHalf)
+                    Log.LogInfo("[identity] evidence: half=" + half + " line=" + jp.Substring(0, System.Math.Min(12, jp.Length)));
+                _evHalf = half.Length > 0 ? half : _evHalf;
+                if (jp == null) return;
+                if (ExpectedJp == jp) return;
+                ExpectedJp = jp;
+                ApplyIdentityCore(jp);
+            }
+            catch { }
+        }
         // pre-hook / failed-capture fallback: pull identity from the live AnimatorManager
         private static void TryLazyIdentity(string live)
         {
@@ -1382,6 +1434,7 @@ namespace LunarI18n
                     bool flag = loveF != null && loveF.GetValue(mb) is bool b && b;
                     string[] what = ReadWhatArray(conv, "What");
                     string[] wlove = ReadWhatArray(conv, "WhatLove");
+                    CacheHalves(what, wlove, null, null);
                     bool love = DecideLove(what, wlove, null, null, flag, live);
                     string jp = love ? FirstOfAny(wlove, what) : FirstOfAny(what, wlove);
                     if (string.IsNullOrEmpty(jp)) continue;
