@@ -480,7 +480,16 @@ namespace LunarI18n
                           hit.collider.transform.IsChildOf(ownE) ||
                           hit.collider.transform.IsChildOf(cam.transform)));
                 if (blockedHit)
-                    adjPos = hit.point - _anchorFwd * (Radius + 0.02f);
+                {
+                    // front-park ONLY if it keeps min camera clearance AND object margin;
+                    // otherwise stay at anchor and let the lateral push-out flank it
+                    Vector3 fp = hit.point - _anchorFwd * (Radius + 0.02f);
+                    bool okFront = Vector3.Distance(fp, cam.transform.position) >= 0.60f
+                        && hit.collider != null
+                        && (fp - hit.collider.bounds.center).magnitude
+                           >= hit.collider.bounds.extents.magnitude + Radius + 0.10f;
+                    if (okFront) adjPos = fp;
+                }
                 Vector3 adjStart = adjPos;
                 for (int pass = 0; pass < 2; pass++)
                 {
@@ -519,6 +528,21 @@ namespace LunarI18n
                         break;
                     }
                     if (!moved) break;
+                }
+                // hard minimum front clearance: box never inside the nose bubble,
+                // never hugging the object - rebuild position from camera-space comps
+                {
+                    const float MinCamClear = 0.60f;
+                    Vector3 toCam = adjPos - cam.transform.position;
+                    float f = Mathf.Max(Vector3.Dot(toCam, _anchorFwd), 0.05f);
+                    float l = Vector3.Dot(toCam, cam.transform.right);
+                    float v = Vector3.Dot(toCam, Vector3.up);
+                    float needLat = Mathf.Sqrt(Mathf.Max(0f, MinCamClear * MinCamClear - f * f));
+                    float sign = Mathf.Abs(l) > 1e-4f ? Mathf.Sign(l)
+                        : (_commitDir.sqrMagnitude > 1e-6f && Mathf.Abs(Vector3.Dot(_commitDir, cam.transform.right)) > 1e-4f
+                            ? Mathf.Sign(Vector3.Dot(_commitDir, cam.transform.right)) : 1f);
+                    float l2 = Mathf.Abs(l) < needLat ? needLat * sign : l;
+                    adjPos = cam.transform.position + _anchorFwd * f + cam.transform.right * l2 + Vector3.up * v;
                 }
                 Self(true);
                 if (!blockedHit && (adjPos - adjStart).sqrMagnitude < 1e-8f) _commitDir = Vector3.zero;  // clear: re-pick next encounter

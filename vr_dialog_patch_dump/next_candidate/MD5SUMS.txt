@@ -1,1 +1,1 @@
-e9095bcb436d702b7c3b7d3a21f84ddd  LunarI18n_deployed.dll (directional margin: wide front-on, tight side-by-side)
+5625e66a072ca94829e4492aba4b38fc  LunarI18n_deployed.dll (min front clearance 0.60m + guarded front-park)
