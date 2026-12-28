@@ -211,3 +211,53 @@ desync was inter-instance (separate lazy-cone anchors per follower).
 Gate: attach+Step on activeInHierarchy, re-snap on re-activation.
 Residual: two-active desync -> shared static target pose; animator jitter ->
 disable Animator on driven rect.
+
+## Current status & open issues (11:25 build, expert review requested)
+
+### Implementation summary (as shipped)
+- Carriers: `SyncToCharacterWorldXR/ScreenX` prefix (vanilla suppressed via
+  `return false` when `IsXrActive()`), `EncrypterCore.Update` postfix, binder
+  300 ms poll. All wall-clock (`Ms()`), Time.* dead in DMD trampolines.
+- `DialogXrPrefix`: no per-frame hard snap anymore (11:21 removed);
+  `Pump`→`Step` (8 ms throttle) owns placement = lazy-cone + damped ease.
+- Attach gate: `activeInHierarchy` (hidden stacked popups never driven);
+  re-snap on re-activation. One-shot `[dialog] attach inst=` log.
+- Shared-pose weld: static `_sharedPos/_sharedRot`, 50 ms publish window;
+  stacked NotificationManager instances land identical (inter-instance drift
+  was the box-vs-text desync).
+- `ForceWorldSpace` (desktop test only): flip Conv canvas → WorldSpace +
+  rescale pixel-authored root to ~0.7 m; `HarmonizeCanvases` one-shot per root
+  (nested canvas localScale=1, overlay→WorldSpace, conv-named foreign roots
+  welded under driven root). VR: game flips its own WorldSpace; none of this
+  needs to run.
+- Facing fix: TMP children whose world forward opposes the camera get 180° Y
+  flip at snap (world-space single-sided text read mirrored).
+- Follow feel: cone half-angle default raised 35→55 (VR H-FOV ≈110°);
+  FollowK=6 ease; box stays put while view inside cone.
+- Perf: snap-OK + LogHierarchy throttled (change >5 mm/0.5° else 1 Hz);
+  harmonize/dump HashSet one-shot; per-frame path = transform writes only.
+
+### Open issues / optimisation targets
+1. `dialogDebug=true` still prints 1 Hz dossier/poll lines; consider gating
+   dossier behind a second flag in release.
+2. `NotificationManager`/`notificationAnimator` coroutines write LOCAL poses
+   on the active item after our world writes → potential slide-back/jitter;
+   if seen, disable Animator on driven rect (one-liner).
+3. Shared-pose window is time-based (50 ms); two instances publishing within
+   the window alternate authorship → micro-jitter possible; could make the
+   FIRST Active list member authoritative per frame instead.
+4. `CollectMoves` (VR rect path) scans 2 ancestor levels each attach; fine at
+   dialog open but would bite if attach re-fired per frame (it must not).
+5. `FindObjectsOfTypeAll<Canvas>` in harmonize/dump is heavy but one-shot;
+   keep guards on any future call sites.
+6. IL2CPP: `Canvas.root` unavailable (parent-walk helper `RootName` used);
+   injected MonoBehaviours may never get OnEnable → Active list filled at
+   attach, never rely on lifecycle.
+7. Desktop test flags (`dialogForceFollow`, `dialogWorldSpaceForce`,
+   `debugFreeCam`) MUST be false in VR/real gameplay; free-cam would fight
+   headset tracking.
+
+### Test matrix (fresh launch each)
+- VR: force/follow/worldspace OFF → box+text welded, lazy cone, no jitter.
+- Desktop: all three ON → same + fly cam (` toggle, WASD/QE/Shift).
+- Scene-select: cursor must stay free until ` pressed.
