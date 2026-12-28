@@ -865,8 +865,13 @@ namespace LunarI18n
             var cam = Camera.main;
             if (cam == null) return;
             var tr = cam.transform;
+            // New Input System direct device reads — the legacy Input Manager is
+            // disabled in this build (10:14 run: no activation line ever printed).
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            var ms = UnityEngine.InputSystem.Mouse.current;
             // ` toggles: OFF by default so menus/scene-select keep their cursor
-            if (Input.GetKeyDown(KeyCode.BackQuote))
+            bool toggle = kb != null && kb.backQuoteKey.wasPressedThisFrame;
+            if (toggle)
             {
                 _camActive = !_camActive;
                 Cursor.lockState = _camActive ? CursorLockMode.Locked : CursorLockMode.None;
@@ -878,34 +883,33 @@ namespace LunarI18n
                     if (!_camInit)
                     {
                         _camInit = true;
-                        Log.LogInfo("[freecam] test cam ON: WASD+QE move, mouse look, Shift turbo, ` off (mousePresent="
-                            + Input.mousePresent + ")");
+                        Log.LogInfo("[freecam] test cam ON: WASD+QE move, mouse look, Shift turbo, ` off (kb="
+                            + (kb != null) + " mouse=" + (ms != null) + ")");
                     }
                 }
             }
-            if (!_camActive) return;
+            if (!_camActive || kb == null) return;
             long now = DialogHeadFollow.Ms();
             float dt = Mathf.Clamp((now - _camLastMs) / 1000f, 0f, 0.1f);
             _camLastMs = now;
-            bool locked = Cursor.lockState == CursorLockMode.Locked;
-            if (locked)
+            if (Cursor.lockState == CursorLockMode.Locked && ms != null)
             {
-                float mx = Input.GetAxis("Mouse X"), my = Input.GetAxis("Mouse Y");
-                if (mx != 0f || my != 0f)
+                Vector2 d = ms.delta.ReadValue();
+                if (d.x != 0f || d.y != 0f)
                 {
-                    _camYaw += mx * 2.2f;
-                    _camPitch = Mathf.Clamp(_camPitch - my * 2.2f, -85f, 85f);
+                    _camYaw += d.x * 0.12f;
+                    _camPitch = Mathf.Clamp(_camPitch - d.y * 0.12f, -85f, 85f);
                     tr.rotation = Quaternion.Euler(_camPitch, _camYaw, 0f);
                 }
             }
-            float sp = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) ? 9f : 3.5f;
+            float sp = (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) ? 9f : 3.5f;
             Vector3 dir = Vector3.zero;
-            if (Input.GetKey(KeyCode.W)) dir += tr.forward;
-            if (Input.GetKey(KeyCode.S)) dir -= tr.forward;
-            if (Input.GetKey(KeyCode.D)) dir += tr.right;
-            if (Input.GetKey(KeyCode.A)) dir -= tr.right;
-            if (Input.GetKey(KeyCode.E)) dir += Vector3.up;
-            if (Input.GetKey(KeyCode.Q)) dir -= Vector3.up;
+            if (kb.wKey.isPressed) dir += tr.forward;
+            if (kb.sKey.isPressed) dir -= tr.forward;
+            if (kb.dKey.isPressed) dir += tr.right;
+            if (kb.aKey.isPressed) dir -= tr.right;
+            if (kb.eKey.isPressed) dir += Vector3.up;
+            if (kb.qKey.isPressed) dir -= Vector3.up;
             if (dir.sqrMagnitude > 0.0001f) tr.position += dir.normalized * sp * dt;
         }
 

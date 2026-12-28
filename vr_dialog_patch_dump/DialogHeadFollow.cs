@@ -201,9 +201,18 @@ namespace LunarI18n
         // (bed, headboard, walls) shares ancestor hierarchies and got captured by the
         // P4 sibling scan → the bed rode along with the box (09:51 screenshot).
         // Bounds-magnitude cap separates the two worlds reliably.
+        // Dialog visuals live UNDER the conversation Canvas (dossier: canvas="Canvas - Conv",
+        // renderMode=ScreenSpaceOverlay); scene props (bed, walls) have no Canvas ancestor.
+        // Canvas ancestry is the exact discriminator — bounds size is not (a bed is ~2-3 m).
         private static bool IsSceneProp(Renderer r)
         {
-            try { return r.bounds.size.magnitude > 4.0f; } catch { return false; }
+            try
+            {
+                if (r == null) return false;
+                if (r.GetComponentInParent<Canvas>() != null) return false;  // UI graphic
+                return true;                                                   // bare scene mesh
+            }
+            catch { return false; }
         }
 
         private void AddMove(Transform own, Transform vis, System.Collections.Generic.HashSet<Transform> seen)
