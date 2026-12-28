@@ -68,7 +68,7 @@ Open questions:
   (2-level ancestor GetComponentsInChildren) and the 1 Hz dossier volume
   (consider a second flag to gate dossier in release).
 
-## P4 — Desktop ≠ VR parity  [WORKAROUND SHIPPED]
+## P4 — Desktop ≠ VR parity  [OWNER DECISION 11:30: UNNECESSARY — DROPPED]
 Symptom: on flat display the conversation canvas is ScreenSpaceOverlay; world
 placement is a no-op, so desktop testing lied about VR behavior.
 Fix: `dialogWorldSpaceForce` flips Conv canvas → WorldSpace + rescales
@@ -76,7 +76,12 @@ pixel-authored root to ~0.7 m; `HarmonizeCanvases` flattens nested canvases
 (scale=1, overlay→WorldSpace, conv-named foreign roots welded under driven root).
 NOTE: game itself already flips WorldSpace in some runs (0 "forced" logs at 11:01)
 — ForceWorldCanvas early-returns then; harmonize still runs one-shot.
-Open questions:
+Decision: owner ruled desktop parity UNNECESSARY (11:30). The WorldSpace force
++ harmonize code stays behind `dialogWorldSpaceForce` (default false, cfg now
+false) as dead-weight debug; expert effort should NOT target parity. Desktop
+visuals will diverge from VR by design; judge VR-only.
+
+Open questions (VR-only):
 - Should VR path also run harmonize (nested canvas scale may differ in VR)?
 - Desktop free-cam: legacy Input Manager is disabled in this build; test cam
   uses `UnityEngine.InputSystem.Keyboard/Mouse.current` direct reads. Keep?
