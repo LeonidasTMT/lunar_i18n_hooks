@@ -63,6 +63,7 @@ namespace LunarI18n
         internal static int _nCamReads, _nColl, _nWrites, _nScans;
         private static long _lastTeleMs;
         private static long _camCensusMs;
+        private static long _lastDistMs;
 
         // ScanInstances cooldown: scene traversal never runs per frame (2 s gate).
         private static long _scanCoolMs = -9999;
@@ -421,6 +422,43 @@ namespace LunarI18n
                             ch.SetPositionAndRotation(_sharedPos, _sharedRot);
                 }
 
+            // 1 Hz distance-reality diagnostic line
+            if (now - _lastDistMs > 1000)
+            {
+                _lastDistMs = now;
+                var pivot = _sharedPos;
+                float dPivot = Vector3.Distance(cam.transform.position, pivot);
+                // panel centre estimate: pivot + canvas rect pivot offset (sizeDelta * localScale)
+                Vector3 panelCentre = pivot;
+                float dPanel = dPivot, dNear = dPivot;
+                float dTarget = Distance;
+                float dCollAdj = 0.0f;
+                if (_collHasOffset)
+                    dCollAdj = Vector3.Distance(pivot, basePos);
+                foreach (var f in Active)
+                {
+                    if (f != null && f._snapped && f.Owned != null)
+                    {
+                        var r = f.Owned.GetComponent<RectTransform>();
+                        if (r != null)
+                        {
+                            Vector3 localOff = new Vector3((0.5f - r.pivot.x) * r.rect.width * 0.01f * r.localScale.x,
+                                                           (0.5f - r.pivot.y) * r.rect.height * 0.01f * r.localScale.y, 0f);
+                            panelCentre = pivot + r.TransformVector(localOff);
+                            dPanel = Vector3.Distance(cam.transform.position, panelCentre);
+                            dNear = dPivot - 0.05f; // single-sided canvas approximation (5 cm depth)
+                        }
+                        break;
+                    }
+                }
+                _log.LogInfo(string.Format(
+                    "[dist] cam={0}({1}) xr={2}({3}) dPivot={4:F3} dPanel={5:F3} dNear={6:F3} dTarget={7:F3} dCollAdj={8:F3} act={9} writes={10}",
+                    cam.GetInstanceID(), cam.name,
+                    XrActiveCam() != null ? XrActiveCam().GetInstanceID() : -1,
+                    XrActiveCam() != null ? XrActiveCam().name : "none",
+                    dPivot, dPanel, dNear, dTarget, dCollAdj, Active.Count, _nWrites));
+            }
+
             // HMD-correlation telemetry at 1 Hz (expert: selected cam must track HMD)
             if (now - _lastCamCheckMs > 1000)
             {
@@ -502,10 +540,11 @@ namespace LunarI18n
             }
             if (blocked || OverlapBlocker(basePos, ownE, cam))
             {
-                // SNAPSHOT-MIGRATED placement: park at the cast surface, then
-                // iterative 2-pass push-out from each collider centre (the
-                // known-good behaviour that never embedded the box)
-                target = hit.point - _centralAnchorFwd * (Radius + 0.02f);
+                // SNAPSHOT-MIGRATED placement: park at the cast surface ONLY if
+                // the cast actually succeeded; else keep dodged basePos and let
+                // the iterative push-out resolve the overlap.
+                if (blocked)
+                    target = hit.point - _centralAnchorFwd * (Radius + 0.02f);
                 for (int pass = 0; pass < 2; pass++)
                 {
                     var hits = Physics.OverlapSphereNonAlloc(target, Radius, HitBuffer);

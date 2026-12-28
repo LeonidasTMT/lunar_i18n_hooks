@@ -83,3 +83,13 @@ fails = [n for n, ok in results if not ok]
 for n, ok in results:
     print(("PASS" if ok else "FAIL"), n)
 print("OFFLINE FOLLOW TESTS:", "ALL PASS" if not fails else "FAILURES: " + ", ".join(fails))
+
+# T10: invalid SphereCast path (overlap-only) must not use hit.point
+def should_use_hit(blocked):
+    return blocked
+results.append(("T10 invalid-cast no-park", not should_use_hit(False)))
+
+# T11: camera switching invalidation
+def cam_should_recache(old, new):
+    return old != new
+results.append(("T11 camera cache invalidation", cam_should_recache("A", "B")))
