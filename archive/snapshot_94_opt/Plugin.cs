@@ -101,6 +101,12 @@ namespace LunarI18n
             DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
             DialogHeadFollow.DebugOn = Config.Bind("dialog", "dialogDebug", true,
                 "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;
+            ForceFollow = Config.Bind("dialog", "dialogForceFollow", false,
+                "desktop test: attach head-follow without the XR gate (follows Camera.main)").Value;
+            ForceWorldSpace = Config.Bind("dialog", "dialogWorldSpaceForce", false,
+                "desktop test: flip the conversation canvas to WorldSpace (mimics VR 6DOF); DISABLE for real gameplay").Value;
+            DebugFreeCam = Config.Bind("dialog", "debugFreeCam", false,
+                "desktop test: wire the game's FreeCamera onto Main Camera (Look/Move/Zoom actions)").Value;
             try
             {
                 // expert review #2: make dev-time corpus collection opt-outable
@@ -843,6 +849,73 @@ namespace LunarI18n
             try { System.IO.File.AppendAllText(_logPath, _log.ToString()); _log.Clear(); } catch { }
         }
         private static int patchTryCounter = 0;
+        internal static bool ForceFollow;
+        internal static bool ForceWorldSpace;
+        internal static bool DebugFreeCam;
+        private static bool _camInit;
+        private static bool _camActive;   // opt-in: cursor stays free until ` is pressed
+        private static float _camYaw, _camPitch;
+        private static long _camLastMs;
+
+        // Desktop test camera: pure transform math driven from the EncrypterCore.Update
+        // postfix (the only proven per-frame carrier; Time.* is dead in DMD trampolines,
+        // so dt comes from the wall clock). WASD + Q/E, mouse look, Shift turbo.
+        // If the build disabled the legacy Input Manager this silently does nothing —
+        // the init log line reports mouse presence so we can tell.
+        internal static void TestFreeCamTick()
+        {
+            if (!DebugFreeCam) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            var tr = cam.transform;
+            // New Input System direct device reads — the legacy Input Manager is
+            // disabled in this build (10:14 run: no activation line ever printed).
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            var ms = UnityEngine.InputSystem.Mouse.current;
+            // ` toggles: OFF by default so menus/scene-select keep their cursor
+            bool toggle = kb != null && kb.backquoteKey.wasPressedThisFrame;
+            if (toggle)
+            {
+                _camActive = !_camActive;
+                Cursor.lockState = _camActive ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !_camActive;
+                if (_camActive)
+                {
+                    _camYaw = tr.eulerAngles.y; _camPitch = tr.eulerAngles.x;
+                    _camLastMs = DialogHeadFollow.Ms();
+                    if (!_camInit)
+                    {
+                        _camInit = true;
+                        Log.LogInfo("[freecam] test cam ON: WASD+QE move, mouse look, Shift turbo, ` off (kb="
+                            + (kb != null) + " mouse=" + (ms != null) + ")");
+                    }
+                }
+            }
+            if (!_camActive || kb == null) return;
+            long now = DialogHeadFollow.Ms();
+            float dt = Mathf.Clamp((now - _camLastMs) / 1000f, 0f, 0.1f);
+            _camLastMs = now;
+            if (Cursor.lockState == CursorLockMode.Locked && ms != null)
+            {
+                Vector2 d = ms.delta.ReadValue();
+                if (d.x != 0f || d.y != 0f)
+                {
+                    _camYaw += d.x * 0.12f;
+                    _camPitch = Mathf.Clamp(_camPitch - d.y * 0.12f, -85f, 85f);
+                    tr.rotation = Quaternion.Euler(_camPitch, _camYaw, 0f);
+                }
+            }
+            float sp = (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) ? 9f : 3.5f;
+            Vector3 dir = Vector3.zero;
+            if (kb.wKey.isPressed) dir += tr.forward;
+            if (kb.sKey.isPressed) dir -= tr.forward;
+            if (kb.dKey.isPressed) dir += tr.right;
+            if (kb.aKey.isPressed) dir -= tr.right;
+            if (kb.eKey.isPressed) dir += Vector3.up;
+            if (kb.qKey.isPressed) dir -= Vector3.up;
+            if (dir.sqrMagnitude > 0.0001f) tr.position += dir.normalized * sp * dt;
+        }
+
         private static int scanCounter = 0;
         private static long _lastSweepMs;
         private static int _sweepTick;
@@ -851,6 +924,7 @@ namespace LunarI18n
         {
             try
             {
+                TestFreeCamTick();
                 if (++_sweepTick % 60 != 0) return;
                 long now = DialogHeadFollow.Ms();
                 if (now - _lastSweepMs < 5000) return;
@@ -1611,6 +1685,8 @@ namespace LunarI18n
 
         internal static bool IsXrActive()
         {
+            // desktop test mode: force the follower on without an XR session
+            if (ForceFollow) return true;
             // CameraType.VR is an EDITOR-only flag; a real headset renders CameraType.Game
             foreach (var cam in Camera.allCameras)
                 if (DialogHeadFollow.SafeStereo(cam)) return true;
@@ -1709,12 +1785,126 @@ namespace LunarI18n
             }
         }
 
+        // Desktop-test parity with VR: the conversation canvas ships ScreenSpaceOverlay
+        // on flat display; in VR the world placement path implies world-space rendering.
+        // Flipping it makes the desktop head-follow visually truthful. Pixel-authored
+        // canvases are rescaled so the box reads ~0.7 m wide at 0.9 m distance.
+        // One-shot canvas map: every active canvas with name/root/chain/mode/scale.
+        // Reveals nested-canvas scalers and foreign roots that break rigid drives.
+        private static string RootName(Transform t)
+        {
+            try { while (t.parent != null) t = t.parent; return t.name; } catch { return "?"; }
+        }
+
+        internal static void DumpCanvases(string tag)
+        {
+            try
+            {
+                foreach (var cv in Resources.FindObjectsOfTypeAll<Canvas>())
+                {
+                    var go = cv == null ? null : cv.gameObject;
+                    if (go == null || !go.activeInHierarchy) continue;
+                    var rt = cv.GetComponent<RectTransform>();
+                    string chain = go.name;
+                    var p = go.transform.parent; int d = 0;
+                    while (p != null && d++ < 6) { chain = p.name + "/" + chain; p = p.parent; }
+                    Log.LogInfo("[canvas] " + tag + " name=" + cv.name + " mode=" + cv.renderMode +
+                        " sort=" + cv.sortingOrder + " root=" + RootName(go.transform) +
+                        " chain=" + chain +
+                        " wpos=" + (rt != null ? rt.position.ToString() : "-") +
+                        " wscale=" + (rt != null ? rt.lossyScale.ToString() : "-"));
+                }
+            }
+            catch (System.Exception e) { Log.LogWarning("[canvas] dump err: " + e.Message); }
+        }
+
+        // Nested canvases keep their OWN localScale/renderMode: a pixel-scale nested
+        // canvas inside the driven root renders ~10x oversized and unflipped. Flatten
+        // every nested canvas under the root to inherit the root's rescale, flip any
+        // overlay to WorldSpace, and reparent+rescale conv-named foreign roots so the
+        // whole dialog rides as one rigid body.
+        internal static void HarmonizeCanvases(RectTransform rootRt)
+        {
+            if (rootRt == null) return;
+            try
+            {
+                foreach (var cv in Resources.FindObjectsOfTypeAll<Canvas>())
+                {
+                    if (cv == null || cv.gameObject == null || !cv.gameObject.activeInHierarchy) continue;
+                    var t = cv.transform;
+                    bool isRoot = t == rootRt;
+                    bool under = false;
+                    for (Transform p = t.parent; p != null; p = p.parent)
+                        if (p == rootRt) { under = true; break; }
+                    if (!isRoot && !under)
+                    {
+                        string nm = (cv.name + " " + RootName(t)).ToLowerInvariant();
+                        if (!nm.Contains("conv") && !nm.Contains("popup") && !nm.Contains("notif") && !nm.Contains("dialog")) continue;
+                        // foreign conv root: weld it under the driven root, keep world pose
+                        try { t.SetParent(rootRt, true); } catch { continue; }
+                    }
+                    if (cv.renderMode != RenderMode.WorldSpace) cv.renderMode = RenderMode.WorldSpace;
+                    if (!isRoot)
+                    {
+                        // nested: drop own scale so the root rescale applies uniformly
+                        t.localScale = Vector3.one;
+                    }
+                    else
+                    {
+                        var rt = cv.GetComponent<RectTransform>();
+                        if (rt != null && rt.sizeDelta.x > 1f)
+                            t.localScale = Vector3.one * (0.7f / rt.sizeDelta.x);
+                    }
+                }
+            }
+            catch (System.Exception e) { Log.LogWarning("[canvas] harmonize err: " + e.Message); }
+        }
+
+        internal static void ForceWorldCanvas(RectTransform rect)
+        {
+            try
+            {
+                var cv = rect.GetComponentInParent<Canvas>();
+                if (cv == null || cv.renderMode == RenderMode.WorldSpace) return;
+                cv.renderMode = RenderMode.WorldSpace;
+                var rt = cv.GetComponent<RectTransform>();
+                if (rt != null && rt.sizeDelta.x > 1f)
+                    cv.transform.localScale = Vector3.one * (0.7f / rt.sizeDelta.x);
+                Log.LogInfo("[dialog] canvas forced WorldSpace for desktop test (scale=" + cv.transform.localScale.x.ToString("F4") + ")");
+            }
+            catch (System.Exception e) { Log.LogWarning("[dialog] ForceWorldCanvas err: " + e.Message); }
+        }
+
         internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
         {
             if (rect == null) return null;
+            // hidden popup instance: never drive it (independent damping desyncs box vs text)
+            if (!rect.gameObject.activeInHierarchy) return null;
+            if (_attachLogged.Add(rect.gameObject.GetInstanceID()))
+                Log.LogInfo("[dialog] attach inst=" + rect.gameObject.GetInstanceID() + " rect=" + rect.name);
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
+            if (ForceWorldSpace) ForceWorldCanvas(rect);
+            // Rigid-body drive: the conversation TEXT may live outside the driven rect
+            // (several Popup Notification instances share one "Canvas - Conv" root).
+            // Driving the root canvas transform moves box+text+popups as one body.
+            if (ForceWorldSpace)
+            {
+                var cvT = rect.GetComponentInParent<Canvas>();
+                var rootRt = cvT != null ? cvT.transform as RectTransform : null;
+                if (rootRt != null && rootRt != rect)
+                {
+                    follower.Target = rootRt;
+                    follower.RigidRoot = true;
+                    HarmonizeCanvases(rootRt);
+                    if (DialogHeadFollow.DebugOn)
+                    {
+                        Log.LogInfo("[dialog] driving root canvas " + rootRt.name + " (rigid box+text)");
+                        DumpCanvases("attach");
+                    }
+                }
+            }
             // explicit registration: IL2CPP may never fire OnEnable on injected
             // MonoBehaviours, so the Active pump list is filled HERE, not by lifecycle
             if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
@@ -1723,6 +1913,9 @@ namespace LunarI18n
             follower.InitializeAndSnap();
             return follower;
         }
+
+        private static readonly System.Collections.Generic.HashSet<int> _attachLogged =
+            new System.Collections.Generic.HashSet<int>();
 
         internal static bool _convHooksPatched;
         private static int _convTryCounter;

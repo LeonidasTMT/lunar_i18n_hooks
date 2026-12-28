@@ -73,16 +73,21 @@ namespace LunarI18n
         }
 
         private long _lastStepMs;
-        // OPT throttle/caching state (behaviour-neutral: probes reused between ticks)
-        private long _lastVanillaMs; private long _lastProbeMs; private long _lastHierMs;
-        private Vector3 _lastProbePos; private Quaternion _lastProbeRot;
-        private bool _lastBlocked; private Vector3 _lastAdjPos; private Vector3 _lastHierPos;
         private long _lastDtMs;
 
         public void Step(float dt) { Step(dt, "unmarked"); }
 
+        // Active-instance gating (oracle 10:52): three NotificationManager instances
+        // each own a follower; hidden popups must never be driven and must re-snap
+        // when re-activated so every visible instance shares the live camera pose.
+        private bool _wasActive;
+
         public void Step(float dt, string carrier)
         {
+            var ownA = Owned;
+            bool act = ownA != null && ownA.gameObject.activeInHierarchy;
+            if (!act) { _wasActive = false; return; }
+            if (!_wasActive) { _wasActive = true; InitializeAndSnap(); }
             long now = DialogHeadFollow.Ms();
             if (now - _lastStepMs < 8) return;   // ~per-frame at 120Hz
             float d = _lastDtMs == 0 ? 0.016f : (now - _lastDtMs) / 1000f;
@@ -133,8 +138,7 @@ namespace LunarI18n
                 xcam != null ? xcam.name : "none",
                 xcam != null ? (xcam.GetInstanceID() == cam.GetInstanceID()).ToString() : "n/a",
                 target, cam.transform.position));
-            if (Ms() - _lastHierMs > 1000 || (own.position - _lastHierPos).sqrMagnitude > 0.0025f)
-            { _lastHierMs = Ms(); _lastHierPos = own.position; LogHierarchy(own, cam); }
+            LogHierarchy(own, cam);
             if (!_keepAliveStarted)
             {
                 _keepAliveStarted = true;
@@ -202,6 +206,24 @@ namespace LunarI18n
                 if (_self[i] != null) _self[i].enabled = on;
         }
 
+        // Dialog visuals (pink frame mesh, text panels) are small; scene furniture
+        // (bed, headboard, walls) shares ancestor hierarchies and got captured by the
+        // P4 sibling scan → the bed rode along with the box (09:51 screenshot).
+        // Bounds-magnitude cap separates the two worlds reliably.
+        // Dialog visuals live UNDER the conversation Canvas (dossier: canvas="Canvas - Conv",
+        // renderMode=ScreenSpaceOverlay); scene props (bed, walls) have no Canvas ancestor.
+        // Canvas ancestry is the exact discriminator — bounds size is not (a bed is ~2-3 m).
+        private static bool IsSceneProp(Renderer r)
+        {
+            try
+            {
+                if (r == null) return false;
+                if (r.GetComponentInParent<Canvas>() != null) return false;  // UI graphic
+                return true;                                                   // bare scene mesh
+            }
+            catch { return false; }
+        }
+
         private void AddMove(Transform own, Transform vis, System.Collections.Generic.HashSet<Transform> seen)
         {
             if (vis == null || vis == own || seen.Add(vis) == false) return;
@@ -212,9 +234,15 @@ namespace LunarI18n
                 Quaternion.Inverse(own.rotation) * vis.rotation));
         }
 
+        // Rigid-body mode (desktop WorldSpace test): the drive target IS the canvas
+        // root, so every dialog visual under it transforms identically by parenting —
+        // no sibling capture needed (and capturing would drag sibling HUD canvases).
+        public bool RigidRoot;
+
         private void CollectMoves()
         {
             _collected = true;
+            if (RigidRoot) return;
             var cam = ResolveCam();
             var own = Owned;
             var seen = new System.Collections.Generic.HashSet<Transform>();
@@ -224,7 +252,7 @@ namespace LunarI18n
             {
                 foreach (var t in p.GetComponentsInChildren<TMPro.TMP_Text>(true)) AddMove(own, t.transform, seen);
                 foreach (var r in p.GetComponentsInChildren<Renderer>(true))
-                    if (r != null && r.transform != null) AddMove(own, r.transform, seen);
+                    if (r != null && r.transform != null && !IsSceneProp(r)) AddMove(own, r.transform, seen);
                 if (p.parent == null) break;
             }
             int n = Physics.OverlapSphereNonAlloc(own.position + Vector3.up * HeightBias, 1.4f, ScanBuffer);
@@ -239,7 +267,9 @@ namespace LunarI18n
                       && vis.GetComponent<TMPro.TMP_Text>() == null && vis.parent != null; d++)
                     vis = vis.parent;
                 if (vis == null || vis == own || seen.Add(vis) == false) continue;
-                if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
+                var vr = vis.GetComponent<Renderer>();
+                if (vr != null && IsSceneProp(vr)) continue;  // bed/wall-scale scene prop
+                if (vr == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
                 _moves.Add(System.Tuple.Create(vis,
                     own.InverseTransformPoint(vis.position),
                     Quaternion.Inverse(own.rotation) * vis.rotation));
@@ -302,10 +332,6 @@ namespace LunarI18n
                 if (_syncXR == null) _log.LogInfo("[dialog] SyncToCharacterWorldXR method not found on controller");
             }
             if (_syncXR == null) return false;
-            // OPT: reflective invoke capped at 5 Hz; damped math carries the pose
-            // between ticks (vanilla re-places on its next native tick anyway).
-            if (Ms() - _lastVanillaMs < 200) return false;
-            _lastVanillaMs = Ms();
             try { _syncXR.Invoke(ConvController, null); return true; } catch { return false; }
         }
 
@@ -359,50 +385,38 @@ namespace LunarI18n
             // Own colliders are parked first so the probe can't hit the box itself.
             const float Radius = 0.22f;
             var ownE = Owned;
-            // OPT: physics probes at 10 Hz, or immediately on camera motion
-            // (>3 cm / >3 deg); result cached and reused between probes.
-            bool probeDue = Ms() - _lastProbeMs > 100
-                || (cam.transform.position - _lastProbePos).sqrMagnitude > 0.0009f
-                || Quaternion.Angle(cam.transform.rotation, _lastProbeRot) > 3f;
-            if (probeDue)
+            Self(false);
+            RaycastHit hit;
+            bool blocked = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
+                    Radius, _anchorFwd, out hit, Distance, ~0) &&
+                    !(hit.collider != null && (hit.collider.transform == ownE ||
+                      hit.collider.transform.IsChildOf(ownE) ||
+                      hit.collider.transform.IsChildOf(cam.transform)));
+            if (blocked)
             {
-                _lastProbeMs = Ms(); _lastProbePos = cam.transform.position; _lastProbeRot = cam.transform.rotation;
-                Vector3 adjPos = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
-                Self(false);
-                RaycastHit hit;
-                bool blocked = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
-                        Radius, _anchorFwd, out hit, Distance, ~0) &&
-                        !(hit.collider != null && (hit.collider.transform == ownE ||
-                          hit.collider.transform.IsChildOf(ownE) ||
-                          hit.collider.transform.IsChildOf(cam.transform)));
-                if (blocked)
-                {
-                    // surface between camera and anchor: park just in front of it
-                    adjPos = hit.point - _anchorFwd * (Radius + 0.02f);
-                }
-                // iterative push-out (max 2 passes) so a single step can't leave us embedded
-                for (int pass = 0; pass < 2; pass++)
-                {
-                    var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer);
-                    bool moved = false;
-                    for (int i = 0; i < hits; i++)
-                    {
-                        var col = HitBuffer[i];
-                        if (col == null) continue;
-                        if (col.transform.IsChildOf(cam.transform) || col.transform.root == cam.transform.root) continue;
-                        if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
-                        Vector3 push = adjPos - col.bounds.center;
-                        if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
-                        adjPos += push.normalized * (Radius + 0.05f);
-                        moved = true;
-                        break;
-                    }
-                    if (!moved) break;
-                }
-                Self(true);
-                _lastBlocked = blocked; _lastAdjPos = adjPos;
+                // surface between camera and anchor: park just in front of it
+                targetPos = hit.point - _anchorFwd * (Radius + 0.02f);
             }
-            if (_lastBlocked) targetPos = _lastAdjPos;
+            // iterative push-out (max 2 passes) so a single step can't leave us embedded
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var hits = Physics.OverlapSphereNonAlloc(targetPos, Radius, HitBuffer);
+                bool moved = false;
+                for (int i = 0; i < hits; i++)
+                {
+                    var col = HitBuffer[i];
+                    if (col == null) continue;
+                    if (col.transform.IsChildOf(cam.transform) || col.transform.root == cam.transform.root) continue;
+                    if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
+                    Vector3 push = targetPos - col.bounds.center;
+                    if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
+                    targetPos += push.normalized * (Radius + 0.05f);
+                    moved = true;
+                    break;
+                }
+                if (!moved) break;
+            }
+            Self(true);
             var own2 = Owned;
             Vector3 pos = Vector3.Lerp(own2.position, targetPos, k);
 
