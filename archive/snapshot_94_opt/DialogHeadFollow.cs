@@ -149,6 +149,22 @@ namespace LunarI18n
             }
         }
 
+        // CLAMP WELD: last-writer re-assert; box and every welded visual are
+        // written from the SAME world pose in the same tick (text can never lag
+        // or diverge from the pink frame).
+        public void ReapplyPose()
+        {
+            var own2 = Owned;
+            if (own2 == null) return;
+            foreach (var mv in _moves)
+            {
+                var t = mv.Item1;
+                if (t == null) continue;
+                t.position = own2.TransformPoint(mv.Item2);
+                t.rotation = own2.rotation * mv.Item3;
+            }
+        }
+
         private void KeepAliveTick()
         {
             // InvokeRepeating: Unity message pump on the injected component; realtime-paced.

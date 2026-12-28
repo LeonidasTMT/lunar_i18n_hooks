@@ -1,1 +1,1 @@
-0a3dcf5af8731f7549fc6e69de38098c  LunarI18n_deployed.dll (94d3923 + bed whitelist + anti-clip hardening)
+bc4534df2dd8c5758b1bdca2bec0fd21  LunarI18n_deployed.dll (94d3923 + bed whitelist + anti-clip + clamp weld)

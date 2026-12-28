@@ -134,6 +134,11 @@ namespace LunarI18n
                 var startM = convType.GetMethod("Start", flags);
                 if (startM != null)
                     h.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost)));
+                // CLAMP WELD: Validate re-pins the rect every frame; our postfix
+                // re-asserts box+text as one rigid unit as the last writer.
+                var valM = convType.GetMethod("Validate", flags);
+                if (valM != null)
+                    h.Patch(valM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ValidatePostfix)));
             }
             // call-time line identity: ScenarioController.OnEventEnter(node) fires the moment
             // a conversation node activates, before the typewriter trims the string
@@ -1982,6 +1987,19 @@ namespace LunarI18n
             Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
             if (comp != null) comp.InitializeAndSnap();
             return false; // skip vanilla anchor placement; follower owns the rect
+        }
+
+        private static void ValidatePostfix(Component __instance)
+        {
+            try
+            {
+                if (__instance == null) return;
+                var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
+                if (rt == null) return;
+                var f = rt.GetComponent<DialogHeadFollow>();
+                if (f != null) f.ReapplyPose();
+            }
+            catch { }
         }
 
         private static void Diag(object inst, string after)
