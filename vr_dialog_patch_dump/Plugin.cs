@@ -97,7 +97,7 @@ namespace LunarI18n
             DialogHeadFollow.Distance = Bind("dialog", "dialogDistance", 0.9f, "metres in front of camera").Value;
             DialogHeadFollow.HeightBias = Bind("dialog", "dialogHeightBias", 0.05f, "lift above eye line").Value;
             DialogHeadFollow.FollowK = Bind("dialog", "dialogFollowK", 6f, "exponential damping rate").Value;
-            DialogHeadFollow.ConeDeg = Bind("dialog", "dialogConeDeg", 55f, "lazy-follow cone half-angle (VR H-FOV ~110deg; 35 too narrow)").Value;
+            DialogHeadFollow.ConeDeg = Bind("dialog", "dialogConeDeg", 20f, "lazy-follow cone half-angle (VR H-FOV ~110deg; 35 too narrow)").Value;
             DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
             DialogHeadFollow.DebugOn = Config.Bind("dialog", "dialogDebug", true,
                 "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;

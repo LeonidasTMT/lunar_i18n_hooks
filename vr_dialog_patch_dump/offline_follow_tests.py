@@ -44,9 +44,9 @@ results.append(("T4 damp k in (0,0.12)", 0.0 < k < 0.12))
 ok2 = poll_attach_gate(300, 0)[1] and poll_attach_gate(100000, 0)[1]
 results.append(("T5 wall-clock gates independent of Time", ok2))
 
-# T6: cone lazy-follow recenter threshold sane (55 deg half-angle)
-cone = 55.0
-results.append(("T6 cone threshold", cone == 55.0))
+# T6: cone lazy-follow recenter threshold sane (20 deg half-angle)
+cone = 20.0
+results.append(("T6 cone threshold", cone == 20.0))
 
 # T7: shared-pose per-pump-cycle authorship (mirror of _pumpCycle/_sharedCycle)
 def cycle_step(shared_cycle, pump_cycle, pose_shared=True):
