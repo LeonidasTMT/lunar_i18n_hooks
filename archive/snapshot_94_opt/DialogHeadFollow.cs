@@ -510,7 +510,11 @@ namespace LunarI18n
                         // clearly different (dot <= 0.25 ~ >75 deg apart)
                         Vector3 dir = (_commitDir.sqrMagnitude > 1e-6f && Vector3.Dot(want, _commitDir) > 0.25f) ? _commitDir : want;
                         _commitDir = dir;
-                        adjPos += dir * Safety;
+                        // wide bubble front-on; side-by-side keeps the tight gap
+                        float latW = push.magnitude > 1e-6f
+                            ? Mathf.Abs(Vector3.Dot(push, cam.transform.right)) / push.magnitude : 0f;
+                        float step = (latW > 0.7f) ? Radius + 0.10f : Safety;
+                        adjPos += dir * step;
                         moved = true;
                         break;
                     }
