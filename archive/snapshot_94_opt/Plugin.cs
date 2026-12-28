@@ -362,6 +362,22 @@ namespace LunarI18n
             if (IsKeyGlyph(stripped)) { __0 = stripped; return; }
             // no identity yet (pre-hook prologue / failed enter): capture from live AM
             if (string.IsNullOrEmpty(ExpectedJp)) TryLazyIdentity(stripped);
+            // love-route evidence flip: the enter-time route call said NORMAL, but this
+            // line provably prefixes into the WhatLove half -> swap identity mid-line.
+            // Ties (identical lines in both halves) never flip; base route never fires.
+            if (!string.IsNullOrEmpty(ExpectedJp) && !string.IsNullOrEmpty(ExpectedJpLove)
+                && ExpectedJp != ExpectedJpLove && stripped.Length >= 3)
+            {
+                bool nOK = ExpectedJp.StartsWith(stripped);
+                bool lOK = ExpectedJpLove.StartsWith(stripped);
+                if (!nOK && lOK)
+                {
+                    ExpectedJp = ExpectedJpLove;
+                    ApplyIdentityCore(ExpectedJp);
+                    if (_debugOn)
+                        Log.LogInfo("[identity] love-flip: line prefixes into WhatLove, swapped identity");
+                }
+            }
             // TMP native typewriter only sends the first frame to set_text; resolve
             // 1-2 char candidates against the live node's full Conv.What/WhatLove string
             int id = InstId(__instance);

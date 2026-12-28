@@ -1,1 +1,1 @@
-b4775c5f1b05c1d38ac6f3f1588ffd9d  LunarI18n_deployed.dll (TL: Il2Cpp string marshal + list fallback)
+f6b8028e37d84e8b51b820cfe8e740dc  LunarI18n_deployed.dll (TL: love-evidence mid-line flip)
