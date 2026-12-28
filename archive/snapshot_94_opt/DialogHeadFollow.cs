@@ -224,10 +224,27 @@ namespace LunarI18n
             catch { return false; }
         }
 
+        // Strict whitelist: only dialog-canvas visuals (pink frame, text panels)
+        // ride the follower; beds/walls/HUD stay STATIC regardless of proximity.
+        private static bool IsDialogVisual(Transform t)
+        {
+            try
+            {
+                for (Transform d = t; d != null; d = d.parent)
+                {
+                    var cv = d.GetComponent<Canvas>();
+                    if (cv != null) return d.name.IndexOf("Conv") >= 0;
+                }
+            }
+            catch { }
+            return false;
+        }
+
         private void AddMove(Transform own, Transform vis, System.Collections.Generic.HashSet<Transform> seen)
         {
             if (vis == null || vis == own || seen.Add(vis) == false) return;
             if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) return;
+            if (!IsDialogVisual(vis)) return;  // bed/wall/HUD isolation
             if (vis.IsChildOf(own)) return;  // children follow the rect rigidly already
             _moves.Add(System.Tuple.Create(vis,
                 own.InverseTransformPoint(vis.position),
@@ -268,8 +285,8 @@ namespace LunarI18n
                     vis = vis.parent;
                 if (vis == null || vis == own || seen.Add(vis) == false) continue;
                 var vr = vis.GetComponent<Renderer>();
-                if (vr != null && IsSceneProp(vr)) continue;  // bed/wall-scale scene prop
                 if (vr == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
+                if (!IsDialogVisual(vis)) continue;  // proximity whitelist: bed/walls stay static
                 _moves.Add(System.Tuple.Create(vis,
                     own.InverseTransformPoint(vis.position),
                     Quaternion.Inverse(own.rotation) * vis.rotation));
