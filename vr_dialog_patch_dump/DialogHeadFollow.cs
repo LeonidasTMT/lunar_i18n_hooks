@@ -163,13 +163,22 @@ namespace LunarI18n
             var ownR = Owned;
             if (ownR == null) return;
             foreach (var tt in ownR.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                FixOneFacing(tt, cam);
+            // spawned per-line text lives in _moves (sibling of rect), not under it
+            foreach (var mv in _moves)
             {
-                if (tt == null) continue;
-                var ttT = tt.transform;
-                Vector3 toCam = cam.transform.position - ttT.position;
-                if (toCam.sqrMagnitude > 1e-6f && Vector3.Dot(ttT.forward, toCam.normalized) < -0.2f)
-                    ttT.localRotation = ttT.localRotation * Quaternion.Euler(0f, 180f, 0f);
+                if (mv == null || mv.Item1 == null) continue;
+                var tt = mv.Item1.GetComponent<TMPro.TMP_Text>();
+                if (tt != null) FixOneFacing(tt, cam);
             }
+        }
+
+        private static void FixOneFacing(TMPro.TMP_Text tt, Camera cam)
+        {
+            var ttT = tt.transform;
+            Vector3 toCam = cam.transform.position - ttT.position;
+            if (toCam.sqrMagnitude > 1e-6f && Vector3.Dot(ttT.forward, toCam.normalized) < -0.2f)
+                ttT.localRotation = ttT.localRotation * Quaternion.Euler(0f, 180f, 0f);
         }
 
         private void FinishSnap(Camera cam, Vector3 from, Vector3 target)
@@ -282,6 +291,29 @@ namespace LunarI18n
                 return true;                                                   // bare scene mesh
             }
             catch { return false; }
+        }
+
+        // expert 11:56: NotificationManager SPAWNS a fresh Description TMP per line,
+        // after the one-shot CollectMoves ran at attach → new text never entered
+        // _moves and stayed at the game anchor while the box followed. Refresh at
+        // 1 Hz captures newly spawned text (descendants of own stay rigid via rect).
+        private long _movesRefreshMs;
+        private void RefreshMoves()
+        {
+            var own = Owned;
+            if (own == null) return;
+            var seen = new System.Collections.Generic.HashSet<Transform>();
+            int depth = 0;
+            for (Transform p = own.parent; p != null && depth < 2; p = p.parent, depth++)
+            {
+                foreach (var t in p.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                {
+                    if (t == null) continue;
+                    bool have = false;
+                    foreach (var mv in _moves) if (mv.Item1 == t.transform) { have = true; break; }
+                    if (!have) AddMove(own, t.transform, seen);
+                }
+            }
         }
 
         private void AddMove(Transform own, Transform vis, System.Collections.Generic.HashSet<Transform> seen)
@@ -488,6 +520,7 @@ namespace LunarI18n
 
             own2.SetPositionAndRotation(pos, rot);
             if (Ms() - _faceCheckMs > 500) { _faceCheckMs = Ms(); FixFacingRecheck(cam); }
+            if (Ms() - _movesRefreshMs > 1000) { _movesRefreshMs = Ms(); RefreshMoves(); }
 
             if (DebugOn)
             {

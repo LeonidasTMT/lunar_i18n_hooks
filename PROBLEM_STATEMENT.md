@@ -150,3 +150,10 @@ Fix: `Plugin.ResolveFieldOrProp` (field→property chain) reused here.
   (MUST be false for VR/real gameplay).
 - The expert's highest-value reviews: P1 authorship model, P2 nested-canvas
   rotation, P3 residual profile, P7 writer suppression guarantees.
+## P11 — Per-line spawned text escapes one-shot capture  [FIXED 11:58]
+NotificationManager SPAWNS a fresh Description TMP per notification line;
+CollectMoves ran once at attach (before the line's text existed) → the text
+never entered _moves and stayed at the game anchor while the box followed
+(screenshot 11:56). Fix: RefreshMoves() 1 Hz ancestor TMP scan adds unseen
+text to _moves; FixFacingRecheck extended to _moves entries (spawned text is
+a sibling of the rect, not a child).
