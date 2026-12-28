@@ -1989,14 +1989,37 @@ namespace LunarI18n
             return false; // skip vanilla anchor placement; follower owns the rect
         }
 
+        private static System.Reflection.MemberInfo _vfRectM;
+        private static readonly System.Collections.Generic.Dictionary<int, DialogHeadFollow> _vfCache =
+            new System.Collections.Generic.Dictionary<int, DialogHeadFollow>();
         private static void ValidatePostfix(Component __instance)
         {
             try
             {
                 if (__instance == null) return;
-                var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
+                if (_vfRectM == null)
+                {
+                    var ty = __instance.GetType();
+                    var fl = ty.GetField("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                    if (fl != null) _vfRectM = fl;
+                    else
+                    {
+                        var pr = ty.GetProperty("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                        if (pr != null) _vfRectM = pr;
+                    }
+                }
+                object val = null;
+                if (_vfRectM is System.Reflection.FieldInfo fi) val = fi.GetValue(__instance);
+                else if (_vfRectM is System.Reflection.PropertyInfo pi) val = pi.GetValue(__instance);
+                var rt = val as RectTransform;
                 if (rt == null) return;
-                var f = rt.GetComponent<DialogHeadFollow>();
+                DialogHeadFollow f;
+                int id = rt.gameObject.GetInstanceID();
+                if (!_vfCache.TryGetValue(id, out f) || f == null)
+                {
+                    f = rt.GetComponent<DialogHeadFollow>();
+                    if (f != null) _vfCache[id] = f;
+                }
                 if (f != null) f.ReapplyPose();
             }
             catch { }
