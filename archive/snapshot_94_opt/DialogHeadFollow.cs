@@ -481,6 +481,7 @@ namespace LunarI18n
                           hit.collider.transform.IsChildOf(cam.transform)));
                 if (blockedHit)
                     adjPos = hit.point - _anchorFwd * (Radius + 0.02f);
+                Vector3 adjStart = adjPos;
                 for (int pass = 0; pass < 2; pass++)
                 {
                     var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer);
@@ -515,7 +516,7 @@ namespace LunarI18n
                     if (!moved) break;
                 }
                 Self(true);
-                if (!blockedHit && hits == 0) _commitDir = Vector3.zero;  // clear: next encounter re-picks
+                if (!blockedHit && (adjPos - adjStart).sqrMagnitude < 1e-8f) _commitDir = Vector3.zero;  // clear: re-pick next encounter
                 _lastBlocked = blockedHit; _lastAdjPos = adjPos;
                 _lastHitName = (blockedHit && hit.collider != null) ? hit.collider.name : "-";
             }
