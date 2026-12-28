@@ -1789,6 +1789,72 @@ namespace LunarI18n
         // on flat display; in VR the world placement path implies world-space rendering.
         // Flipping it makes the desktop head-follow visually truthful. Pixel-authored
         // canvases are rescaled so the box reads ~0.7 m wide at 0.9 m distance.
+        // One-shot canvas map: every active canvas with name/root/chain/mode/scale.
+        // Reveals nested-canvas scalers and foreign roots that break rigid drives.
+        internal static void DumpCanvases(string tag)
+        {
+            try
+            {
+                foreach (var cv in Resources.FindObjectsOfTypeAll<Canvas>())
+                {
+                    var go = cv == null ? null : cv.gameObject;
+                    if (go == null || !go.activeInHierarchy) continue;
+                    var rt = cv.GetComponent<RectTransform>();
+                    string chain = go.name;
+                    var p = go.transform.parent; int d = 0;
+                    while (p != null && d++ < 6) { chain = p.name + "/" + chain; p = p.parent; }
+                    Log.LogInfo("[canvas] " + tag + " name=" + cv.name + " mode=" + cv.renderMode +
+                        " sort=" + cv.sortingOrder + " root=" + (cv.root != null ? cv.root.name : "?") +
+                        " chain=" + chain +
+                        " wpos=" + (rt != null ? rt.position.ToString() : "-") +
+                        " wscale=" + (rt != null ? rt.lossyScale.ToString() : "-"));
+                }
+            }
+            catch (System.Exception e) { Log.LogWarning("[canvas] dump err: " + e.Message); }
+        }
+
+        // Nested canvases keep their OWN localScale/renderMode: a pixel-scale nested
+        // canvas inside the driven root renders ~10x oversized and unflipped. Flatten
+        // every nested canvas under the root to inherit the root's rescale, flip any
+        // overlay to WorldSpace, and reparent+rescale conv-named foreign roots so the
+        // whole dialog rides as one rigid body.
+        internal static void HarmonizeCanvases(RectTransform rootRt)
+        {
+            if (rootRt == null) return;
+            try
+            {
+                foreach (var cv in Resources.FindObjectsOfTypeAll<Canvas>())
+                {
+                    if (cv == null || cv.gameObject == null || !cv.gameObject.activeInHierarchy) continue;
+                    var t = cv.transform;
+                    bool isRoot = t == rootRt;
+                    bool under = false;
+                    for (Transform p = t.parent; p != null; p = p.parent)
+                        if (p == rootRt) { under = true; break; }
+                    if (!isRoot && !under)
+                    {
+                        string nm = (cv.name + " " + (cv.root != null ? cv.root.name : "")).ToLowerInvariant();
+                        if (!nm.Contains("conv") && !nm.Contains("popup") && !nm.Contains("notif") && !nm.Contains("dialog")) continue;
+                        // foreign conv root: weld it under the driven root, keep world pose
+                        try { t.SetParent(rootRt, true); } catch { continue; }
+                    }
+                    if (cv.renderMode != RenderMode.WorldSpace) cv.renderMode = RenderMode.WorldSpace;
+                    if (!isRoot)
+                    {
+                        // nested: drop own scale so the root rescale applies uniformly
+                        t.localScale = Vector3.one;
+                    }
+                    else
+                    {
+                        var rt = cv.GetComponent<RectTransform>();
+                        if (rt != null && rt.sizeDelta.x > 1f)
+                            t.localScale = Vector3.one * (0.7f / rt.sizeDelta.x);
+                    }
+                }
+            }
+            catch (System.Exception e) { Log.LogWarning("[canvas] harmonize err: " + e.Message); }
+        }
+
         internal static void ForceWorldCanvas(RectTransform rect)
         {
             try
@@ -1822,8 +1888,12 @@ namespace LunarI18n
                 {
                     follower.Target = rootRt;
                     follower.RigidRoot = true;
+                    HarmonizeCanvases(rootRt);
                     if (DialogHeadFollow.DebugOn)
+                    {
                         Log.LogInfo("[dialog] driving root canvas " + rootRt.name + " (rigid box+text)");
+                        DumpCanvases("attach");
+                    }
                 }
             }
             // explicit registration: IL2CPP may never fire OnEnable on injected
