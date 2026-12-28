@@ -49,7 +49,7 @@ import math as _m
 def _yawlook(toCam):
     return toCam  # stand-in: yaw-only base
 def text_rot_inherit(panel_rot, flip):
-    return panel_rot * (180.0 if flip else 0.0)  # euler-y composition stand-in
+    return 180.0 if flip else 0.0  # euler-y composition stand-in
 def yaw_only_divergence(panel_pitch_deg):
     # yaw-only text ignores panel pitch -> shear angle == pitch
     return abs(panel_pitch_deg)
