@@ -68,6 +68,7 @@ namespace LunarI18n
                 _log.LogInfo(sb.ToString());
                 _censused = true;
             }
+            _pumpCycle++; // logical pump-cycle id: first follower publishes pose this cycle
             for (int i = 0; i < Active.Count; i++)
                 if (Active[i] != null) Active[i].Step(dt, carrier);
         }
@@ -88,6 +89,11 @@ namespace LunarI18n
         internal static Vector3 _sharedPos;
         internal static Quaternion _sharedRot;
         internal static long _sharedFrameMs;
+        // expert 11:30: per-pump-cycle authorship replaces the 50 ms window
+        // (window imposed a ~20 Hz update ceiling on stacked followers)
+        internal static int _pumpCycle;
+        internal static int _sharedCycle = -1;
+        private long _faceCheckMs;
 
         // snap-OK log throttle state (15k lines/frame-flood was the perf hit)
         private Vector3 _lastLoggedPos;
@@ -131,8 +137,8 @@ namespace LunarI18n
             Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
             Quaternion flat = Quaternion.LookRotation(_anchorFwd, Vector3.up);
             Quaternion rot = Quaternion.Slerp(flat, full, PitchBlend);
-            if (_poseShared && Ms() - _sharedFrameMs < 50) { target = _sharedPos; rot = _sharedRot; }
-            else { _sharedPos = target; _sharedRot = rot; _sharedFrameMs = Ms(); }
+            if (_poseShared && _sharedCycle == _pumpCycle) { target = _sharedPos; rot = _sharedRot; }
+            else { _sharedPos = target; _sharedRot = rot; _sharedCycle = _pumpCycle; }
             Vector3 from = own.position;
             if (!_collected) CollectMoves();
             own.SetPositionAndRotation(target, rot);
@@ -146,6 +152,30 @@ namespace LunarI18n
                 if (toCam.sqrMagnitude > 1e-6f && Vector3.Dot(ttT.forward, toCam.normalized) < -0.2f)
                     ttT.localRotation = ttT.localRotation * Quaternion.Euler(0f, 180f, 0f);
             }
+            FinishSnap(cam, from, target);
+        }
+
+        // expert 11:30: facing fix must survive animations/reactivation — recheck
+        // at 2 Hz from Step instead of snap-time-only
+        private void FixFacingRecheck(Camera cam)
+        {
+            if (cam == null) return;
+            var ownR = Owned;
+            if (ownR == null) return;
+            foreach (var tt in ownR.GetComponentsInChildren<TMPro.TMP_Text>(true))
+            {
+                if (tt == null) continue;
+                var ttT = tt.transform;
+                Vector3 toCam = cam.transform.position - ttT.position;
+                if (toCam.sqrMagnitude > 1e-6f && Vector3.Dot(ttT.forward, toCam.normalized) < -0.2f)
+                    ttT.localRotation = ttT.localRotation * Quaternion.Euler(0f, 180f, 0f);
+            }
+        }
+
+        private void FinishSnap(Camera cam, Vector3 from, Vector3 target)
+        {
+            var own = Owned;
+            if (own == null) return;
             foreach (var mv in _moves)
             {
                 var t = mv.Item1;
@@ -372,13 +402,10 @@ namespace LunarI18n
             {
                 foreach (var fn in new[] { "xrCamera", "worldCamera" })
                 {
-                    var f = ConvController.GetType().GetField(fn,
-                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
-                    if (f != null)
-                    {
-                        var c = f.GetValue(ConvController) as Camera;
-                        if (c != null && c.isActiveAndEnabled) return c;
-                    }
+                    // expert 11:30: property-aware resolution — il2cpp wrappers expose
+                    // private fields as properties; GetField alone misses xrCamera
+                    var c = Plugin.ResolveFieldOrProp(ConvController.GetType(), ConvController, fn) as Camera;
+                    if (c != null && c.isActiveAndEnabled) return c;
                 }
             }
             catch { }
@@ -389,9 +416,11 @@ namespace LunarI18n
 
         private void StepBodyReal(float dt)
         {
-            // prefer the game's own XR placement every frame (correct HMD camera,
-            // collision avoidance, yaw sign all handled by the original code)
-            if (TryVanillaPlacement()) return;
+            // expert 11:30: TryVanillaPlacement removed from the continuous path —
+            // it invokes the HARMONY-PATCHED SyncToCharacter*, whose prefix returns
+            // false, so the original body never runs and Invoke() still "succeeds",
+            // skipping our own movement math on a false positive.
+            // (TryVanillaPlacement kept below for one-shot reference use only.)
             var cam = ResolveCam();
             if (cam == null)
             {
@@ -454,10 +483,11 @@ namespace LunarI18n
             Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
             Quaternion targetRot = Quaternion.Slerp(flat, full, PitchBlend);
             Quaternion rot = Quaternion.Slerp(own2.rotation, targetRot, k);
-            if (_poseShared && Ms() - _sharedFrameMs < 50) { pos = _sharedPos; rot = _sharedRot; }
-            else { _sharedPos = pos; _sharedRot = rot; _sharedFrameMs = Ms(); }
+            if (_poseShared && _sharedCycle == _pumpCycle) { pos = _sharedPos; rot = _sharedRot; }
+            else { _sharedPos = pos; _sharedRot = rot; _sharedCycle = _pumpCycle; }
 
             own2.SetPositionAndRotation(pos, rot);
+            if (Ms() - _faceCheckMs > 500) { _faceCheckMs = Ms(); FixFacingRecheck(cam); }
 
             if (DebugOn)
             {
@@ -605,7 +635,7 @@ namespace LunarI18n
                     var comp = Plugin.AttachDialogFollower(rect);
                     if (comp != null) comp.ConvController = inst;
                     DialogHeadFollow._log.LogInfo("[dialog] poll attached follower to conversationRect " + rect.name + " ctrl=" + inst.name);
-                    if (comp != null) comp.InitializeAndSnap();
+                    if (comp != null && !comp._snapped) comp.InitializeAndSnap(); // expert: no redundant second snap
                 }
                 else if (attachNow)
                 {

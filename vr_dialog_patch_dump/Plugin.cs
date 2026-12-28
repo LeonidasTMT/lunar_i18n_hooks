@@ -1986,6 +1986,8 @@ namespace LunarI18n
             var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
             if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
             var comp = AttachDialogFollower(rt);
+            // expert 11:30: refresh controller ref on EVERY successful attach path
+            if (comp != null && comp.ConvController != __instance) comp.ConvController = __instance;
             // per-frame snap removed: Pump/Step owns the lazy-cone damped follow.
             if (comp == null) return true; // no follower: vanilla placement stands
             return false; // skip vanilla anchor placement; follower owns the rect

@@ -12,9 +12,15 @@ Stack facts that constrain every fix:
   `OnEnable` (Active list filled at attach, never lifecycle).
 - `UnityEngine.Time.*` does not advance inside Harmony DMD trampoline contexts →
   ALL throttles use wall clock (`Stopwatch.GetTimestamp`, `Ms()`).
-- Per-frame carriers (proven): `ConversationUIRectXController.SyncToCharacter*`
-  prefix, `EncrypterCore.Update` postfix, binder 300 ms poll. `Update()` of
-  injected MonoBehaviours is NOT pumped.
+- Execution mechanisms (expert-audited 11:30 — do NOT assume all pump tracking):
+  | Mechanism | What it does |
+  | `SyncToCharacter*` prefix | pumps followers + polls controllers |
+  | `TMP_Text.set_text` prefix | pumps followers + polls controllers |
+  | `EncrypterCore.Update` postfix | free-cam tick + throttled text scan |
+  | `DialogFollowBinder.Update()` | maintenance poll (injected Update NOT proven) |
+  | `PollMaintenance()` | invoked from the text setter, not independently |
+  | `KeepAliveTick()` | InvokeRepeating; movement path no longer recurses into vanilla |
+  Wall-clock throttles everywhere (Time.* dead in DMD trampolines).
 - Conversation UI = stacked `NotificationManager` items: three
   `ConversationUIRectXController` instances ("Popup Notification 1/2/3"),
   rect children = Shadow / Background(pink box) / Icon / Title / Description(text).
@@ -29,9 +35,14 @@ offset a few cm) — screenshots 09:51, 10:31, 10:40, 11:01.
 Cause: each of the 3 instances ran its own follower with independent lazy-cone
 `_anchorFwd` damping + per-frame snap ordering → visible box (instance A) and
 visible text (instance B) landed at slightly different poses.
-Fix: shared static pose weld (`_sharedPos/_sharedRot`, 50 ms publish window;
-first follower publishes, rest copy verbatim) + activeInHierarchy attach gate +
-re-snap on re-activation.
+Fix: shared static pose weld — expert 11:30 replaced the 50 ms window (it
+imposed a ~20 Hz update ceiling) with PER-PUMP-CYCLE authorship: `Pump()`
+increments `_pumpCycle`; first follower publishes `_sharedPos/_sharedRot` for
+the cycle, rest copy verbatim. ActiveInHierarchy gate + re-snap on re-activation.
+Stacking offsets: deliberately NOT preserved — only one instance is visible at
+a time (active gate), so a single welded pose is the correct visual; if the
+game ever shows two stacked items simultaneously, revisit with base-pose +
+per-instance offsets.
 Open questions:
 - Is the 50 ms time-window the right authorship model, or should the FIRST
   Active-list member be authoritative per frame? (micro-jitter if two publish
@@ -45,7 +56,10 @@ fine — box quad is symmetric, single-sided TMP is not.
 Cause: world-space conversion exposes authored local rotations; text plane
 normal opposed the box front.
 Fix: at snap, any TMP child whose world forward opposes the camera gets a 180°
-Y localRotation flip (`facing fix`, DialogHeadFollow.InitializeAndSnap).
+Y localRotation flip; PLUS 2 Hz `FixFacingRecheck` from Step (expert: the fix
+must survive notification animations / hide-reactivate / next line, so it can
+no longer be snap-time-only). Test matrix: after attach, after animation
+completes, after reactivation, after next line.
 Open questions:
 - Nested per-popup canvases may carry their own rotations that harmonize does
   NOT normalize (it flattens scale/mode only). Should `HarmonizeCanvases` also
@@ -62,7 +76,9 @@ Causes (all fixed in 11:21/11:24):
 - `HarmonizeCanvases`/`DumpCanvases` (`FindObjectsOfTypeAll<Canvas>`) reachable
   per-frame before one-shot HashSets.
 Fix: hard snap removed (Pump/Step lazy-cone owns placement); snap/LogHierarchy
-throttled to >5 mm/0.5° change else 1 Hz; harmonize/dump HashSet one-shot.
+throttled to >5 mm/0.5° change else 1 Hz; harmonize/dump HashSet one-shot;
+redundant second InitializeAndSnap in the poll attach path removed (expert P3).
+NOT yet claimed recovered: on-device frame-time measurement still required.
 Open questions:
 - Confirm FPS recovery on-device; if still heavy, profile `CollectMoves`
   (2-level ancestor GetComponentsInChildren) and the 1 Hz dossier volume
@@ -98,10 +114,27 @@ recenters). Was 35 (too narrow for ~110° H-FOV headsets); now 55 = 110° total.
 FollowK=6 exponential ease after cone exit. Verify in headset: no oscillation,
 no visible glide-start lag at cone edge.
 
+## P9 — Recursive vanilla-placement invocation  [FIXED 11:30, expert find]
+`StepBodyReal` called `TryVanillaPlacement()` which reflects-invokes the
+HARMONY-PATCHED `SyncToCharacter*`; the prefix returns false (original body
+skipped) yet `Invoke()` returns normally → follower believed vanilla succeeded
+and skipped its own movement math (silent no-follow frames whenever
+ConvController was set).
+Fix: removed from the continuous path; follower now owns placement unconditionally
+(method kept for one-shot reference use only).
+
+## P10 — GetField-only camera resolution  [FIXED 11:30, expert find]
+`CamFromController()` used `GetField` exclusively for xrCamera/worldCamera;
+il2cpp wrappers expose those as PROPERTIES (same trap as conversationRect),
+falling back to "first stereo camera" which is not guaranteed to be the HMD.
+Fix: `Plugin.ResolveFieldOrProp` (field→property chain) reused here.
+
 ## P7 — Game-side writers that can fight us  [MONITOR]
 - `NotificationManager.StartNotification` coroutine + `notificationAnimator`
   write LOCAL poses on the active item after our world writes → potential
-  slide-back/jitter. Fallback: disable Animator on the driven rect (one-liner).
+  slide-back/jitter. Expert directive: do NOT blanket-disable the Animator yet
+  — first establish which channels it animates (scale/alpha/visibility = keep;
+  position/rotation = isolate or disable conflicting writer).
 - Vanilla `SyncToCharacter*` is suppressed (prefix `return false`) only while
   `IsXrActive()` (ForceFollow short-circuits on desktop). If suppression ever
   lapses mid-dialog, the rect snaps back to the character anchor.

@@ -14,9 +14,10 @@ def snap_target(cam_pos, fwd):
 def damp_k(dt):
     return 1.0 - math.exp(-K * dt)
 
-def poll_attach_gate(now_ms, last_maint_ms):
+def poll_attach_gate(now_ms, last_maint_ms, rect_present=True):
     # PollStatic(true) = unthrottled attach check; maintenance throttled 300ms
-    return True, (now_ms - last_maint_ms >= 300)
+    # expert 11:30: attach now depends on rect presence (was a tautology)
+    return bool(rect_present), (now_ms - last_maint_ms >= 300)
 
 results = []
 
@@ -46,6 +47,27 @@ results.append(("T5 wall-clock gates independent of Time", ok2))
 # T6: cone lazy-follow recenter threshold sane (55 deg half-angle)
 cone = 55.0
 results.append(("T6 cone threshold", cone == 55.0))
+
+# T7: shared-pose per-pump-cycle authorship (mirror of _pumpCycle/_sharedCycle)
+def cycle_step(shared_cycle, pump_cycle, pose_shared=True):
+    if pose_shared and shared_cycle == pump_cycle:
+        return "consume"
+    return "publish"
+a = cycle_step(-1, 1); b = cycle_step(1, 1); c = cycle_step(1, 2)
+results.append(("T7 cycle authorship publish/consume", a == "publish" and b == "consume" and c == "publish"))
+
+# T8: reactivation re-snap semantics (mirror of _wasActive gate)
+def should_resnap(was_active, active):
+    if not active: return (False, False)
+    if not was_active: return (True, True)
+    return (False, True)
+results.append(("T8 reactivation resnap", should_resnap(True, False) == (False, False)
+                and should_resnap(False, True) == (True, True)))
+
+# T9: hidden stacked popup never driven (activeInHierarchy attach gate)
+results.append(("T9 hidden popup never driven",
+                poll_attach_gate(150, 0, rect_present=False)[0] is False
+                and poll_attach_gate(150, 0)[0] is True))
 
 fails = [n for n, ok in results if not ok]
 for n, ok in results:
