@@ -611,7 +611,7 @@ namespace LunarI18n
                         cams += string.Format("[{0} stereo={1} type={2} active={3}] ", c.name,
                             DialogHeadFollow.SafeStereo(c), c.cameraType, c.isActiveAndEnabled);
                 }
-                if (DebugLog) _log.LogInfo(string.Format(
+                if (DialogHeadFollow.DebugLog) DialogHeadFollow._log.LogInfo(string.Format(
                     "[dialog] poll hb xr={0} cams={1} insts={2} :: {3}",
                     Plugin.IsXrActive(), nc, Plugin.ConvInstances.Count, cams));
             }
