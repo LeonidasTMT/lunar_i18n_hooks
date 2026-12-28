@@ -1,1 +1,1 @@
-e7e1b53f21a9bf71e82984a64cfb1d69  LunarI18n_deployed.dll (94d3923 + bed whitelist + OPT throttles)
+e7e1b53f21a9bf71e82984a64cfb1d69  LunarI18n_deployed.dll (94d3923 + bed whitelist + anti-clip hardening)
