@@ -492,7 +492,15 @@ namespace LunarI18n
                         if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
                         Vector3 push = adjPos - col.bounds.center;
                         if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
-                        adjPos += push.normalized * (Radius + 0.10f);
+                        // forgiving lateral preference: decompose into camera-space
+                        // axes and slide around the object's RIGHT/LEFT flank; the
+                        // vertical component is damped so it never pops on top.
+                        Vector3 pR = cam.transform.right * Vector3.Dot(push, cam.transform.right);
+                        Vector3 pU = Vector3.up * Vector3.Dot(push, Vector3.up);
+                        if (pR.sqrMagnitude < pU.sqrMagnitude) pR *= 2.0f;
+                        Vector3 dir = (pR + pU * 0.35f).normalized;
+                        if (dir.sqrMagnitude < 1e-6f) dir = _anchorFwd;
+                        adjPos += dir * (Radius + 0.10f);
                         moved = true;
                         break;
                     }
