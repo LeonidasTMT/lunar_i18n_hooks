@@ -116,6 +116,7 @@ namespace LunarI18n
                     "master switch for render_audit MISMATCH/STALL, miss files, [jp] tap and [identity] capture logs").Value;
             }
             catch { }
+            DialogHeadFollow.DebugLog = _debugOn;  // shipping build: telemetry off by default
             // never lose buffered corpus lines on shutdown (BasePlugin has no OnDestroy)
             try { System.AppDomain.CurrentDomain.ProcessExit += (s, e) => FlushCorpus(); } catch { }
             var convType = AccessTools.TypeByName("ConversationUIRectXController");

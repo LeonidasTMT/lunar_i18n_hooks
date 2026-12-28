@@ -1,1 +1,1 @@
-f0028fdf1485bdf2a70048d2d24d4df8  LunarI18n_deployed.dll (SHIPPING: 94d3923 + weld triad + throttles, telemetry off)
+f0028fdf1485bdf2a70048d2d24d4df8  LunarI18n_deployed.dll (SHIPPING: telemetry off, TMP id-cache)
