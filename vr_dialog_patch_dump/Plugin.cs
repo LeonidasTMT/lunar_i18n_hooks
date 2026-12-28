@@ -870,7 +870,7 @@ namespace LunarI18n
             var kb = UnityEngine.InputSystem.Keyboard.current;
             var ms = UnityEngine.InputSystem.Mouse.current;
             // ` toggles: OFF by default so menus/scene-select keep their cursor
-            bool toggle = kb != null && kb.backQuoteKey.wasPressedThisFrame;
+            bool toggle = kb != null && kb.backquoteKey.wasPressedThisFrame;
             if (toggle)
             {
                 _camActive = !_camActive;
