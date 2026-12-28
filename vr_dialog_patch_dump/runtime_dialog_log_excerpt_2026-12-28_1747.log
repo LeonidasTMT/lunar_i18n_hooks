@@ -1,97 +1,7 @@
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.24, 51.18, -14.74) camPos=(-2.53, 51.13, -13.89) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.24, 51.19, -14.74) camPos=(-2.53, 51.14, -13.89) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.24, 51.19, -14.74) camPos=(-2.52, 51.14, -13.89) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.23, 51.19, -14.74) camPos=(-2.52, 51.14, -13.89) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.23, 51.19, -14.74) camPos=(-2.52, 51.14, -13.89) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.23, 51.19, -14.74) camPos=(-2.52, 51.14, -13.89) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.23, 51.18, -14.74) camPos=(-2.52, 51.14, -13.89) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.23, 51.20, -14.75) camPos=(-2.51, 51.15, -13.90) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.20, 51.25, -14.81) camPos=(-2.49, 51.21, -13.97) dist=0.89 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.20, 51.26, -14.81) camPos=(-2.49, 51.21, -13.95) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.20, 51.25, -14.81) camPos=(-2.48, 51.20, -13.95) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.19, 51.25, -14.80) camPos=(-2.48, 51.20, -13.95) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.19, 51.25, -14.80) camPos=(-2.48, 51.20, -13.95) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.19, 51.24, -14.79) camPos=(-2.49, 51.19, -13.92) dist=0.92 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.23, 51.22, -14.73) camPos=(-2.52, 51.18, -13.88) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.24, 51.23, -14.72) camPos=(-2.53, 51.18, -13.87) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.25, 51.23, -14.73) camPos=(-2.54, 51.17, -13.88) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.25, 51.19, -14.74) camPos=(-2.54, 51.14, -13.88) dist=0.91 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.24, 51.19, -14.74) camPos=(-2.52, 51.14, -13.88) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.24, 51.19, -14.73) camPos=(-2.53, 51.14, -13.88) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-2.01, 50.68, -15.19) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.43, 51.18, -14.40) camPos=(-2.53, 51.14, -13.88) dist=0.53 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.24, 51.19, -14.73) camPos=(-2.53, 51.14, -13.88) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.24, 51.19, -14.73) camPos=(-2.53, 51.14, -13.88) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.48, 51.19, -14.77) camPos=(-2.59, 51.15, -13.88) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.54, 51.19, -14.67) camPos=(-2.61, 51.14, -13.83) dist=0.85 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.58, 51.19, -14.77) camPos=(-2.77, 51.13, -13.84) dist=0.95 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.83, 51.18, -14.44) camPos=(-2.94, 51.14, -13.54) dist=0.91 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-2.60, 50.67, -14.90) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.40, 51.19, -13.28) camPos=(-2.93, 51.13, -13.53) dist=0.59 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.74, 51.18, -14.41) camPos=(-2.94, 51.13, -13.54) dist=0.89 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.75, 51.19, -14.41) camPos=(-2.94, 51.14, -13.54) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-2.55, 50.67, -14.88) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.84, 51.19, -13.91) camPos=(-2.96, 51.14, -12.94) dist=0.98 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.00, 51.23, -13.14) camPos=(-3.06, 51.20, -12.13) dist=1.01 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.37, 51.20, -12.79) camPos=(-2.93, 51.13, -12.15) dist=0.85 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.78, 51.07, -13.13) camPos=(-3.00, 51.01, -12.27) dist=0.89 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.81, 51.25, -13.00) camPos=(-3.04, 51.21, -12.09) dist=0.93 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.94, 51.19, -12.82) camPos=(-3.24, 51.14, -11.83) dist=1.04 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.25, 51.19, -11.96) camPos=(-3.42, 51.15, -10.97) dist=1.01 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.52, 51.19, -11.09) camPos=(-3.15, 51.15, -10.46) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.55, 51.21, -11.33) camPos=(-3.22, 51.16, -10.49) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-3.05, 50.71, -11.89) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.43, 51.19, -14.05) camPos=(-3.21, 51.15, -10.49) dist=3.65 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.10, 51.20, -11.60) camPos=(-3.21, 51.15, -10.49) dist=1.12 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.15, 51.20, -11.43) camPos=(-3.19, 51.15, -10.60) dist=0.83 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.72, 51.20, -12.24) camPos=(-2.71, 51.15, -11.49) dist=0.75 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.34, 51.20, -13.15) camPos=(-2.34, 51.15, -12.37) dist=0.78 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-2.62, 50.69, -13.90) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.64, 51.19, -14.12) camPos=(-2.38, 51.15, -12.37) dist=1.77 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.38, 51.20, -13.41) camPos=(-2.38, 51.15, -12.37) dist=1.05 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.33, 51.20, -13.27) camPos=(-2.39, 51.15, -12.37) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.65, 51.20, -13.21) camPos=(-2.45, 51.16, -12.34) dist=0.89 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.64, 51.20, -13.10) camPos=(-2.47, 51.15, -12.11) dist=1.01 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-3.29, 50.69, -13.27) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.08, 51.20, -11.76) camPos=(-2.65, 51.15, -11.85) dist=0.44 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.92, 51.20, -12.43) camPos=(-2.65, 51.15, -11.85) dist=0.64 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.67, 51.20, -12.74) camPos=(-2.60, 51.15, -11.84) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.95, 51.20, -12.15) camPos=(-3.07, 51.15, -11.11) dist=1.05 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-3.33, 50.68, -12.63) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.47, 51.20, -13.03) camPos=(-3.08, 51.14, -11.09) dist=2.03 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.00, 51.19, -12.06) camPos=(-3.08, 51.14, -11.10) dist=0.97 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.03, 51.19, -12.00) camPos=(-3.07, 51.15, -11.09) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.69, 51.20, -11.90) camPos=(-3.07, 51.15, -11.09) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.74, 51.20, -12.08) camPos=(-3.02, 51.15, -11.36) dist=0.77 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.63, 51.19, -12.99) camPos=(-2.92, 51.14, -12.20) dist=0.84 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.53, 51.19, -13.44) camPos=(-2.79, 51.14, -12.68) dist=0.80 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-2.01, 50.66, -15.50) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.66, 51.20, -12.89) camPos=(-2.79, 51.14, -12.68) dist=0.25 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.51, 51.20, -13.47) camPos=(-2.79, 51.15, -12.68) dist=0.84 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.50, 51.19, -13.53) camPos=(-2.79, 51.14, -12.68) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.51, 51.19, -13.53) camPos=(-2.81, 51.14, -12.68) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.95, 51.19, -12.98) camPos=(-2.96, 51.14, -11.92) dist=1.06 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.54, 51.20, -12.37) camPos=(-2.83, 51.15, -11.54) dist=0.88 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-1.86, 50.67, -14.30) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.89, 51.20, -12.09) camPos=(-2.86, 51.15, -11.55) dist=0.54 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.50, 51.19, -12.37) camPos=(-2.86, 51.14, -11.56) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.50, 51.19, -12.38) camPos=(-2.86, 51.14, -11.56) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-1.73, 50.70, -14.25) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.49, 51.20, -13.34) camPos=(-2.83, 51.16, -11.53) dist=1.84 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.48, 51.21, -12.45) camPos=(-2.85, 51.15, -11.54) dist=0.98 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.49, 51.20, -12.37) camPos=(-2.86, 51.15, -11.54) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.49, 51.20, -12.37) camPos=(-2.86, 51.15, -11.55) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-2.20, 50.69, -14.23) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.50, 51.19, -12.38) camPos=(-2.86, 51.15, -11.55) dist=0.91 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.49, 51.20, -12.37) camPos=(-2.86, 51.15, -11.55) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-2.20, 50.69, -14.23) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.49, 51.20, -12.37) camPos=(-2.86, 51.15, -11.55) dist=0.90 snap=6 wr=0.00
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.49, 51.20, -12.37) camPos=(-2.86, 51.15, -11.55) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.49, 51.20, -12.37) camPos=(-2.86, 51.15, -11.55) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-2.20, 50.69, -14.23) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.56, 51.20, -12.39) camPos=(-2.89, 51.16, -11.55) dist=0.91 snap=6 wr=0.00
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-3.44, 51.20, -12.29) camPos=(-2.93, 51.15, -11.55) dist=0.90 snap=6 wr=0.00
-[Info   : LunarI18n] [dialog] dossier rect=Popup Notification 1 parent=Conv canvas=Canvas - Conv renderMode=WorldSpace worldPos=(-4.78, 50.70, -13.62) children=5 rootCanvasField=WorldSpace inst=ConversationUIRectXController
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.68, 51.20, -12.35) camPos=(-2.93, 51.15, -11.55) dist=0.84 snap=6 wr=0.00
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.85, 51.20, -12.44) camPos=(-2.86, 51.15, -11.54) dist=0.90 snap=6 wr=0.00
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-2.86, 51.20, -12.45) camPos=(-2.87, 51.15, -11.55) dist=0.90 snap=6 wr=0.00
@@ -118,3 +28,27 @@
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-1.44, 50.87, -13.95) camPos=(-2.16, 50.82, -13.41) dist=0.90 snap=6 wr=0.00
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-1.44, 50.87, -13.95) camPos=(-2.16, 50.82, -13.41) dist=0.90 snap=6 wr=0.00
 [Info   : LunarI18n] [dialog] follow rect=Canvas - Conv rectPos=(-1.44, 50.87, -13.95) camPos=(-2.16, 50.82, -13.41) dist=0.90 snap=6 wr=0.00
+[Info   : LunarI18n] [camcheck] sel=Camera((0.00, 0.00, -1.00)) xr=Camera((0.00, 0.00, -1.00)) cyc=2264 coll=207 writes=0 scans=3 act=0
+[Info   : LunarI18n] [camcheck] sel=Camera((0.00, 0.00, -1.00)) xr=Camera((0.00, 0.00, -1.00)) cyc=2384 coll=217 writes=0 scans=3 act=0
+[Info   : LunarI18n] [camcheck] sel=Camera((0.00, 0.00, -1.00)) xr=Camera((0.00, 0.00, -1.00)) cyc=2505 coll=227 writes=0 scans=3 act=0
+[Info   : LunarI18n] [camcheck] sel=Camera((0.00, 0.00, -1.00)) xr=Camera((0.00, 0.00, -1.00)) cyc=2626 coll=237 writes=0 scans=3 act=0
+[Info   : LunarI18n] [camcheck] sel=Main Camera((0.04, -0.07, -1.00)) xr=Main Camera((0.04, -0.07, -1.00)) cyc=2668 coll=241 writes=0 scans=4 act=0
+[Info   : LunarI18n] [camcheck] sel=Main Camera((0.04, -0.01, -1.00)) xr=Main Camera((0.04, -0.01, -1.00)) cyc=2713 coll=250 writes=0 scans=5 act=0
+[Info   : LunarI18n] [facetext] Title localRot=(0, 87, 4) fwd=(0.99, 0.00, -0.15) toCamDot=-0.91 root=Canvas - Conv detSign=1.138 inMoves=False item3=-
+[Info   : LunarI18n] [facetext] Description localRot=(0, 87, 4) fwd=(0.99, 0.00, -0.15) toCamDot=-0.91 root=Canvas - Conv detSign=1.138 inMoves=False item3=-
+[Info   : LunarI18n] [facetext] Title localRot=(0, 153, 360) fwd=(0.28, 0.00, -0.96) toCamDot=-0.99 root=Canvas - Conv detSign=1.000 inMoves=False item3=-
+[Info   : LunarI18n] [facetext] Description localRot=(0, 153, 360) fwd=(0.27, 0.00, -0.96) toCamDot=-0.99 root=Canvas - Conv detSign=1.000 inMoves=False item3=-
+[Info   : LunarI18n] [facetext] Title localRot=(0, 267, 4) fwd=(0.99, 0.00, -0.15) toCamDot=-0.91 root=Canvas - Conv detSign=1.000 inMoves=False item3=-
+[Info   : LunarI18n] [facetext] Description localRot=(0, 267, 4) fwd=(0.99, 0.00, -0.15) toCamDot=-0.91 root=Canvas - Conv detSign=1.000 inMoves=False item3=-
+[Info   : LunarI18n] [facetext] Title localRot=(0, 87, 4) fwd=(0.99, 0.00, -0.15) toCamDot=-0.91 root=Canvas - Conv detSign=1.000 inMoves=False item3=-
+[Info   : LunarI18n] [facetext] Description localRot=(0, 87, 4) fwd=(0.99, 0.00, -0.15) toCamDot=-0.91 root=Canvas - Conv detSign=1.000 inMoves=False item3=-
+[Info   : LunarI18n] [camcensus] sel=Main Camera stereo=Main Camera ctrl=none main=Main Camera [Main Camera f=(-0.20, 0.00, 0.98) st=True act=True]
+[Info   : LunarI18n] [camcensus] sel=Camera stereo=Camera ctrl=none main=none [Camera f=(0.00, 0.00, -1.00) st=True act=True]
+[Info   : LunarI18n] [camcensus] sel=Main Camera stereo=Main Camera ctrl=none main=Main Camera [Main Camera f=(0.04, -0.07, -1.00) st=True act=True]
+[Info   : LunarI18n] [canvas] attach name=Canvas - Conv mode=WorldSpace sort=11 root=LilyAsset(Clone) chain=LilyAsset(Clone)/UI/Canvas - Conv wpos=(-2.30, 51.18, -14.95) wscale=(0.00, 0.00, 0.00)
+[Info   : LunarI18n] [canvas] attach name=Canvas - Loading mode=WorldSpace sort=10 root=LilyAsset(Clone) chain=LilyAsset(Clone)/UI/Canvas - Loading wpos=(960.00, 495.50, 0.00) wscale=(0.00, 0.00, 0.00)
+[Info   : LunarI18n] [canvas] attach name=Canvas - Function mode=WorldSpace sort=12 root=LilyAsset(Clone) chain=LilyAsset(Clone)/UI/Canvas - Function wpos=(960.00, 495.50, 0.00) wscale=(0.00, 0.00, 0.00)
+[Info   : LunarI18n] [canvas] attach name=Canvas - Effect mode=WorldSpace sort=2 root=LilyAsset(Clone) chain=LilyAsset(Clone)/UI/Canvas - Effect wpos=(0.00, 0.00, -90.00) wscale=(0.00, 0.00, 0.00)
+[Info   : LunarI18n] [canvas] attach name=Canvas - Conv mode=WorldSpace sort=11 root=LilyAsset(Clone) chain=LilyAsset(Clone)/UI/Canvas - Conv wpos=(-2.50, 51.18, -14.33) wscale=(0.00, 0.00, 0.00)
+[Info   : LunarI18n] [canvas] attach name=Canvas - Loading mode=WorldSpace sort=10 root=LilyAsset(Clone) chain=LilyAsset(Clone)/UI/Canvas - Loading wpos=(960.00, 495.50, 0.00) wscale=(0.00, 0.00, 0.00)
+# NOTE: no [weld] lines this session - last camchecks show act=0 (no active follower at cache refresh)
