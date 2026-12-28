@@ -225,9 +225,15 @@ namespace LunarI18n
                 Quaternion.Inverse(own.rotation) * vis.rotation));
         }
 
+        // Rigid-body mode (desktop WorldSpace test): the drive target IS the canvas
+        // root, so every dialog visual under it transforms identically by parenting —
+        // no sibling capture needed (and capturing would drag sibling HUD canvases).
+        public bool RigidRoot;
+
         private void CollectMoves()
         {
             _collected = true;
+            if (RigidRoot) return;
             var cam = ResolveCam();
             var own = Owned;
             var seen = new System.Collections.Generic.HashSet<Transform>();

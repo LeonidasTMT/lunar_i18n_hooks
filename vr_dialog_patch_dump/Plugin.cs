@@ -1811,6 +1811,21 @@ namespace LunarI18n
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
             if (ForceWorldSpace) ForceWorldCanvas(rect);
+            // Rigid-body drive: the conversation TEXT may live outside the driven rect
+            // (several Popup Notification instances share one "Canvas - Conv" root).
+            // Driving the root canvas transform moves box+text+popups as one body.
+            if (ForceWorldSpace)
+            {
+                var cvT = rect.GetComponentInParent<Canvas>();
+                var rootRt = cvT != null ? cvT.transform as RectTransform : null;
+                if (rootRt != null && rootRt != rect)
+                {
+                    follower.Target = rootRt;
+                    follower.RigidRoot = true;
+                    if (DialogHeadFollow.DebugOn)
+                        Log.LogInfo("[dialog] driving root canvas " + rootRt.name + " (rigid box+text)");
+                }
+            }
             // explicit registration: IL2CPP may never fire OnEnable on injected
             // MonoBehaviours, so the Active pump list is filled HERE, not by lifecycle
             if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
