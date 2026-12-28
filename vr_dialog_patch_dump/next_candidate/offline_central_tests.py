@@ -55,7 +55,7 @@ def yaw_only_divergence(panel_pitch_deg):
     return abs(panel_pitch_deg)
 assert yaw_only_divergence(25) == 25  # old rule diverges under pitch
 assert text_rot_inherit(0.0, True) == 180.0 and text_rot_inherit(0.0, False) == 0.0
-results.append(("T15 orientation unified (inherit, no pitch shear)", True))
+print("PASS T15 orientation unified (inherit, no pitch shear)")
 
 if __name__ == "__main__":
     # run any existing tests in the file first if they have a main, else just these:
