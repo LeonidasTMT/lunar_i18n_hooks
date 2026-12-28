@@ -1878,6 +1878,10 @@ namespace LunarI18n
         internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
         {
             if (rect == null) return null;
+            // hidden popup instance: never drive it (independent damping desyncs box vs text)
+            if (!rect.gameObject.activeInHierarchy) return null;
+            if (_attachLogged.Add(rect.gameObject.GetInstanceID()))
+                Log.LogInfo("[dialog] attach inst=" + rect.gameObject.GetInstanceID() + " rect=" + rect.name);
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
@@ -1909,6 +1913,9 @@ namespace LunarI18n
             follower.InitializeAndSnap();
             return follower;
         }
+
+        private static readonly System.Collections.Generic.HashSet<int> _attachLogged =
+            new System.Collections.Generic.HashSet<int>();
 
         internal static bool _convHooksPatched;
         private static int _convTryCounter;

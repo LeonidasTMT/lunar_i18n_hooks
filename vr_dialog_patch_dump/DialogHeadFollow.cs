@@ -77,8 +77,17 @@ namespace LunarI18n
 
         public void Step(float dt) { Step(dt, "unmarked"); }
 
+        // Active-instance gating (oracle 10:52): three NotificationManager instances
+        // each own a follower; hidden popups must never be driven and must re-snap
+        // when re-activated so every visible instance shares the live camera pose.
+        private bool _wasActive;
+
         public void Step(float dt, string carrier)
         {
+            var ownA = Owned;
+            bool act = ownA != null && ownA.gameObject.activeInHierarchy;
+            if (!act) { _wasActive = false; return; }
+            if (!_wasActive) { _wasActive = true; InitializeAndSnap(); }
             long now = DialogHeadFollow.Ms();
             if (now - _lastStepMs < 8) return;   // ~per-frame at 120Hz
             float d = _lastDtMs == 0 ? 0.016f : (now - _lastDtMs) / 1000f;
