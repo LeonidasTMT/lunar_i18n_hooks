@@ -37,3 +37,5 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
 | 16:2x | v+ | snapshot park+2-pass push-out migrated |
 | 16:4x | v+ | AnyControlled vanilla suppression + multi-root weld + 0.6 m anchor reject |
 | 17:2x | v+ | docs completeness: BUILD_AND_DEPLOY, TELEMETRY_DICTIONARY, LIFECYCLE, DEAD_CODE, RVA fix, archive/ |
+
+- 62eaadfbd4ee74c53b8174b6f5c2d8c9 — mid-line love un-pin flip (appended>=3 proves love prefix, base excluded) + [loveflag] am/love one-shot diag
