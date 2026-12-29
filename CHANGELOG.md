@@ -40,3 +40,4 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
 
 - 62eaadfbd4ee74c53b8174b6f5c2d8c9 — mid-line love un-pin flip (appended>=3 proves love prefix, base excluded) + [loveflag] am/love one-shot diag
 - 3905ceeddb06809f0e99f809be0654de — GOOD v3.1: love detection via CharacterInfoManager.Hate + Monotonic-bypass flip + pin-cap/ek divergence fixes; truncation fully fixed (user verified 2026-12-30)
+- route2/love config toggles shipped in mod (forceRoute2/forceLove); see lunar work/route2_audit.md §C addendum
