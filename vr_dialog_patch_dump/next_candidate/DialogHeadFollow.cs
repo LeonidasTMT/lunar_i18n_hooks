@@ -82,6 +82,7 @@ namespace LunarI18n
         private bool _keepOn;  // keep-away hysteresis state (enter 0.60 / exit 0.60+band)
         private Vector3 _occAvoid; private Vector3 _occTarget; private long _lastOccMs;  // npc occlusion dodge
         private int _occChars; private int _parkHits;  // diagnostics: what the scans actually see
+        private float _spkDist = -1f;  // speaker distance this tick (-1 = none)
         private string _lastHitName = "-"; private long _lastProbeLogMs;
         internal static bool DebugLog;
         private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
@@ -693,6 +694,31 @@ namespace LunarI18n
                     Vector3 cand = cam.transform.right * (latSign * (overlap + 0.25f));  // margin of safety
                     if (cand.magnitude > desired.magnitude) desired = cand;
                 }
+                // identity-driven clearance (the physics scans proved unreliable:
+                // chars=0 all run — the girl's collider is not probe-visible). The
+                // controller owns the speaker Transform; use it directly: the box
+                // silhouette must never cover hers, in either mode.
+                _spkDist = -1f;
+                var spk = Plugin.SpeakerT;
+                if (spk != null)
+                {
+                    Vector3 headS = spk.position + Vector3.up * 1.35f;
+                    Vector3 toS = headS - cam.transform.position;
+                    float projS = Vector3.Dot(toS, fwdO);
+                    if (projS > 0.4f && projS < 5f)
+                    {
+                        _spkDist = projS;
+                        float latBox = Vector3.Dot(ownE.position - cam.transform.position, cam.transform.right);
+                        float latHer = Vector3.Dot(headS - cam.transform.position, cam.transform.right);
+                        float need = 0.45f + 0.35f + 0.25f;  // box half + her half + margin
+                        if (Mathf.Abs(latBox - latHer) < need)
+                        {
+                            float s = latHer >= 0f ? 1f : -1f;  // box goes beyond her, same side
+                            Vector3 cand = cam.transform.right * ((latHer + s * need) - latBox);
+                            if (cand.magnitude > desired.magnitude) desired = cand;
+                        }
+                    }
+                }
                 _occTarget = desired;
             }
             _occAvoid = Vector3.Lerp(_occAvoid, _occTarget, k);
@@ -713,13 +739,14 @@ namespace LunarI18n
                 if (Ms() - _dbgMs > 1000)
                 {
                     _dbgMs = Ms();
-                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11} occ={12} hit={13} chars={14} occm={15} ph={16}",
+                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11} occ={12} hit={13} chars={14} occm={15} ph={16} spk={17}",
                         own2.name, _carrier, own2.position, cam.transform.position,
                         Vector3.Distance(own2.position, cam.transform.position),
                         Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0,
                         fovHold ? 1 : 0, parkFired ? 1 : 0, clampFired ? 1 : 0, pushFired ? 1 : 0,
                         keepFired ? 1 : 0, _occAvoid.sqrMagnitude > 1e-4f ? 1 : 0,
-                        _lastHitName, _occChars, _occTarget.magnitude, _parkHits));
+                        _lastHitName, _occChars, _occTarget.magnitude, _parkHits,
+                        _spkDist < 0f ? -1f : _spkDist));
                 }
             }
 

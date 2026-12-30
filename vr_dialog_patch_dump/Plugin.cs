@@ -931,6 +931,38 @@ namespace LunarI18n
         // CLAMP WELD last-writer hook (ported verbatim from locked snapshot_94_opt):
         // the game's Validate re-pins the rect every frame; re-assert box+text as
         // one rigid unit AFTER it so welded visuals can never lag the frame.
+        // identity-driven speaker transform (no collider assumptions): the controller
+        // syncs the dialog TO a character, so it owns that character's Transform.
+        // Cached MemberInfo scanned once; value refreshed per prefix tick.
+        internal static Transform SpeakerT;
+        private static System.Reflection.MemberInfo _spkM;
+        private static bool _spkScanned;
+        internal static void CacheSpeakerTransform(Component inst)
+        {
+            if (inst == null) return;
+            if (!_spkScanned)
+            {
+                _spkScanned = true;
+                var ty = inst.GetType();
+                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public
+                    | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                foreach (var f in ty.GetFields(F))
+                    if (f.FieldType == typeof(Transform)) { _spkM = f; break; }
+                if (_spkM == null)
+                    foreach (var p in ty.GetProperties(F))
+                        if (p.PropertyType == typeof(Transform)) { _spkM = p; break; }
+            }
+            if (_spkM == null) return;
+            try
+            {
+                var t = _spkM is System.Reflection.FieldInfo fi
+                    ? fi.GetValue(inst) as Transform
+                    : ((_spkM as System.Reflection.PropertyInfo).GetValue(inst, null) as Transform);
+                if (t != null) SpeakerT = t;
+            }
+            catch { }
+        }
+
         private static System.Reflection.MemberInfo _vfRectM;
         private static readonly System.Collections.Generic.Dictionary<int, DialogHeadFollow> _vfCache =
             new System.Collections.Generic.Dictionary<int, DialogHeadFollow>();
@@ -2273,6 +2305,7 @@ namespace LunarI18n
             // per-frame Poll() here duplicated it and dragged reflection misses +
             // exception scans + log lines into every sync-hook call.
 
+            CacheSpeakerTransform(__instance);
             var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
             if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
             var existing = rt.GetComponent<DialogHeadFollow>();

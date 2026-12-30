@@ -127,3 +127,14 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   avoidance off exactly when the box is visible. (3) clamp addition (kept).
 - Fix: wide rig-root exclusion restored in push-out; parked mode now runs a
   camera->box blocker probe and flanks around it (capped 0.6, holds the flank).
+
+## 2026-12-30 (vr candidate8) — identity-driven speaker clearance; MD5 $MD
+- cand7 log verdict: hit=Bed 4Stand, chars=0 ALL RUN, ph=1 — the physics scans
+  NEVER see the girl (collider not probe-visible / filter miss). Physics-only
+  avoidance can never protect her; this is the remaining "collision" gap.
+- New ground truth: the conversation controller owns the speaker Transform
+  (SyncToCharacterWorldXR syncs TO a character). CacheSpeakerTransform caches
+  its first Transform field/prop once; SpeakerT exposed to the follower.
+- Clearance rule (both modes, damped): speaker head (pos+1.35) within 0.4-5m
+  forward -> box silhouette must clear hers by box-half+her-half+margin on the
+  same side beyond her. Telemetry spk= adds speaker distance per tick.
