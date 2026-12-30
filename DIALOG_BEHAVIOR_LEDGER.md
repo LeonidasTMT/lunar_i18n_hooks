@@ -169,6 +169,20 @@ Pitfalls hit (all fixed, all recorded):
    own code. RULE: one repair.sh path, cp to the exec path, verify md5 of the
    built dll changes between iterations.
 
+4. PORT DISCIPLINE (love/hate, 3 rounds): a feature port is the FEATURE-SCOPED
+   DELTA from the decompiled pair PLUS its full dependency closure (identity
+   capture -> evidence store -> reader -> selection), applied to the base and
+   proven by decompile round-trip BEFORE any in-game test. Re-implementing a
+   feature from understanding of a decompile is not a port: it loses incidental
+   compiled semantics (interop call shapes, capture ordering) and fails in-game.
+   Whole-file verbatim copy is a shipping stopgap under owner directive, never
+   the method, and must never stand in for the delta in reasoning or docs.
+5. GAME-SIDE FACTS COME FROM THE DUMP (characterAnchor, 3.8.0): any question
+   about the game's object graph or type shapes is answered by reading
+   vr_dialog_patch_dump/game_surface_3.2.0/ (or ilspycmd the dll fresh) BEFORE
+   designing. "Topology unknown" is never acceptable while the decompile sits
+   in-repo; designing from assumption cost two dead iterations.
+
 Verification hooks: attach log prints `anchor=<name>|NULL`; ReadCharAnchor
 logs a `charAnchor probe ctrl=... prop=y/n field=y/n val=...` line per attach.
 

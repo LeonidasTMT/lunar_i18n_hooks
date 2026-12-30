@@ -53,6 +53,10 @@ margin only in front/reverse facing cones) - still candidate, unverified.
 
 - Build/deploy headless; never steal foreground focus.
 - Any constant change → ledger row + CHANGELOG + new deploy MD5 + push.
+- Feature ports = feature-scoped delta + dependency closure from the decompiled pair,
+  proven by decompile round-trip pre-test; whole-file verbatim is a stopgap, not the method.
+- Game-side facts: read game_surface_3.2.0/ (or ilspycmd fresh) before designing; never
+  design object-graph assumptions from memory (ledger S9 rules 4-5).
 - Translation identity/route decisions live in `lunar_i18n` (AGENTS.md there);
   harness gates in `i8n`.
 ## VR lock & regression gate (2026-12-30, after the weld-regression incident)
