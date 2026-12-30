@@ -1,1 +1,2 @@
 268f8757d5bf43a36eb0a414ac3cc658  LunarI18n_deployed.dll (TL: unique-key evidence route)
+89a0c75539e829b11858edbaacba08ed  LunarI18n.dll (live perf-fix 2026-12-30)

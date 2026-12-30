@@ -97,7 +97,7 @@ namespace LunarI18n
             DialogHeadFollow.Distance = Bind("dialog", "dialogDistance", 0.9f, "metres in front of camera").Value;
             DialogHeadFollow.HeightBias = Bind("dialog", "dialogHeightBias", 0.05f, "lift above eye line").Value;
             DialogHeadFollow.FollowK = Bind("dialog", "dialogFollowK", 6f, "exponential damping rate").Value;
-            DialogHeadFollow.ConeDeg = Bind("dialog", "dialogConeDeg", 20f, "lazy-follow cone half-angle (VR H-FOV ~110deg; 35 too narrow)").Value;
+            DialogHeadFollow.ConeDeg = Bind("dialog", "dialogConeDeg", 35f, "lazy-follow cone half-angle").Value;
             DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
             DialogHeadFollow.DebugOn = Config.Bind("dialog", "dialogDebug", true,
                 "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;
@@ -107,6 +107,18 @@ namespace LunarI18n
                 "desktop test: flip the conversation canvas to WorldSpace (mimics VR 6DOF); DISABLE for real gameplay").Value;
             DebugFreeCam = Config.Bind("dialog", "debugFreeCam", false,
                 "desktop test: wire the game's FreeCamera onto Main Camera (Look/Move/Zoom actions)").Value;
+            _forceRoute2 = Config.Bind("route", "forceRoute2", false,
+                "route2_audit §C: write SCENARIO_ROUTE.ROUTE2 into GameDataStore.Route (no managed in-game writer exists; scenarios started after enabling pick the ConvRoute2 mirrors)");
+            _forceLove = Config.Bind("route", "forceLove", false,
+                "set every CharacterInfoManager HiroineInfo.Hate = LOVE; combined with forceRoute2 (or in-game hate) reaches *_love_route2");
+            Log.LogInfo("[route] toggles forceRoute2=" + _forceRoute2.Value + " forceLove=" + _forceLove.Value);
+            // independent 1Hz writer: scenario route is selected at StartScenario,
+            // BEFORE the first dialog tick — the flag must be live by then.
+            try
+            {
+                var timer = new System.Threading.Timer(_ => EnsureRouteStatic(), null, 1000, 1000);
+            }
+            catch { }
             try
             {
                 // expert review #2: make dev-time corpus collection opt-outable
@@ -131,9 +143,6 @@ namespace LunarI18n
                     h.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
                 // register every controller instance at Start so the binder can find
                 // the rect without FindObjectOfType (IL2CPP Type interop friction)
-                var validateM = convType.GetMethod("Validate", flags);
-                if (validateM != null)
-                    h.Patch(validateM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ValidatePostfix)));
                 var startM = convType.GetMethod("Start", flags);
                 if (startM != null)
                     h.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost)));
@@ -383,12 +392,58 @@ namespace LunarI18n
                     // advance the reveal on the pinned key — fragments drive reveal, not identity.
                     if (lastKey != null && ExpectedKey != null && lastKey == ExpectedKey)
                     {
+                        // MID-LINE LOVE FLIP: the pin was chosen at node entry, when
+                        // AnimatorManager.Love was still false (it flips when the love
+                        // motion starts). The appended chars are the true new-line JP
+                        // prefix; once they prove the love variant (>=3 chars, love
+                        // prefix, base excluded) unpin and re-identity to the love line.
+                        string appC = appended.Replace("\r", "");
+                        string rawJp = ((lastJp ?? "") + appended).Replace("\r", "");
+                        bool flipOk = ExpectedJpLove != null && appC.Length >= 3
+                            && ExpectedJpLove.StartsWith(appC)
+                            && !(ExpectedJp != null && ExpectedJp.StartsWith(appC));
+                        // node-boundary hardening (§D4): even when the fresh appended
+                        // tail is too short, the accumulated raw JP outgrowing the base
+                        // line and prefixing the love half is provable love evidence.
+                        if (!flipOk && ExpectedJpLove != null && rawJp.Length >= 3
+                            && ExpectedJp.Length > 0 && rawJp.Length > ExpectedJp.Length
+                            && ExpectedJpLove.StartsWith(rawJp)
+                            && !(ExpectedJp != null && ExpectedJp.StartsWith(rawJp)))
+                            flipOk = true;
+                        if (appC.Length >= 3)
+                        {
+                            string fmsg = "[flip] appC=" + appC + " loveP=" + (ExpectedJpLove != null && ExpectedJpLove.StartsWith(appC))
+                                + " baseP=" + (ExpectedJp != null && ExpectedJp.StartsWith(appC)) + " -> " + flipOk;
+                            if (fmsg != _lastFlipDiag) { _lastFlipDiag = fmsg; Log.LogInfo(fmsg); }
+                        }
+                        string loveKey = flipOk
+                            ? (Map.ContainsKey(ExpectedJpLove) ? ExpectedJpLove : IdentityTailKey)
+                            : null;
+                        if (loveKey != null)
+                        {
+                            lastKey = ExpectedKey = loveKey;
+                            lastJp = appC;
+                            string lp = ProportionalFromKey(loveKey, appC);
+                            // §D2: bypass Monotonic — prev is the stalled base EN, so
+                            // clamping/word-align would freeze or truncate; the love
+                            // reveal restarts from its own line instead.
+                            result = lp ?? lastSet;
+                            hits++;
+                        }
+                        else
+                        {
                         string pinnedJp = lastJp + appended;
-                        if (pinnedJp.Length > ExpectedJp.Length) pinnedJp = ExpectedJp;
+                        // divergence audit §D: the cap must follow the PINNED key's own
+                        // full JP line — clamping love-reveals at the base line length
+                        // truncated love EN proportionally (base never hits this).
+                        int cap = ExpectedJp != null ? ExpectedJp.Length : 0;
+                        if (lastKey != null && lastKey.Length > cap) cap = lastKey.Length;
+                        if (pinnedJp.Length > cap) pinnedJp = pinnedJp.Substring(0, cap);
                         string ppin = ProportionalFromKey(ExpectedKey, pinnedJp);
                         result = ppin != null ? Monotonic(StripTags(lastSet), ppin) : lastSet;
                         lastJp = pinnedJp;
                         hits++;
+                        }
                     }
                     else
                     {
@@ -429,7 +484,11 @@ namespace LunarI18n
                         }
                         else
                         {
-                        string ek = ExpectedKey ?? primary;
+                        // divergence audit: when the candidate provably matches the LOVE
+                        // half, the love key wins over the call-time base ExpectedKey.
+                        string ek = (primary != null && primary == ExpectedJpLove)
+                            ? primary
+                            : (ExpectedKey ?? primary);
                         // re-key: the pinned key changed (usually the previous frame-0 guess
                         // was a decoy prefix key like 本指名待ってます♪ stealing 本日は…). Take the
                         // new key's EN directly instead of Monotonic-locking onto the wrong
@@ -532,6 +591,7 @@ namespace LunarI18n
             if (!_convHooksPatched && ++_convTryCounter % 10 == 0) TryPatchConvHooks();
             // XR gate: flip GameDataStore.ExtraPatch_XR (bundle may be absent / late)
             if (!_xrGateDone) EnsureXrFlag();
+            EnsureRouteFlags();
             // carrier-independent VR follow: the setter tick is proven to run per frame
             try { DialogFollowBinder.Poll(); } catch (Exception e) { DiagErr("Poll", e); }
             try { DialogFollowBinder.PollMaintenance(); } catch (Exception e) { DiagErr("PollM", e); }
@@ -553,27 +613,35 @@ namespace LunarI18n
         // classic Monotonic/prefix-lock signature). Parse this file after a test run.
         private static readonly Dictionary<int, int> StallCount = new Dictionary<int, int>();
         private static readonly HashSet<string> AuditedKeys = new HashSet<string>();
+        private static int _auditLogBudget = 12;
         private static void AuditRender(int id, string inputJp, string candidate, string prevSet, string result)
         {
-            if (!_debugOn) return;   // telemetry off by default; enable debug.telemetry
             try
             {
                 if (Map.TryGetValue(inputJp, out var want))
                 {
                     string k = "M|" + id + "|" + inputJp;
                     if (result != want && AuditedKeys.Add(k))
+                    {
+                        if (_auditLogBudget-- > 0)
+                            Log.LogWarning("[audit] MISMATCH id=" + id + " in=" + inputJp.Substring(0, Math.Min(18, inputJp.Length))
+                                + " got-head=" + (result ?? "").Substring(0, Math.Min(18, (result ?? "").Length)));
+                        if (_debugOn)
                         lock (CorpLock) { File.AppendAllText(AuditPath,
                             "MISMATCH\tid=" + id
                             + "\tin=" + inputJp.Replace("\n", "\\n").Replace("\r", "\\r")
                             + "\twant=" + want.Replace("\n", "\\n").Replace("\r", "\\r")
                             + "\tgot=" + (result ?? "").Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8); }
+                    }
                 }
                 if (candidate != null && prevSet != null && result == prevSet
                     && candidate.Length > StripTags(prevSet).Length)
                 {
                     int n = StallCount.TryGetValue(id, out var c) ? c + 1 : 1;
                     StallCount[id] = n;
-                    if (n == 10)
+                    if (n == 1 && _auditLogBudget-- > 0)
+                        Log.LogInfo("[audit] STALL id=" + id + " cand=" + candidate.Substring(0, Math.Min(24, candidate.Length)));
+                    if (_debugOn && n == 10)
                     {
                         string k2 = "S|" + id + "|" + candidate;
                         if (AuditedKeys.Add(k2))
@@ -927,13 +995,7 @@ namespace LunarI18n
         {
             try
             {
-                // SOLE AUTHORITATIVE MOVEMENT CARRIER (expert 13:30): one camera read,
-                // one anchor advance, one collision eval, one published pose per frame;
-                // followers are consumers. Runs before the scan throttle so tracking
-                // is never gated by the 5 s baked-label sweep.
-                // freecam BEFORE pump: pump must consume the post-look camera
                 TestFreeCamTick();
-                DialogHeadFollow.PumpFromGameUpdate();
                 if (++_sweepTick % 60 != 0) return;
                 long now = DialogHeadFollow.Ms();
                 if (now - _lastSweepMs < 5000) return;
@@ -1078,6 +1140,7 @@ namespace LunarI18n
 
         private static int _lastConvScan;
         private static string _lastRouteSig = "";
+        private static bool _routeSaysLove = false;
         private static void PollRouteLove()
         {
             try
@@ -1117,7 +1180,11 @@ namespace LunarI18n
                 if (sig != _lastRouteSig)
                 {
                     _lastRouteSig = sig;
-                    if (_debugOn) Log.LogInfo("[vrdbg] route=" + sig + (loveNode.Length > 0 ? " loveNode=" + loveNode.Substring(0, System.Math.Min(12, loveNode.Length)) : ""));
+                    // unconditional: route/scenario names are the component-free love
+                    // evidence (AnimatorManager instances don't exist at node entry).
+                    Log.LogInfo("[route] " + sig + (loveNode.Length > 0 ? " loveNode=" + loveNode.Substring(0, System.Math.Min(12, loveNode.Length)) : ""));
+                    string low = ((route == null ? "" : route.ToString()) + "|" + scen).ToLowerInvariant();
+                    _routeSaysLove = low.Contains("love") || low.Contains("ラブ");
                 }
             }
             catch (System.Exception e) { Log.LogWarning("[vrdbg] route/love poll err " + e.Message); }
@@ -1155,13 +1222,15 @@ namespace LunarI18n
         }
 
         private static string _lastIdentityLog = null;
+        private static string _lastIdentDiag = null;
+        private static string _lastFlipDiag = null;
         internal static bool _identityHookPatched = false;
         private static bool _prefixErrLogged = false;
         private static void EventEnterPrefix(object eventState)
         {
             try
             {
-                bool love = ReadLoveFlag();
+                bool love = ReadLoveFlag() || _routeSaysLove;
                 object conv = FindConvData(eventState, "Conv");
                 object conv2 = FindConvData(eventState, "ConvRoute2");
                 string what = ReadListField(conv, "What");
@@ -1198,6 +1267,14 @@ namespace LunarI18n
                     }
                     IdentityTailKey = bestTail;
                 }
+                // per-node ident diag (unconditional, deduped): shows what the two
+                // identity halves hold at decision time.
+                {
+                    string msg = "[ident] love=" + love + " eJ="
+                        + (ExpectedJp == null ? "null" : ExpectedJp.Substring(0, System.Math.Min(18, ExpectedJp.Length)).Replace("\n", "|"))
+                        + " eL=" + (ExpectedJpLove == null ? "null" : ExpectedJpLove.Substring(0, System.Math.Min(18, ExpectedJpLove.Length)).Replace("\n", "|"));
+                    if (msg != _lastIdentDiag) { _lastIdentDiag = msg; Log.LogInfo(msg); }
+                }
                 if (!string.IsNullOrEmpty(ExpectedJp) && _debugOn)
                 {
                     string flat = ExpectedJp.Replace("\n", " | ");
@@ -1233,17 +1310,91 @@ namespace LunarI18n
             return null;
         }
 
+        private static bool _lastLoveLogged = false;
+        private static bool _amScanLogged = false;
+        private static bool _hateLogged = false;
         private static bool ReadLoveFlag()
         {
             try
             {
+                int total = 0, n = 0, nSub = 0, mgr = 0; bool love = false; string sample = ""; string hate = "";
                 foreach (var mb in UnityEngine.Resources.FindObjectsOfTypeAll<MonoBehaviour>())
                 {
-                    if (mb == null || mb.GetType().Name != "AnimatorManager") continue;
+                    total++;
+                    if (mb == null) continue;
+                    var tn = mb.GetType().Name;
+                    // PRIMARY love evidence (forensics §A): per-character HATE_LEVEL
+                    // (LOVE=1) on HiroineInfo, owned by CharacterInfoManager — present
+                    // at node entry, unlike AnimatorManager (lazy, am=0).
+                    if (tn == "CharacterInfoManager")
+                    {
+                        mgr++;
+                        var hf = mb.GetType().GetField("HiroineInfoList", FieldFlags);
+                        var list = hf != null ? hf.GetValue(mb) as System.Collections.IEnumerable : null;
+                        if (list != null)
+                            foreach (var ci in list)
+                            {
+                                if (ci == null) continue;
+                                var hateF = ci.GetType().GetField("Hate", FieldFlags);
+                                var hv = hateF != null ? hateF.GetValue(ci) : null;
+                                if (hv == null) continue;
+                                var hs = hv.ToString();
+                                if (hs.Length < 24) hate += hs + ",";
+                                if (hs == "LOVE" || (hv is int hi && hi == 1)) love = true;
+                            }
+                    }
+                    // FALLBACK: derived animation flag, where an instance exists.
+                    if (tn == "AnimatorManager") n++;
+                    else if (tn.Contains("AnimatorManager"))
+                    {
+                        nSub++;
+                        if (sample.Length < 60) sample += tn + ";";
+                    }
+                    if (!tn.Contains("AnimatorManager")) continue;
                     var f = mb.GetType().GetField("Love", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                     if (f == null) continue;
-                    if (f.GetValue(mb) is bool b && b) return true;
+                    if (f.GetValue(mb) is bool b && b) love = true;
                 }
+                if (!_hateLogged)
+                {
+                    _hateLogged = true;
+                    Log.LogInfo("[hate] mgr=" + mgr + " love=" + love + " levels=[" + hate + "]");
+                }
+                // one-shot census: tells us apart "instance absent" (total=0 → scan
+                // broken under IL2CPP) from "type absent" (total>0, n=0 → wrong name)
+                // from "name variant" (nSub>0).
+                if (!_amScanLogged)
+                {
+                    _amScanLogged = true;
+                    string fm = "";
+                    try
+                    {
+                        var gds = AccessTools.TypeByName("GameDataStore");
+                        var ff = gds?.GetField("FlagMap", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+                        var dict = ff != null ? ff.GetValue(null) : null;
+                        var keys = dict != null ? (dict.GetType().GetProperty("Keys")?.GetValue(dict) as System.Collections.IEnumerable) : null;
+                        if (keys != null)
+                        {
+                            int c = 0;
+                            foreach (var k in keys)
+                            {
+                                var ks = k != null ? k.ToString() : "";
+                                if (ks.IndexOf("ove", System.StringComparison.OrdinalIgnoreCase) >= 0
+                                    || ks.IndexOf("oute", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                                    fm += ks + ",";
+                                else if (c < 8) { fm += ks + ","; c++; }
+                            }
+                        }
+                    }
+                    catch { }
+                    Log.LogInfo("[amscan] total=" + total + " exact=" + n + " sub=" + nSub + " sample=" + sample + " flagmap=[" + fm + "]");
+                }
+                if (n == 0 && nSub == 0 && love != _lastLoveLogged)
+                {
+                    Log.LogInfo("[loveflag] am=" + n + " love=" + love);
+                    _lastLoveLogged = love;
+                }
+                return love;
             }
             catch { }
             return false;
@@ -1606,6 +1757,66 @@ namespace LunarI18n
         // after our prefix and reset it to false).
         internal static bool _xrGatePatched;
         internal static bool _xrGateDone;
+
+        // route2_audit §C player trigger: no managed writer exists for
+        // GameDataStore.Route, so the gate is external — these config toggles
+        // write SCENARIO_ROUTE.ROUTE2 / HATE_LEVEL.LOVE directly. Re-applied on
+        // tick cadence because the engine may clear Route per scenario start.
+        private static BepInEx.Configuration.ConfigEntry<bool> _forceRoute2;
+        private static BepInEx.Configuration.ConfigEntry<bool> _forceLove;
+        private static bool _routeWrittenLogged = false;
+        private static void EnsureRouteStatic()
+        {
+            try
+            {
+                if (_forceRoute2 == null || !_forceRoute2.Value) return;
+                var gds = AccessTools.TypeByName("GameDataStore");
+                var rt = gds?.GetField("Route", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+                var r2 = AccessTools.TypeByName("SCENARIO_ROUTE")?.GetField("ROUTE2", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+                if (rt == null || r2 == null) return;
+                if (!Equals(rt.GetValue(null), r2.GetValue(null)))
+                {
+                    rt.SetValue(null, r2.GetValue(null));
+                    if (!_routeWrittenLogged)
+                    {
+                        _routeWrittenLogged = true;
+                        Log.LogInfo("[route] wrote SCENARIO_ROUTE.ROUTE2 into GameDataStore.Route");
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static void EnsureRouteFlags()
+        {
+            try
+            {
+                if (_forceRoute2 == null) return;
+                EnsureRouteStatic();
+                if (_forceRoute2.Value)
+                {
+                    var gds = AccessTools.TypeByName("GameDataStore");
+                    var rt = gds?.GetField("Route", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+                    var r2 = AccessTools.TypeByName("SCENARIO_ROUTE")?.GetField("ROUTE2", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+                    if (rt != null && r2 != null) rt.SetValue(null, r2.GetValue(null));
+                }
+                if (_forceLove.Value)
+                {
+                    var F = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                    var loveV = AccessTools.TypeByName("HATE_LEVEL")?.GetField("LOVE", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public)?.GetValue(null);
+                    foreach (var mb in UnityEngine.Resources.FindObjectsOfTypeAll<MonoBehaviour>())
+                    {
+                        if (mb == null || mb.GetType().Name != "CharacterInfoManager" || loveV == null) continue;
+                        var hf = mb.GetType().GetField("HiroineInfoList", F);
+                        var list = hf != null ? hf.GetValue(mb) as System.Collections.IEnumerable : null;
+                        if (list == null) continue;
+                        foreach (var ci in list)
+                            ci?.GetType().GetField("Hate", F)?.SetValue(ci, loveV);
+                    }
+                }
+            }
+            catch { /* never kill the tick */ }
+        }
         private static System.Reflection.FieldInfo _xrFlagF;
         private static bool _xrFlagLogged;
 
@@ -1748,18 +1959,49 @@ namespace LunarI18n
         // 01:12-run proof: GetField AND AccessTools.Field both returned null
         // ("rf=False rectVal=FIELD-NOT-FOUND") while the dump shows the field at 0x20.
         // Resolve in order: FieldInfo → AccessTools.Field → PropertyInfo → AccessTools.Property.
+        // Per-(type,name) member cache with a NOT-FOUND sentinel. il2cpp interop
+        // misses (GetField AND AccessTools.Field both null) previously re-scanned
+        // assembly types on EVERY call: ~6.5 ReflectionTypeLoadException scans per
+        // sync-hook tick (12:44 log audit: 19,468 GetTypesFromAssembly warnings in
+        // one run). Cache resolves once per (type,name), miss included.
+        private static readonly System.Collections.Generic.Dictionary<System.Tuple<System.Type, string>, object> _mfCache
+            = new System.Collections.Generic.Dictionary<System.Tuple<System.Type, string>, object>();
+        private static readonly object _mfMiss = new object();
+
+        private static object GetValueOf(System.Reflection.MemberInfo mi, object inst)
+        {
+            try
+            {
+                var fi = mi as System.Reflection.FieldInfo;
+                if (fi != null) return fi.GetValue(inst);
+                var pi = mi as System.Reflection.PropertyInfo;
+                if (pi != null) return pi.GetValue(inst, null);
+            }
+            catch { }
+            return null;
+        }
+
         internal static object ResolveFieldOrProp(System.Type t, object inst, string name)
         {
+            var key = System.Tuple.Create(t, name);
+            object cached;
+            if (_mfCache.TryGetValue(key, out cached))
+            {
+                if (cached == _mfMiss) return null;
+                return GetValueOf(cached as System.Reflection.MemberInfo, inst);
+            }
             try
             {
                 const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public
                     | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                var fi = t.GetField(name, F) ?? AccessTools.Field(t, name);
-                if (fi != null) return fi.GetValue(inst);
-                var pi = t.GetProperty(name, F) ?? AccessTools.Property(t, name);
-                if (pi != null) return pi.GetValue(inst);
+                System.Reflection.MemberInfo mi = t.GetField(name, F) ?? AccessTools.Field(t, name);
+                if (mi == null)
+                    mi = (System.Reflection.MemberInfo)t.GetProperty(name, F) ?? AccessTools.Property(t, name);
+                _mfCache[key] = mi ?? (object)_mfMiss;
+                if (mi != null) return GetValueOf(mi, inst);
             }
             catch { }
+            _mfCache[key] = _mfMiss;
             return null;
         }
 
@@ -1890,72 +2132,40 @@ namespace LunarI18n
             // hidden popup instance: never drive it (independent damping desyncs box vs text)
             if (!rect.gameObject.activeInHierarchy) return null;
             if (_attachLogged.Add(rect.gameObject.GetInstanceID()))
-            {
                 Log.LogInfo("[dialog] attach inst=" + rect.gameObject.GetInstanceID() + " rect=" + rect.name);
-                DumpCanvases("attach"); // canvas map independent of ForceWorldSpace gate
-            }
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
-            // expert 12:5x: notificationAnimator holds the rect's LOCAL pose every
-            // frame (final keyframe) -> silently pins our world writes. Kill the
-            // Animators on the dialog hierarchy; the slide-in is cosmetic.
-            if (_animsKilled.Add(rect.gameObject.GetInstanceID()))
-            {
-                int n = 0;
-                var seenAnims = new System.Collections.Generic.HashSet<UnityEngine.Animator>();
-                foreach (var root in new[] { rect, rect.parent as RectTransform })
-                {
-                    if (root == null) continue;
-                    foreach (var an in root.GetComponentsInChildren<UnityEngine.Animator>(true))
-                        if (seenAnims.Add(an)) { an.enabled = false; n++; }
-                }
-                Log.LogInfo("[dialog] animators disabled on rect (" + n + ")");
-            }
-            // UNCONDITIONAL (12:3x): the WorldSpace flip is a functional prerequisite,
-            // not cosmetic parity — an Overlay canvas recomputes the rect's world pose
-            // from its layout every frame and silently discards SetPositionAndRotation
-            // (rectPos pinned, dist≈layout). VR already flips its own canvas; this
-            // early-returns there. ForceWorldSpace now only gates the debug extras.
-            ForceWorldCanvas(rect);
+            if (ForceWorldSpace) ForceWorldCanvas(rect);
             // Rigid-body drive: the conversation TEXT may live outside the driven rect
             // (several Popup Notification instances share one "Canvas - Conv" root).
             // Driving the root canvas transform moves box+text+popups as one body.
+            if (ForceWorldSpace)
             {
                 var cvT = rect.GetComponentInParent<Canvas>();
                 var rootRt = cvT != null ? cvT.transform as RectTransform : null;
-                if (rootRt != null)
+                if (rootRt != null && rootRt != rect)
                 {
-                    if (rootRt != rect)
+                    follower.Target = rootRt;
+                    follower.RigidRoot = true;
+                    HarmonizeCanvases(rootRt);
+                    if (DialogHeadFollow.DebugOn)
                     {
-                        follower.Target = rootRt;
-                        follower.RigidRoot = true;
-                        if (DialogHeadFollow.DebugOn)
-                            Log.LogInfo("[dialog] driving root canvas " + rootRt.name + " (rigid box+text)");
-                    }
-                    // one-shot per root: flatten nested per-popup canvases (scale/mode)
-                    if (_harmonizedCanvases.Add(rootRt.GetInstanceID()))
-                    {
-                        HarmonizeCanvases(rootRt);
-                        if (DialogHeadFollow.DebugOn) DumpCanvases("attach");
+                        Log.LogInfo("[dialog] driving root canvas " + rootRt.name + " (rigid box+text)");
+                        DumpCanvases("attach");
                     }
                 }
             }
             // explicit registration: IL2CPP may never fire OnEnable on injected
             // MonoBehaviours, so the Active pump list is filled HERE, not by lifecycle
             if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
-            // hard snap ONLY on first attach (P1/P3); later frames ride the damped Step
-            if (!follower._snapped) follower.InitializeAndSnap();
+            // immediate synchronous snap on EVERY attach path (P1/P3): no waiting for
+            // the first damped Step; the box must land at the headset pose at once
+            follower.InitializeAndSnap();
             return follower;
         }
 
         private static readonly System.Collections.Generic.HashSet<int> _attachLogged =
-            new System.Collections.Generic.HashSet<int>();
-
-        private static readonly System.Collections.Generic.HashSet<int> _animsKilled =
-            new System.Collections.Generic.HashSet<int>();
-
-        private static readonly System.Collections.Generic.HashSet<int> _harmonizedCanvases =
             new System.Collections.Generic.HashSet<int>();
 
         internal static bool _convHooksPatched;
@@ -1976,8 +2186,6 @@ namespace LunarI18n
             if (syncXR != null) { _harmony.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
             var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
             if (syncScreen != null) { _harmony.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
-            var validateM = convType.GetMethod("Validate", flags);
-            if (validateM != null) { _harmony.Patch(validateM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ValidatePostfix))); any = true; }
             var startM = convType.GetMethod("Start", flags);
             if (startM != null) { _harmony.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost))); any = true; }
             if (any)
@@ -2002,9 +2210,6 @@ namespace LunarI18n
         private static long _syncHbT;
         private static bool DialogXrPrefix(Component __instance)
         {
-            // capture the controller instance so the follower can read its
-            // characterAnchor (0x28) for collider-free clipping rejection
-            DialogHeadFollow.SetConvController(__instance);
             if (DialogHeadFollow.Ms() - _syncHbT > 2000)
             {
                 _syncHbT = DialogHeadFollow.Ms();
@@ -2012,47 +2217,26 @@ namespace LunarI18n
                     __instance != null ? __instance.name : "null", IsXrActive()));
             }
             if (__instance == null) return true;
-            // flat display: vanilla owns placement ONLY while no follower is
-            // controlled; once we attach, the predefined character-anchor /
-            // screenOffsetX pose (developer-intended left/right, flatBaseWidth
-            // scale) is disregarded entirely - follower owns the rect
-            if (!IsXrActive() && !DialogHeadFollow.AnyControlled()) return true;
+            if (!IsXrActive()) return true; // flat display: vanilla screen-projection owns placement
             // proven per-frame carrier while the dialog rect is alive: pump the
             // follower + un-throttled attach poll from the sync hooks themselves (P6).
             // SuppressVanilla guards recursion: the ORIGINAL SyncToCharacterWorldXR
             // executes natively right after this prefix returns.
             DialogHeadFollow.SuppressVanilla = true;
             try { DialogHeadFollow.Pump(0.016f, "syncXR"); } catch (System.Exception e) { DiagErr("syncPump", e); }
-            try { DialogFollowBinder.Poll(); } catch (System.Exception e) { DiagErr("syncPoll", e); }
             DialogHeadFollow.SuppressVanilla = false;
+            // attach/maintenance stay on the binder's throttled 300 ms tick; the
+            // per-frame Poll() here duplicated it and dragged reflection misses +
+            // exception scans + log lines into every sync-hook call.
 
             var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
             if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
+            var existing = rt.GetComponent<DialogHeadFollow>();
             var comp = AttachDialogFollower(rt);
-            // expert 11:30: refresh controller ref on EVERY successful attach path
-            if (comp != null && comp.ConvController != __instance) comp.ConvController = __instance;
-            // per-frame snap removed: Pump/Step owns the lazy-cone damped follow.
-            if (comp == null) return true; // no follower: vanilla placement stands
+            if (existing == null && comp != null)
+                Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
+            if (comp != null && !comp._snapped) comp.InitializeAndSnap();
             return false; // skip vanilla anchor placement; follower owns the rect
-        }
-
-        // expert 12:59: Validate() re-places the rect every frame (Sync* are
-        // wrappers); suppressing only Sync left the per-frame pin. Skip the body
-        // while a follower owns the rect.
-        // POSTFIX (13:0x): the body's return value gates dialog visibility, so the
-        // body must run; we simply re-assert the follower's pose AFTER it — the last
-        // writer in the frame wins over Validate's per-frame pin.
-        private static void ValidatePostfix(Component __instance)
-        {
-            try
-            {
-                if (!IsXrActive()) return;
-                var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
-                if (rt == null) return;
-                var f = rt.GetComponent<DialogHeadFollow>();
-                if (f != null && f._snapped) f.ReapplyPose();
-            }
-            catch { }
         }
 
         private static void Diag(object inst, string after)

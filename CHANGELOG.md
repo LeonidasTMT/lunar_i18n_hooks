@@ -42,3 +42,12 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
 - 3905ceeddb06809f0e99f809be0654de — GOOD v3.1: love detection via CharacterInfoManager.Hate + Monotonic-bypass flip + pin-cap/ek divergence fixes; truncation fully fixed (user verified 2026-12-30)
 - route2/love config toggles shipped in mod (forceRoute2/forceLove); see lunar work/route2_audit.md §C addendum
 - route2/love config toggles shipped in mod (forceRoute2/forceLove); see lunar work/route2_audit.md C-addendum
+
+## 2026-12-30 (perf) — sync-hook carrier de-churned; MD5 89a0c755…
+- 12:44 log audit: 19,468 GetTypesFromAssembly ReflectionTypeLoadException
+  scans + 6,698 field-miss warnings + per-tick attach/snap log lines — the
+  sync prefix ran unthrottled reflection + Poll() every frame (P6 era).
+- Fix: ResolveFieldOrProp caches per (type,name) incl. not-found sentinel;
+  prefix no longer duplicates the binder's 300 ms Poll; attach log once per
+  instance; InitializeAndSnap gated on !_snapped. Pump stays per-frame
+  (follow carrier, cheap). Locked VR mechanisms untouched.
