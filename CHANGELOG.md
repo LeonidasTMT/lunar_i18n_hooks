@@ -58,3 +58,9 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   froze TMP rotation → split authorities → weld read as broken.
 - Ported verbatim from snapshot_94_opt: triad methods, TMP-ness cache,
   ReapplyPose, ValidatePostfix + patch site. Perf fixes from e779dc6 kept.
+
+## 2026-12-30 (vr) — DialogHeadFollow restored verbatim from a66a275; MD5 ec766463…
+- Post-lock drift had stripped hysteresis fields, MinCamClear clamp, guarded
+  front-park and the triad from work/i18nmod. a66a275 (hooks repo, the
+  12:43AM VR-verified base) recovered from hooks history and restored whole.
+- Plugin.cs perf fixes (e779dc6) + Validate last-writer hook kept on top.

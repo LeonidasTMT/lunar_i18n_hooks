@@ -73,6 +73,14 @@ namespace LunarI18n
         }
 
         private long _lastStepMs;
+        private long _lastVanillaMs; private long _lastProbeMs; private long _lastHierMs;
+        private Vector3 _lastProbePos; private Quaternion _lastProbeRot;
+        private bool _lastBlocked; private Vector3 _lastAdjPos; private Vector3 _lastHierPos;
+        private Vector3 _commitDir; // committed dodge side (hysteresis)
+        private string _lastHitName = "-"; private long _lastProbeLogMs;
+        internal static bool DebugLog;
+        private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
+            new System.Collections.Generic.HashSet<int>();
         private long _lastDtMs;
 
         public void Step(float dt) { Step(dt, "unmarked"); }
@@ -100,13 +108,39 @@ namespace LunarI18n
         private bool _keepAliveStarted;
         internal bool _snapped;
 
-        // TMP-ness cache (perf): instance ids of welded visuals that are TMP text —
-        // they take the unified AlignFacing authority instead of frozen local rot.
-        private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
-            new System.Collections.Generic.HashSet<int>();
+        // Immediate initial placement, separate from continuous damping (expert P3).
+        public void InitializeAndSnap()
+        {
+            var cam = ResolveCam();
+            var own = Owned;
+            if (cam == null)
+            {
+                _log.LogInfo("[dialog] snap FAIL: no camera");
+                return;
+            }
+            Vector3 fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
+            fwd.Normalize();
+            _anchorFwd = fwd;
+            _hasAnchor = true;
+            Vector3 target = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+            Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
+            Quaternion flat = Quaternion.LookRotation(_anchorFwd, Vector3.up);
+            Quaternion rot = Quaternion.Slerp(flat, full, PitchBlend);
+            Vector3 from = own.position;
+            if (!_collected) CollectMoves();
+            NeutralizeInnerRot(own);
+            own.SetPositionAndRotation(target, rot);
+            ApplyMoves(own, cam);
+            _snapped = true;
+            if (!_keepAliveStarted)
+            {
+                _keepAliveStarted = true;
+                InvokeRepeating("KeepAliveTick", 0.016f, 0.016f);
+            }
+        }
 
-        // KNOWN-GOOD WELD TRIAD (ported verbatim from locked snapshot_94_opt; the
-        // post-lock refactor dropped it and the split rotation authorities returned):
+        // KNOWN-GOOD WELD TRIAD (documented 913e300 / ledger):
         // unified text rotation authority + inner-rotation neutralise + single-unit moves.
         private static void AlignFacing(Transform ttT, Transform alignTo, Camera cam)
         {
@@ -168,47 +202,6 @@ namespace LunarI18n
             var own2 = Owned;
             if (own2 == null) return;
             ApplyMoves(own2, ResolveCam());
-        }
-
-        // Immediate initial placement, separate from continuous damping (expert P3).
-        public void InitializeAndSnap()
-        {
-            var cam = ResolveCam();
-            var own = Owned;
-            if (cam == null)
-            {
-                _log.LogInfo("[dialog] snap FAIL: no camera");
-                return;
-            }
-            Vector3 fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
-            if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
-            fwd.Normalize();
-            _anchorFwd = fwd;
-            _hasAnchor = true;
-            Vector3 target = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
-            Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
-            Quaternion flat = Quaternion.LookRotation(_anchorFwd, Vector3.up);
-            Quaternion rot = Quaternion.Slerp(flat, full, PitchBlend);
-            Vector3 from = own.position;
-            if (!_collected) CollectMoves();
-            NeutralizeInnerRot(own);
-            own.SetPositionAndRotation(target, rot);
-            ApplyMoves(own, cam);
-            _snapped = true;
-            var xcam = XrActiveCam();
-            _log.LogInfo(string.Format(
-                "[dialog] snap OK rect={0} from={1} to={2} cam={3}({4}) xrCam={5}({6}) match={7} rectPos={8} camPos={9}",
-                own.name, from, target, cam.GetInstanceID(), cam.name,
-                xcam != null ? xcam.GetInstanceID() : -1,
-                xcam != null ? xcam.name : "none",
-                xcam != null ? (xcam.GetInstanceID() == cam.GetInstanceID()).ToString() : "n/a",
-                target, cam.transform.position));
-            LogHierarchy(own, cam);
-            if (!_keepAliveStarted)
-            {
-                _keepAliveStarted = true;
-                InvokeRepeating("KeepAliveTick", 0.016f, 0.016f);
-            }
         }
 
         private void KeepAliveTick()
@@ -289,10 +282,27 @@ namespace LunarI18n
             catch { return false; }
         }
 
+        // Strict whitelist: only dialog-canvas visuals (pink frame, text panels)
+        // ride the follower; beds/walls/HUD stay STATIC regardless of proximity.
+        private static bool IsDialogVisual(Transform t)
+        {
+            try
+            {
+                for (Transform d = t; d != null; d = d.parent)
+                {
+                    var cv = d.GetComponent<Canvas>();
+                    if (cv != null) return d.name.IndexOf("Conv") >= 0;
+                }
+            }
+            catch { }
+            return false;
+        }
+
         private void AddMove(Transform own, Transform vis, System.Collections.Generic.HashSet<Transform> seen)
         {
             if (vis == null || vis == own || seen.Add(vis) == false) return;
             if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) return;
+            if (!IsDialogVisual(vis)) return;  // bed/wall/HUD isolation
             if (vis.IsChildOf(own)) return;  // children follow the rect rigidly already
             if (vis.GetComponent<TMPro.TMP_Text>() != null) _tmpMoveIds.Add(vis.GetInstanceID());
             _moves.Add(System.Tuple.Create(vis,
@@ -334,8 +344,8 @@ namespace LunarI18n
                     vis = vis.parent;
                 if (vis == null || vis == own || seen.Add(vis) == false) continue;
                 var vr = vis.GetComponent<Renderer>();
-                if (vr != null && IsSceneProp(vr)) continue;  // bed/wall-scale scene prop
                 if (vr == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
+                if (!IsDialogVisual(vis)) continue;  // proximity whitelist: bed/walls stay static
                 if (vis.GetComponent<TMPro.TMP_Text>() != null) _tmpMoveIds.Add(vis.GetInstanceID());
                 _moves.Add(System.Tuple.Create(vis,
                     own.InverseTransformPoint(vis.position),
@@ -452,38 +462,96 @@ namespace LunarI18n
             // Own colliders are parked first so the probe can't hit the box itself.
             const float Radius = 0.22f;
             var ownE = Owned;
-            Self(false);
-            RaycastHit hit;
-            bool blocked = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
-                    Radius, _anchorFwd, out hit, Distance, ~0) &&
-                    !(hit.collider != null && (hit.collider.transform == ownE ||
-                      hit.collider.transform.IsChildOf(ownE) ||
-                      hit.collider.transform.IsChildOf(cam.transform)));
-            if (blocked)
+            // OPT+HARDEN: probes at 10 Hz / on motion / ALWAYS while latched blocked;
+            // rig-parented NPCs (the girl) push; 10 cm margin; result cached.
+            bool probeDue = _lastBlocked
+                || Ms() - _lastProbeMs > 100
+                || (cam.transform.position - _lastProbePos).sqrMagnitude > 0.0009f
+                || Quaternion.Angle(cam.transform.rotation, _lastProbeRot) > 3f;
+            if (probeDue)
             {
-                // surface between camera and anchor: park just in front of it
-                targetPos = hit.point - _anchorFwd * (Radius + 0.02f);
-            }
-            // iterative push-out (max 2 passes) so a single step can't leave us embedded
-            for (int pass = 0; pass < 2; pass++)
-            {
-                var hits = Physics.OverlapSphereNonAlloc(targetPos, Radius, HitBuffer);
-                bool moved = false;
-                for (int i = 0; i < hits; i++)
+                _lastProbeMs = Ms(); _lastProbePos = cam.transform.position; _lastProbeRot = cam.transform.rotation;
+                Vector3 adjPos = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+                Self(false);
+                RaycastHit hit;
+                bool blockedHit = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
+                        Radius, _anchorFwd, out hit, Distance, ~0) &&
+                        !(hit.collider != null && (hit.collider.transform == ownE ||
+                          hit.collider.transform.IsChildOf(ownE) ||
+                          hit.collider.transform.IsChildOf(cam.transform)));
+                if (blockedHit)
                 {
-                    var col = HitBuffer[i];
-                    if (col == null) continue;
-                    if (col.transform.IsChildOf(cam.transform) || col.transform.root == cam.transform.root) continue;
-                    if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
-                    Vector3 push = targetPos - col.bounds.center;
-                    if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
-                    targetPos += push.normalized * (Radius + 0.05f);
-                    moved = true;
-                    break;
+                    // front-park ONLY if it keeps min camera clearance AND object margin;
+                    // otherwise stay at anchor and let the lateral push-out flank it
+                    Vector3 fp = hit.point - _anchorFwd * (Radius + 0.02f);
+                    bool okFront = Vector3.Distance(fp, cam.transform.position) >= 0.60f
+                        && hit.collider != null
+                        && (fp - hit.collider.bounds.center).magnitude
+                           >= hit.collider.bounds.extents.magnitude + Radius + 0.10f;
+                    if (okFront) adjPos = fp;
                 }
-                if (!moved) break;
+                Vector3 adjStart = adjPos;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer);
+                    bool moved = false;
+                    for (int i = 0; i < hits; i++)
+                    {
+                        var col = HitBuffer[i];
+                        if (col == null) continue;
+                        if (col.transform.IsChildOf(cam.transform)) continue;
+                        if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
+                        Vector3 push = adjPos - col.bounds.center;
+                        if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
+                        // boundary gate: only reposition when genuinely embedded
+                        // (near-but-clear does NOT trigger, killing boundary flip-flop)
+                        float ext = col.bounds.extents.magnitude;
+                        float dist = push.magnitude;
+                        const float Safety = Radius + 0.25f;   // wider personal space -> side bias
+                        if (dist > ext + Safety) continue;
+                        // forgiving lateral preference: right/left flank dominant
+                        Vector3 pR = cam.transform.right * Vector3.Dot(push, cam.transform.right);
+                        Vector3 pU = Vector3.up * Vector3.Dot(push, Vector3.up);
+                        if (pR.sqrMagnitude < pU.sqrMagnitude) pR *= 3.0f;   // stronger side preference
+                        Vector3 want = (pR + pU * 0.25f).normalized;         // less vertical pop
+                        if (want.sqrMagnitude < 1e-6f) want = _anchorFwd;
+                        // hysteresis: keep the committed side unless the new one is
+                        // clearly different (dot <= 0.25 ~ >75 deg apart)
+                        Vector3 dir = (_commitDir.sqrMagnitude > 1e-6f && Vector3.Dot(want, _commitDir) > 0.25f) ? _commitDir : want;
+                        _commitDir = dir;
+                        // wide bubble front-on; side-by-side keeps the tight gap
+                        float latW = push.magnitude > 1e-6f
+                            ? Mathf.Abs(Vector3.Dot(push, cam.transform.right)) / push.magnitude : 0f;
+                        float step = (latW > 0.7f) ? Radius + 0.10f : Safety;
+                        adjPos += dir * step;
+                        moved = true;
+                        break;
+                    }
+                    if (!moved) break;
+                }
+                // hard minimum front clearance: box never inside the nose bubble,
+                // never hugging the object - rebuild position from camera-space comps
+                {
+                    const float MinCamClear = 0.60f;
+                    Vector3 toCam = adjPos - cam.transform.position;
+                    float f = Mathf.Max(Vector3.Dot(toCam, _anchorFwd), 0.05f);
+                    float l = Vector3.Dot(toCam, cam.transform.right);
+                    float v = Vector3.Dot(toCam, Vector3.up);
+                    float needLat = Mathf.Sqrt(Mathf.Max(0f, MinCamClear * MinCamClear - f * f));
+                    float sign = Mathf.Abs(l) > 1e-4f ? Mathf.Sign(l)
+                        : (_commitDir.sqrMagnitude > 1e-6f && Mathf.Abs(Vector3.Dot(_commitDir, cam.transform.right)) > 1e-4f
+                            ? Mathf.Sign(Vector3.Dot(_commitDir, cam.transform.right)) : 1f);
+                    float l2 = Mathf.Abs(l) < needLat ? needLat * sign : l;
+                    adjPos = cam.transform.position + _anchorFwd * f + cam.transform.right * l2 + Vector3.up * v;
+                }
+                Self(true);
+                if (!blockedHit && (adjPos - adjStart).sqrMagnitude < 1e-8f) _commitDir = Vector3.zero;  // clear: re-pick next encounter
+                _lastBlocked = blockedHit; _lastAdjPos = adjPos;
+                _lastHitName = (blockedHit && hit.collider != null) ? hit.collider.name : "-";
             }
-            Self(true);
+
+            if (_lastBlocked) targetPos = _lastAdjPos;
+            bool blocked = _lastBlocked;
             var own2 = Owned;
             Vector3 pos = Vector3.Lerp(own2.position, targetPos, k);
 
@@ -507,6 +575,7 @@ namespace LunarI18n
             }
 
             if (!_collected) CollectMoves();
+            NeutralizeInnerRot(own2);
             ApplyMoves(own2, cam);
         }
     }
@@ -589,7 +658,7 @@ namespace LunarI18n
                         cams += string.Format("[{0} stereo={1} type={2} active={3}] ", c.name,
                             DialogHeadFollow.SafeStereo(c), c.cameraType, c.isActiveAndEnabled);
                 }
-                DialogHeadFollow._log.LogInfo(string.Format(
+                if (DialogHeadFollow.DebugLog) DialogHeadFollow._log.LogInfo(string.Format(
                     "[dialog] poll hb xr={0} cams={1} insts={2} :: {3}",
                     Plugin.IsXrActive(), nc, Plugin.ConvInstances.Count, cams));
             }
