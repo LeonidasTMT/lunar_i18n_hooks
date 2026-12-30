@@ -531,7 +531,7 @@ namespace LunarI18n
                 Self(false);
                 RaycastHit hit;
                 bool blockedHit = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
-                        Radius, probeDir, out hit, Distance + 0.6f, ~0) &&
+                        Radius, probeDir, out hit, Distance + 0.6f, ~0, QueryTriggerInteraction.Collide) &&
                         !(hit.collider != null && (hit.collider.transform == ownE ||
                           hit.collider.transform.IsChildOf(ownE) ||
                           hit.collider.transform.IsChildOf(cam.transform)));
@@ -543,7 +543,7 @@ namespace LunarI18n
                 }
                 for (int pass = 0; pass < 2; pass++)
                 {
-                    var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer);
+                    var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer, ~0, QueryTriggerInteraction.Collide);
                     bool moved = false;
                     for (int i = 0; i < hits; i++)
                     {
@@ -593,7 +593,7 @@ namespace LunarI18n
                     const float Margin = 0.25f;
                     Vector3 probeAt = new Vector3(_parkAnchor.x + _parkAvoid.x, _parkY, _parkAnchor.z + _parkAvoid.z);
                     Self(false);
-                    var hits = Physics.OverlapSphereNonAlloc(probeAt, Radius + Margin, HitBuffer);
+                    var hits = Physics.OverlapSphereNonAlloc(probeAt, Radius + Margin, HitBuffer, ~0, QueryTriggerInteraction.Collide);
                     _parkHits = hits;
                     for (int i = 0; i < hits; i++)
                     {
@@ -649,7 +649,7 @@ namespace LunarI18n
                 _lastOccMs = Ms();
                 Vector3 fwdO = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
                 if (fwdO.sqrMagnitude > 1e-6f) fwdO.Normalize();
-                int nOcc = Physics.OverlapSphereNonAlloc(cam.transform.position + fwdO * 1.2f, 2.2f, ScanBuffer);
+                int nOcc = Physics.OverlapSphereNonAlloc(cam.transform.position + fwdO * 1.2f, 2.2f, ScanBuffer, ~0, QueryTriggerInteraction.Collide);
                 Vector3 desired = Vector3.zero;
                 _occChars = 0;
                 for (int i = 0; i < nOcc; i++)

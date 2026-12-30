@@ -147,3 +147,10 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   Parked: base=latched park target, dir=cam->box, cast len Distance+0.6.
   Front-park/nose-bubble clamp use probeDir. Redundant parked flank probe
   removed (subsumed). Occlusion+identity clearance stays top-level both modes.
+
+## 2026-12-30 (vr candidate10) — trigger colliders now probe-visible; MD5 $MD
+- chars=0 + hit=bed-only across every new build fits a trigger-collider girl:
+  default physics queries SKIP triggers, so SphereCast/OverlapSphere never saw
+  her no matter the filters. All four probe calls now pass
+  QueryTriggerInteraction.Collide (follow cast, push sphere, parked NPC
+  sphere, occlusion scan). Strictly increases sight; nothing removed.
