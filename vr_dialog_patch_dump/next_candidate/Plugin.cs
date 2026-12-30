@@ -1882,10 +1882,10 @@ namespace LunarI18n
 			{
 				return null;
 			}
-var whatArr = field2.GetValue(value) as string[];
-			if (whatArr != null && whatArr.Length > 0)
+			string first = FirstListItem(field2.GetValue(value));
+			if (first != null)
 			{
-				return whatArr[0];
+				return first;
 			}
 			return null;
 		}
@@ -1979,11 +1979,22 @@ var whatArr = field2.GetValue(value) as string[];
 			{
 				return null;
 			}
-var firstArr = listObj as string[];
-			if (firstArr != null && firstArr.Length > 0)
+			var si = listObj as System.Collections.IList;
+			if (si != null) { if (si.Count > 0) return si[0] as string; return null; }
+			try
 			{
-				return firstArr[0];
+				var t = listObj.GetType();
+				var countP = t.GetProperty("Count", FieldFlags);
+				if (countP == null) return null;
+				object cv = countP.GetValue(listObj, null);
+				int count = cv is int ci ? ci : Convert.ToInt32(cv);
+				if (count <= 0) return null;
+				var itemP = t.GetProperty("Item", FieldFlags);
+				if (itemP == null) return null;
+				object v = itemP.GetValue(listObj, new object[] { 0 });
+				return v as string;
 			}
+			catch { return null; }
 			try
 			{
 				Type type = listObj.GetType();
