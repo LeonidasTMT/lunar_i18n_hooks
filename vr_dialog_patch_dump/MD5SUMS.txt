@@ -55,4 +55,4 @@ bd1a0551fa73ae9825cb8e7ed5bab173  LunarI18n.dll (RECONSTRUCTION of v3.2.0 from d
 ecb5eec68de015d1c71f96982ab9c243  LunarI18n.dll (v3.7.0 = 3.2.0-VR + love/hate route fix - 2026-12-30, verdict pending)
 a8276bfe962a99c2fd8844588079cf8e  LunarI18n.dll (v3.7.0 r2 = 3.2.0-VR + love/hate route fix, IList reader restored - 2026-12-30, verdict pending)
 f2e0f7f9ac5ecb34746e571681198519  LunarI18n.dll (v3.7.0 r3 = 3.2.0-VR + snapshot-verbatim love/hate Plugin - 2026-12-30, verdict pending)
-8106d46dd3a81308fcc77b3ecf72432d  LunarI18n.dll (v3.7.2 conditional deterministic side-escape - 30 Dec, verdict pending)
+a22db061a001e6cdbf517cba8e1bdeee  LunarI18n.dll (v3.7.2 conditional deterministic side-escape - 30 Dec, verdict pending)

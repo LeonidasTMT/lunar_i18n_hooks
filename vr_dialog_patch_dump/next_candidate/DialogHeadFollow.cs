@@ -640,7 +640,7 @@ namespace LunarI18n
 				}
 				parent = parent.parent;
 			}
-			int num = Physics.OverlapSphereNonAlloc(owned.position + Vector3.up * HeightBias, 1.4f, (ScanBuffer));
+			int num = Physics.OverlapSphereNonAlloc(owned.position + Vector3.up * HeightBias, 1.4f, ScanBuffer);
 			for (int i = 0; i < num; i++)
 			{
 				Collider val2 = ScanBuffer[i];
@@ -1006,7 +1006,7 @@ namespace LunarI18n
 			Vector3 val7 = val5;
 			for (int i = 0; i < 2; i++)
 			{
-				int num2 = Physics.OverlapSphereNonAlloc(val5, 0.22f, (HitBuffer));
+				int num2 = Physics.OverlapSphereNonAlloc(val5, 0.22f, HitBuffer);
 				bool flag2 = false;
 				for (int j = 0; j < num2; j++)
 				{
