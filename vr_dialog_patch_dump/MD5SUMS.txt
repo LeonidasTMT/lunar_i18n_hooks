@@ -58,3 +58,4 @@ f2e0f7f9ac5ecb34746e571681198519  LunarI18n.dll (v3.7.0 r3 = 3.2.0-VR + snapshot
 a22db061a001e6cdbf517cba8e1bdeee  LunarI18n.dll (v3.7.2 conditional deterministic side-escape - 30 Dec, verdict pending)
 ed17f50ef64122c53045c7cceb732dc8  LunarI18n.dll (v3.8.0 tight side-hug - 30 Dec, verdict pending)
 9e2075f63880b5ddf6d962bdd77a07dd  LunarI18n.dll (v3.8.1 characterAnchor from prefix instance - 30 Dec, verdict pending)
+ad080357c45905034ea3ed76e96f7ef9  LunarI18n.dll (v3.8.2 preserve CharAnchor across late attach - 30 Dec, verdict pending)

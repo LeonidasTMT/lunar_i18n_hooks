@@ -132,6 +132,46 @@ response (IL diff 3.2.0 `single.cs:4086-4094` vs 3.3.0 `vr330dec.cs:4123-4146`):
 - Rule for future versions: keep push-out UNCONDITIONAL; add front-avoidance as
   a bias on top, never as a gate on the push-out.
 
+## 9. Tight side-hug placement (3.7.1-3.8.x iteration, 2026-12-30)
+
+Owner constraint chain: box must keep distance from BOTH camera and NPC;
+when sandwiched between them it moves to the side; side-hug must be TIGHT
+(right next to her); the lateral margin applies ONLY in her front/reverse
+facing cones; side choice deterministic (no springing, no left/right bias).
+
+Mechanism as built (3.8.2):
+- Target anchored to the game's own `ConversationUIRectXController.characterAnchor`
+  (public Transform property) + `TightShift` (0.22) laterally, not on the
+  camera-forward line. Fallback to camera-forward placement when unresolved.
+- Margin loop steps further aside only while the target stays inside the
+  front/reverse cone (`FrontConeDeg` 60 around her facing axis); side sector
+  stays tight. Camera-min-distance loop preserved (`CamMinDist` 0.45).
+- Side = toward camera, COMMITTED with deadband (`toward * committed < -0.15`
+  to flip) so it never springs frame-to-frame; exact behaviour symmetric, no
+  inherent left/right preference; reset per attach.
+- Sandwich detection probe MUST be trigger-aware
+  (`QueryTriggerInteraction.Collide`): the girl's collider is a trigger and
+  default queries ignore it (ledger S8 blindness). Non-trigger probes make
+  the escape never fire in the exact case it exists for.
+- Escape/hug shifts val5 BEFORE the unconditional 2-pass push-out; push-out
+  always runs on the shifted point (S8 rule: bias on top, never a gate).
+
+Pitfalls hit (all fixed, all recorded):
+1. 3.8.0 searched the rect's ANCESTOR CHAIN for the controller - the component
+   does not live in that chain; silent null -> fallback -> "behavior unchanged".
+   Fix 3.8.1: DialogXrPrefix passes its own `__instance` controller to attach.
+2. 3.8.1 still anchor=NULL: DialogHeadFollow's internal `carrier=late` path
+   (DHF lines ~1263/1369) re-attaches every poll through the 1-ARG overload
+   and clobbered CharAnchor back to null. Fix 3.8.2: 1-arg attach preserves an
+   existing anchor (`follower.CharAnchor ?? ResolveCharAnchor(rect)`).
+   RULE: any per-poll re-attach path must never clear resolved references.
+3. Repair-script path split (bash /tmp vs C:/tmp) made 3.7.1 ship without its
+   own code. RULE: one repair.sh path, cp to the exec path, verify md5 of the
+   built dll changes between iterations.
+
+Verification hooks: attach log prints `anchor=<name>|NULL`; ReadCharAnchor
+logs a `charAnchor probe ctrl=... prop=y/n field=y/n val=...` line per attach.
+
 ## Weld triad + isolation + anti-clip (locked 2026-12-28 ~23:5x, base 94d3923)
 
 Do not re-troubleshoot; these are the locked mechanisms (verbatim from the 913e300-era known-good):

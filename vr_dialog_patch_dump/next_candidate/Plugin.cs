@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.8.1")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.8.2")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2034,9 +2034,10 @@ namespace LunarI18n
             try
             {
                 var m = AccessTools.Property(ctrl.GetType(), "characterAnchor");
-                if (m != null) return m.GetValue(ctrl, null) as Transform;
                 var f = ctrl.GetType().GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                return f != null ? f.GetValue(ctrl) as Transform : null;
+                object v = m != null ? m.GetValue(ctrl, null) : (f != null ? f.GetValue(ctrl) : null);
+                Log.LogInfo("[dialog] charAnchor probe ctrl=" + ctrl.GetType().FullName + " prop=" + (m != null ? "y" : "n") + " field=" + (f != null ? "y" : "n") + " val=" + (v == null ? "null" : v.GetType().Name));
+                return v as Transform;
             }
             catch (System.Exception e) { DiagErr("charAnchor", e); }
             return null;
@@ -2073,7 +2074,7 @@ namespace LunarI18n
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
-            follower.CharAnchor = ctrl != null ? ReadCharAnchor(ctrl) : ResolveCharAnchor(rect);
+            follower.CharAnchor = ctrl != null ? ReadCharAnchor(ctrl) : (follower.CharAnchor ?? ResolveCharAnchor(rect));
             if (ForceWorldSpace) ForceWorldCanvas(rect);
             // Rigid-body drive: the conversation TEXT may live outside the driven rect
             // (several Popup Notification instances share one "Canvas - Conv" root).

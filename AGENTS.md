@@ -43,8 +43,10 @@ Deployed slot = true original `30f11853…` (pinned
 `vr_dialog_patch_dump/archive/LunarI18n_30f11853_original.dll`, git-extracted
 at its deploy commit). Reconstruction `bd1a0551…` (decompiled v3.2.0 source,
 equivalence-audited) pinned at `archive/snapshot_recon_320_bd1a0551/` —
-NOT deployed; base for the front-avoidance version. Lock remains
-`lock-ec766463` until the front-avoidance build earns its verdict.
+NOT deployed; base for the front-avoidance version. Lock is `lock-f2e0f7f9` (v3.7.0,
+owner-verified 30 Dec "best of both worlds": 3.2.0 VR + working love/hate route).
+Front-avoidance became the tight side-hug line (3.7.1-3.8.x, characterAnchor-based,
+margin only in front/reverse facing cones) - still candidate, unverified.
 
 ## Rules
 
@@ -56,7 +58,8 @@ NOT deployed; base for the front-avoidance version. Lock remains
 - **Lock procedure:** owner-verified VR build → `lunar_i18n_hooks/archive/snapshot_lock_<dllmd5>/`
   (Plugin.cs + DialogHeadFollow.cs + LunarI18n.dll + MD5SUMS.txt + README.md), then
   `git tag lock-<dllmd5>` in BOTH repos and `git push origin lock-<dllmd5>`.
-  Current lock: `lock-ec766463` (snapshot_lock_ec766463).
+  Current lock: `lock-f2e0f7f9` (snapshot_lock_f2e0f7f9ac5ecb34746e571681198519, v3.7.0).
+  Prior lock `lock-ec766463` stays in history; never rewrite over any lock tag.
 - **Anti-loss:** tags are the durable anchor — history rewrites/reflog expiry must
   never drop a lock tag. **Never force-push or rewrite history over a lock tag**;
   if a rewrite is unavoidable, verify `git tag -l 'lock-*'` and `git fsck` before
