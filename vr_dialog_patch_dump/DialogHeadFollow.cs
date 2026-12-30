@@ -187,8 +187,14 @@ namespace LunarI18n
         {
             if (own == null) return;
             var ident = Quaternion.identity;
-            foreach (Transform ch in own)
+            // Il2CppInterop pitfall: Transform's enumerator yields boxed
+            // Il2CppSystem.Object which CANNOT cast to UnityEngine.Transform
+            // (InvalidCastException per frame => follower dead, log had zero
+            // follow lines). Index loop via GetChild returns Transform directly.
+            for (int i = 0; i < own.childCount; i++)
             {
+                Transform ch = own.GetChild(i);
+                if (ch == null) continue;
                 if (ch.name.StartsWith("Conv") || ch.name.StartsWith("Popup"))
                     if (ch.localRotation != ident) ch.localRotation = ident;
             }

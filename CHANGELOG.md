@@ -183,3 +183,11 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
 - Now: opposite side (minimum displacement clearing her silhouette), clearance
   capped at 0.8 m, and signed lat= telemetry (lateral offset m, +right) so the
   bias is readable straight from the log next run.
+
+## 2026-12-30 (vr candidate14) — Il2CppInterop enumerator cast fix; MD5 $MD
+- 17:15 run had ZERO follow lines: InvalidCastException every LateUpdate at
+  NeutralizeInnerRot — foreach (Transform ch in own) yields boxed
+  Il2CppSystem.Object under interop, uncastable to UnityEngine.Transform.
+  Follower dead every frame; the 7,172 GetTypesFromAssembly warnings were the
+  exception-retry side effect. Replaced with index loop over own.childCount /
+  GetChild(i) (returns Transform directly). Gate pins own.childCount.
