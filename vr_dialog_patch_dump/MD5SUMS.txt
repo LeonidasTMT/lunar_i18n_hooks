@@ -37,3 +37,4 @@ ec766463b7d315647c1952cee32f2502  LunarI18n.dll (live a66a275-base restore + per
 85b25e99ca12c0900d8b6cde787fc2a6  LunarI18n.dll (candidate3 parked contract: height-lock+keep-away hysteresis+npc one-shot+recede guard 2026-12-30)
 763846b706eb2a495e6530707b4ffacc  LunarI18n.dll (candidate4 cone-hysteresis+anchor-drift keep-away+occlusion dodge 2026-12-30)
 6e223f6922d54b0e832ffddebae09b79  LunarI18n.dll (candidate5 smooth-follow + scan diagnostics 2026-12-30)
+f9c1664409119b8cabd17ea00fdcd64e  LunarI18n.dll (candidate6 exact-dodge restore + smooth lerp 2026-12-30)

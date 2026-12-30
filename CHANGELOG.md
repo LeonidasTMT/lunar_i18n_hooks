@@ -105,3 +105,15 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
 - Diagnostics on 1 Hz follow line: hit= (probe collider name), chars= (occlusion
   scan character count incl. CharacterController), occm= (desired offset mag),
   ph= (parked bubble hit count) — next log proves what scans see.
+
+## 2026-12-30 (vr candidate6) — exact dodge restored; MD5 f9c16644…
+- Historical note decoded: correctness came from unthrottled per-tick probe
+  (bed crutch) + single-writer ApplyMoves; the approximate layers (throttle,
+  boundary gate, lateral bias, commit hysteresis) traded exactness for
+  forgiveness and regressed clipping once the crutch was whitelisted out.
+- Restored 94d3923 dodge verbatim for follow mode: per-tick SphereCast,
+  unconditional front-park, 2-pass radial push (Radius+0.05), live-sign
+  nose-bubble clamp. Smoothness delegated to FollowK=3 lerp (exact target +
+  damped application = correct AND smooth). Parked mode untouched.
+- Gate expectations updated deliberately: _commitDir/_lastBlocked tokens out,
+  radial-push marker in.

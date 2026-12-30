@@ -75,8 +75,7 @@ namespace LunarI18n
         private long _lastStepMs;
         private long _lastVanillaMs; private long _lastProbeMs; private long _lastHierMs;
         private Vector3 _lastProbePos; private Quaternion _lastProbeRot;
-        private bool _lastBlocked; private Vector3 _lastAdjPos; private Vector3 _lastHierPos;
-        private Vector3 _commitDir; // committed dodge side (hysteresis)
+        private Vector3 _lastHierPos;
         // parked (fixed-in-cone) dodge: latched world anchor + one-shot deflection
         private bool _wasFixed; private Vector3 _parkAnchor; private Vector3 _parkAvoid; private float _parkY;
         private Vector3 _parkAnchor0;  // original latch (keep-away drift cap reference)
@@ -509,22 +508,17 @@ namespace LunarI18n
             // Own colliders are parked first so the probe can't hit the box itself.
             const float Radius = 0.22f;
             var ownE = Owned;
-            // OPT+HARDEN: probes at 10 Hz / on motion / ALWAYS while latched blocked;
-            // rig-parented NPCs (the girl) push; 10 cm margin; result cached.
-            bool clampFired = false; bool parkFired = false; bool pushFired = false;  // telemetry: which dodge layer moved the box
-            // FIXED MEANS FIXED: while the box is parked in the view cone the dodge
-            // stack must not touch it (log 13:59: parked box shoved 1.17 m median by
-            // a walking NPC + clamp teleports = judder/floaty/large vertical offsets).
-            // Collision avoidance belongs to the follow path that places the box.
-            bool probeDue = !fovHold && (_lastBlocked
-                || Ms() - _lastProbeMs > 100
-                || (cam.transform.position - _lastProbePos).sqrMagnitude > 0.0009f
-                || Quaternion.Angle(cam.transform.rotation, _lastProbeRot) > 3f);
-            if (probeDue)
+            bool clampFired = false; bool parkFired = false; bool pushFired = false; bool blocked = false;
+            // COLLISION CORRECTNESS FIRST (94d3923 semantics restored): unthrottled
+            // per-tick probe + unconditional front-park + 2-pass radial push-out. The
+            // approximate layers (throttle, boundary gate, lateral bias, commit
+            // hysteresis) traded exactness for forgiveness and lost the bed crutch's
+            // accidental correctness. Smoothness comes from the position lerp below
+            // (FollowK), never from approximating the dodge target.
+            if (!fovHold)
             {
-                _lastProbeMs = Ms(); _lastProbePos = cam.transform.position; _lastProbeRot = cam.transform.rotation;
-                Vector3 adjPos = fovHold ? Owned.position
-                              : cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+                Vector3 adjPos = cam.transform.position + _anchorFwd * Distance
+                              + Vector3.up * HeightBias;
                 Self(false);
                 RaycastHit hit;
                 bool blockedHit = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
@@ -532,21 +526,12 @@ namespace LunarI18n
                         !(hit.collider != null && (hit.collider.transform == ownE ||
                           hit.collider.transform.IsChildOf(ownE) ||
                           hit.collider.transform.IsChildOf(cam.transform)));
-                // fixed-in-space mode: a parked box never re-parks or gets clamped
-                // onto the camera axis (it is legitimately off-axis); only embedded
-                // push-out applies. Front-park + nose-bubble are follow-mode only.
                 if (blockedHit)
                 {
-                    // front-park ONLY if it keeps min camera clearance AND object margin;
-                    // otherwise stay at anchor and let the lateral push-out flank it
-                    Vector3 fp = hit.point - _anchorFwd * (Radius + 0.02f);
-                    bool okFront = Vector3.Distance(fp, cam.transform.position) >= 0.60f
-                        && hit.collider != null
-                        && (fp - hit.collider.bounds.center).magnitude
-                           >= hit.collider.bounds.extents.magnitude + Radius + 0.10f;
-                    if (okFront) { adjPos = fp; parkFired = true; }
+                    // unconditional front-park: sit just in front of the blocker
+                    adjPos = hit.point - _anchorFwd * (Radius + 0.02f);
+                    parkFired = true;
                 }
-                Vector3 adjStart = adjPos;
                 for (int pass = 0; pass < 2; pass++)
                 {
                     var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer);
@@ -559,52 +544,27 @@ namespace LunarI18n
                         if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
                         Vector3 push = adjPos - col.bounds.center;
                         if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
-                        // boundary gate: only reposition when genuinely embedded
-                        // (near-but-clear does NOT trigger, killing boundary flip-flop)
-                        float ext = col.bounds.extents.magnitude;
-                        float dist = push.magnitude;
-                        const float Safety = Radius + 0.25f;   // wider personal space -> side bias
-                        if (dist > ext + Safety) continue;
-                        // forgiving lateral preference: right/left flank dominant
-                        Vector3 pR = cam.transform.right * Vector3.Dot(push, cam.transform.right);
-                        Vector3 pU = Vector3.up * Vector3.Dot(push, Vector3.up);
-                        if (pR.sqrMagnitude < pU.sqrMagnitude) pR *= 3.0f;   // stronger side preference
-                        Vector3 want = (pR + pU * 0.25f).normalized;         // less vertical pop
-                        if (want.sqrMagnitude < 1e-6f) want = _anchorFwd;
-                        // hysteresis: keep the committed side unless the new one is
-                        // clearly different (dot <= 0.25 ~ >75 deg apart)
-                        Vector3 dir = (_commitDir.sqrMagnitude > 1e-6f && Vector3.Dot(want, _commitDir) > 0.25f) ? _commitDir : want;
-                        _commitDir = dir;
-                        // wide bubble front-on; side-by-side keeps the tight gap
-                        float latW = push.magnitude > 1e-6f
-                            ? Mathf.Abs(Vector3.Dot(push, cam.transform.right)) / push.magnitude : 0f;
-                        float step = (latW > 0.7f) ? Radius + 0.10f : Safety;
-                        adjPos += dir * step;
+                        adjPos += push.normalized * (Radius + 0.05f);
                         moved = true;
                         break;
                     }
                     if (!moved) break;
                 }
-                // hard minimum front clearance: box never inside the nose bubble,
-                // never hugging the object - rebuild position from camera-space comps
-                // (probe block is follow-mode only: in fixed mode the box is off-axis
-                // by design and the axis assumption teleports it sideways)
+                // nose-bubble safety (live lateral sign only)
                 {
                     Vector3 toCam = adjPos - cam.transform.position;
                     float f = Mathf.Max(Vector3.Dot(toCam, _anchorFwd), 0.05f);
                     float l = Vector3.Dot(toCam, cam.transform.right);
                     float v = Vector3.Dot(toCam, Vector3.up);
                     float needLat = Mathf.Sqrt(Mathf.Max(0f, MinCamClear * MinCamClear - f * f));
-                    // live lateral sign ONLY: a committed-side fallback flung the box
-                    // to a stale side while the view moved (the "inverted, 2x" feel).
                     float sign = Mathf.Abs(l) > 1e-4f ? Mathf.Sign(l) : 1f;
                     float l2 = Mathf.Abs(l) < needLat ? needLat * sign : l;
                     if (Mathf.Abs(l2 - l) > 1e-4f) clampFired = true;
                     adjPos = cam.transform.position + _anchorFwd * f + cam.transform.right * l2 + Vector3.up * v;
                 }
                 Self(true);
-                if (!blockedHit && (adjPos - adjStart).sqrMagnitude < 1e-8f) _commitDir = Vector3.zero;  // clear: re-pick next encounter
-                _lastBlocked = blockedHit; _lastAdjPos = adjPos;
+                targetPos = adjPos;
+                blocked = blockedHit;
                 _lastHitName = (blockedHit && hit.collider != null) ? hit.collider.name : "-";
             }
             if (fovHold)
@@ -710,8 +670,6 @@ namespace LunarI18n
             _occAvoid = Vector3.Lerp(_occAvoid, _occTarget, k);
             targetPos += _occAvoid;
 
-            if (_lastBlocked && !fovHold) targetPos = _lastAdjPos;  // stale latch never overrides a parked box
-            bool blocked = _lastBlocked && !fovHold;
             var own2 = Owned;
             Vector3 pos = Vector3.Lerp(own2.position, targetPos, k);
 
