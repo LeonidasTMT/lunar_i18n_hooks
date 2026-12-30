@@ -44,3 +44,4 @@ bda7a342246deae0bf3bfdc10b0a9dac  LunarI18n.dll (candidate9 unconditional mode-a
 918bc09d1a40c96987dd292703c57e85  LunarI18n.dll (candidate10 trigger-visible probes 2026-12-30)
 27ff649f093c867cf9c2546f4f62cbc2  LunarI18n.dll (candidate11 character-one-unit yield 2026-12-30)
 d5354072ad98d9b914b17e655d5cbf80  LunarI18n.dll (candidate12 encounter-latched dodge dirs 2026-12-30)
+042ac1e6786b127a6f967fc0194d3069  LunarI18n.dll (candidate13 opposite-side clearance + cap + lat telemetry 2026-12-30)

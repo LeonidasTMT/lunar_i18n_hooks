@@ -759,12 +759,18 @@ namespace LunarI18n
                         float need = 0.45f + 0.35f + 0.25f;  // box half + her half + margin
                         if (Mathf.Abs(latBox - latHer) < need)
                         {
-                            float s = latHer >= 0f ? 1f : -1f;  // box goes beyond her, same side
+                            // OPPOSITE side = minimum displacement that clears her
+                            // silhouette. Same-side-beyond pinned the box to her side
+                            // (owner: "insistent on staying to the left", occm 1.63 m).
+                            float s = latHer >= 0f ? -1f : 1f;
                             Vector3 cand = cam.transform.right * ((latHer + s * need) - latBox);
                             if (cand.magnitude > desired.magnitude) desired = cand;
                         }
                     }
                 }
+                // cap the clearance: a full-body dodge should never exceed this, or
+                // the box leaves the FOV edge entirely
+                if (desired.magnitude > 0.8f) desired = desired.normalized * 0.8f;
                 // latch clearance per encounter: derive once in world space, hold it.
                 // Live re-derivation every tick slid the parked box opposite to camera
                 // motion (log: cam/box corr -1.0 with occ=1, push=0, fov=1).
@@ -796,14 +802,15 @@ namespace LunarI18n
                 if (Ms() - _dbgMs > 1000)
                 {
                     _dbgMs = Ms();
-                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11} occ={12} hit={13} chars={14} occm={15} ph={16} spk={17}",
+                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11} occ={12} hit={13} chars={14} occm={15} ph={16} spk={17} lat={18}",
                         own2.name, _carrier, own2.position, cam.transform.position,
                         Vector3.Distance(own2.position, cam.transform.position),
                         Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0,
                         fovHold ? 1 : 0, parkFired ? 1 : 0, clampFired ? 1 : 0, pushFired ? 1 : 0,
                         keepFired ? 1 : 0, _occAvoid.sqrMagnitude > 1e-4f ? 1 : 0,
-                        _lastHitName, _occChars, _occTarget.magnitude, _parkHits,
-                        _spkDist < 0f ? -1f : _spkDist));
+                        _lastHitName, _occTarget.magnitude, _parkHits,
+                        _spkDist < 0f ? -1f : _spkDist,
+                        Vector3.Dot(ownE.position - cam.transform.position, cam.transform.right)));
                 }
             }
 

@@ -174,3 +174,12 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   encounter lasts, release on clear (2 s char / 1.5 s occlusion / park
   re-entry). Box dodges once per encounter and holds; no continuous counter-
   sliding against camera motion.
+
+## 2026-12-30 (vr candidate13) — clearance dodges OPPOSITE side, capped; MD5 $MD
+- Owner: box "insistent on staying to the left of my FOV". Log: occ=1 40/42,
+  occm to 1.63 m. Identity clearance dodged SAME SIDE BEYOND her — she frames
+  left, box pinned far left; cand12's per-encounter latch then held it forever
+  (desired never fell to zero).
+- Now: opposite side (minimum displacement clearing her silhouette), clearance
+  capped at 0.8 m, and signed lat= telemetry (lateral offset m, +right) so the
+  bias is readable straight from the log next run.
