@@ -88,12 +88,18 @@ derived and owner-directed.
   lineage gate stays consistent). Gate note: rollback deploys a frozen
   tag-verified binary and is gate-exempt by design; the gate guards stamped
   builds.
-- **Next deployed: 3.3.0** (dll `5625e66a072ca94829e4492aba4b38fc`,
-  byte-identical from `archive/LunarI18n_5625e66a_1243AM_verified.dll`; bin
-  mirrored). Expected: same vertical-FOV and body-clip gaps as 3.5.0 (both
-  predate those mechanisms); weld expected correct; collision physics was the
-  verdict this build earned ("12:43 AM verified", "still correct behavior for
-  collision physics"). Verdict pending.
+- **3.3.0 — very decent (good).** Owner: "good horizontal and vertical follow,
+  it stays within the FOV, only thing is that it clips into the body, weld is
+  correct." Confirms 3.3.0's follow/FOV is the best baseline in the line;
+  body-clip remains (character-unit avoidance postdates it).
+- **Next deployed: 3.2.0, REBUILT from pinned source.** The original
+  `30f11853…` binary was never archived; rebuilt on 30 Dec from the source
+  pinned by tag `v3.2.0` (hooks `ff579fb`, dump csproj included). Rebuild md5
+  `03d97210e1ad6f90448f75982d6b08a9` (differs from the original only by
+  compiler environment; behavior = pinned source). Deployed + bin mirrored.
+  Verdict pending. Note: rebuilds-from-pinned-source are the recovery path for
+  any walk version whose original binary was not archived; the original md5
+  stays as the ledger identity, the rebuild md5 is recorded alongside.
 
 Supersession: the earlier verdict-order aliases (3.0.1–3.0.7, TL "3.1.0",
 3.1.1, mirror-side 3.2.0) are void; tags were deleted and re-cut change-derived
