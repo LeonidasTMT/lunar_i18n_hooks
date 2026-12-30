@@ -71,3 +71,11 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
 - Clamp lateral sign = live lateral only (committed-side fallback removed:
   log-proven stale-side fling, 37 opposed pairs p90 13x, median 1.85x).
 - vr_gate gains --candidate mode (lock-identity deferred until re-lock).
+
+## 2026-12-30 (vr candidate2) — fixed = pure hold; MD5 8acd29e9…
+- 13:59 log: parked box shoved 1.17 m median (max 1.61) by walking NPC while
+  camera still; 36 big-step pairs vs 2 small, 14 direction flips (judder);
+  vertical rect-cam max 1.41 m. Dodge stack was acting on the parked box.
+- Fix: probe/push/park/clamp/latch are FOLLOW-MODE ONLY; in the view cone the
+  box holds its world pose untouched. Follow path = 5625e66a/e9095bcb spec.
+- Telemetry: follow line now logs fov=/park=/clamp= (1 Hz) to prove mode+layer.

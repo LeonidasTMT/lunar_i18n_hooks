@@ -484,10 +484,15 @@ namespace LunarI18n
             var ownE = Owned;
             // OPT+HARDEN: probes at 10 Hz / on motion / ALWAYS while latched blocked;
             // rig-parented NPCs (the girl) push; 10 cm margin; result cached.
-            bool probeDue = _lastBlocked
+            bool clampFired = false; bool parkFired = false;  // telemetry: which dodge layer moved the box
+            // FIXED MEANS FIXED: while the box is parked in the view cone the dodge
+            // stack must not touch it (log 13:59: parked box shoved 1.17 m median by
+            // a walking NPC + clamp teleports = judder/floaty/large vertical offsets).
+            // Collision avoidance belongs to the follow path that places the box.
+            bool probeDue = !fovHold && (_lastBlocked
                 || Ms() - _lastProbeMs > 100
                 || (cam.transform.position - _lastProbePos).sqrMagnitude > 0.0009f
-                || Quaternion.Angle(cam.transform.rotation, _lastProbeRot) > 3f;
+                || Quaternion.Angle(cam.transform.rotation, _lastProbeRot) > 3f);
             if (probeDue)
             {
                 _lastProbeMs = Ms(); _lastProbePos = cam.transform.position; _lastProbeRot = cam.transform.rotation;
@@ -500,6 +505,9 @@ namespace LunarI18n
                         !(hit.collider != null && (hit.collider.transform == ownE ||
                           hit.collider.transform.IsChildOf(ownE) ||
                           hit.collider.transform.IsChildOf(cam.transform)));
+                // fixed-in-space mode: a parked box never re-parks or gets clamped
+                // onto the camera axis (it is legitimately off-axis); only embedded
+                // push-out applies. Front-park + nose-bubble are follow-mode only.
                 if (blockedHit)
                 {
                     // front-park ONLY if it keeps min camera clearance AND object margin;
@@ -509,7 +517,7 @@ namespace LunarI18n
                         && hit.collider != null
                         && (fp - hit.collider.bounds.center).magnitude
                            >= hit.collider.bounds.extents.magnitude + Radius + 0.10f;
-                    if (okFront) adjPos = fp;
+                    if (okFront) { adjPos = fp; parkFired = true; }
                 }
                 Vector3 adjStart = adjPos;
                 for (int pass = 0; pass < 2; pass++)
@@ -552,6 +560,8 @@ namespace LunarI18n
                 }
                 // hard minimum front clearance: box never inside the nose bubble,
                 // never hugging the object - rebuild position from camera-space comps
+                // (probe block is follow-mode only: in fixed mode the box is off-axis
+                // by design and the axis assumption teleports it sideways)
                 {
                     const float MinCamClear = 0.60f;
                     Vector3 toCam = adjPos - cam.transform.position;
@@ -563,6 +573,7 @@ namespace LunarI18n
                     // to a stale side while the view moved (the "inverted, 2x" feel).
                     float sign = Mathf.Abs(l) > 1e-4f ? Mathf.Sign(l) : 1f;
                     float l2 = Mathf.Abs(l) < needLat ? needLat * sign : l;
+                    if (Mathf.Abs(l2 - l) > 1e-4f) clampFired = true;
                     adjPos = cam.transform.position + _anchorFwd * f + cam.transform.right * l2 + Vector3.up * v;
                 }
                 Self(true);
@@ -571,8 +582,8 @@ namespace LunarI18n
                 _lastHitName = (blockedHit && hit.collider != null) ? hit.collider.name : "-";
             }
 
-            if (_lastBlocked) targetPos = _lastAdjPos;
-            bool blocked = _lastBlocked;
+            if (_lastBlocked && !fovHold) targetPos = _lastAdjPos;  // stale latch never overrides a parked box
+            bool blocked = _lastBlocked && !fovHold;
             var own2 = Owned;
             Vector3 pos = Vector3.Lerp(own2.position, targetPos, k);
 
@@ -588,10 +599,11 @@ namespace LunarI18n
                 if (Ms() - _dbgMs > 1000)
                 {
                     _dbgMs = Ms();
-                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6}",
+                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9}",
                         own2.name, _carrier, own2.position, cam.transform.position,
                         Vector3.Distance(own2.position, cam.transform.position),
-                        Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0));
+                        Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0,
+                        fovHold ? 1 : 0, parkFired ? 1 : 0, clampFired ? 1 : 0));
                 }
             }
 
