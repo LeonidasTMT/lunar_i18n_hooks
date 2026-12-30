@@ -191,3 +191,13 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   Follower dead every frame; the 7,172 GetTypesFromAssembly warnings were the
   exception-retry side effect. Replaced with index loop over own.childCount /
   GetChild(i) (returns Transform directly). Gate pins own.childCount.
+
+## 2026-12-30 (vr candidate15) — _selfDriving blocks vanilla hijack; MD5 $MD
+- 17:44 run: attach path set ConvController (ctrl= in log) -> TryVanillaPlacement
+  returned true EVERY frame -> vanilla SyncToCharacterWorldXR placed the box,
+  our stack never ran (zero follow lines), 7916 interop type-scan warnings from
+  per-frame vanilla invoke. "Completely different" = vanilla placement.
+- Attach-path race explains era variance: prefix attach leaves ConvController
+  null (our stack ran); binder attach sets it (vanilla hijack). Now: once the
+  follower snaps (_selfDriving), vanilla is fallback-only (pre-snap). Gate pins
+  _selfDriving.

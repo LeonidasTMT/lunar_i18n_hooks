@@ -108,8 +108,8 @@ namespace LunarI18n
         {
             var ownA = Owned;
             bool act = ownA != null && ownA.gameObject.activeInHierarchy;
-            if (!act) { _wasActive = false; return; }
-            if (!_wasActive) { _wasActive = true; InitializeAndSnap(); }
+            if (!act) { _wasActive = false; _selfDriving = false; return; }
+            if (!_wasActive) { _wasActive = true; InitializeAndSnap(); _selfDriving = true; }
             long now = DialogHeadFollow.Ms();
             if (now - _lastStepMs < 8) return;   // ~per-frame at 120Hz
             float d = _lastDtMs == 0 ? 0.016f : (now - _lastDtMs) / 1000f;
@@ -436,8 +436,14 @@ namespace LunarI18n
         // runs right after the prefix, so re-invoking it from inside would recurse.
         internal static bool SuppressVanilla;
 
+        private bool _selfDriving;   // follower attached + snapped: OUR placement drives
         private bool TryVanillaPlacement()
         {
+            // Once the follower is self-driving, vanilla placement must NOT hijack the
+            // box: the 17:44 run attached via the ctrl-setting path, so TryVanillaPlacement
+            // returned true every frame, our stack never ran (zero follow lines) and the
+            // box behaved vanilla. Vanilla stays only as the pre-snap fallback.
+            if (_selfDriving) return false;
             if (ConvController == null || SuppressVanilla) return false;
             if (!_syncXTried)
             {
