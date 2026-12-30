@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.8.0")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.8.1")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2024,6 +2024,24 @@ namespace LunarI18n
             catch (System.Exception e) { Log.LogWarning("[dialog] ForceWorldCanvas err: " + e.Message); }
         }
 
+        internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
+        {
+            return AttachDialogFollower(rect, null);
+        }
+
+        internal static Transform ReadCharAnchor(Component ctrl)
+        {
+            try
+            {
+                var m = AccessTools.Property(ctrl.GetType(), "characterAnchor");
+                if (m != null) return m.GetValue(ctrl, null) as Transform;
+                var f = ctrl.GetType().GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                return f != null ? f.GetValue(ctrl) as Transform : null;
+            }
+            catch (System.Exception e) { DiagErr("charAnchor", e); }
+            return null;
+        }
+
         internal static Transform ResolveCharAnchor(RectTransform rect)
         {
             try
@@ -2036,10 +2054,7 @@ namespace LunarI18n
                     foreach (var c in t.GetComponents<Component>())
                     {
                         if (c == null || c.GetType() != ctrlType) continue;
-                        var m = AccessTools.Property(ctrlType, "characterAnchor");
-                        if (m != null) return m.GetValue(c, null) as Transform;
-                        var f = ctrlType.GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                        return f != null ? f.GetValue(c) as Transform : null;
+                        return ReadCharAnchor(c);
                     }
                     t = t.parent;
                 }
@@ -2048,7 +2063,7 @@ namespace LunarI18n
             return null;
         }
 
-        internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
+        internal static DialogHeadFollow AttachDialogFollower(RectTransform rect, Component ctrl)
         {
             if (rect == null) return null;
             // hidden popup instance: never drive it (independent damping desyncs box vs text)
@@ -2058,7 +2073,7 @@ namespace LunarI18n
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
-            follower.CharAnchor = ResolveCharAnchor(rect);
+            follower.CharAnchor = ctrl != null ? ReadCharAnchor(ctrl) : ResolveCharAnchor(rect);
             if (ForceWorldSpace) ForceWorldCanvas(rect);
             // Rigid-body drive: the conversation TEXT may live outside the driven rect
             // (several Popup Notification instances share one "Canvas - Conv" root).
@@ -2152,8 +2167,8 @@ namespace LunarI18n
 
             var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
             if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
-            var comp = AttachDialogFollower(rt);
-            Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
+            var comp = AttachDialogFollower(rt, __instance);
+            Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name + " anchor=" + (comp != null && comp.CharAnchor != null ? comp.CharAnchor.name : "NULL"));
             if (comp != null) comp.InitializeAndSnap();
             return false; // skip vanilla anchor placement; follower owns the rect
         }
