@@ -1,0 +1,1 @@
+5625e66a072ca94829e4492aba4b38fc  LunarI18n_5625e66a_1243AM_verified.dll (12:43AM VR-verified: weld triad + MinCamClear 0.60 nose bubble + guarded front-park; byte-identical extract from hooks@a66a275, pinned 2026-12-30)
