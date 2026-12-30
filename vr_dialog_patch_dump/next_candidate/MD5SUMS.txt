@@ -10,3 +10,4 @@ ec766463b7d315647c1952cee32f2502  LunarI18n.dll (live a66a275-base restore + per
 f9c1664409119b8cabd17ea00fdcd64e  LunarI18n.dll (candidate6)
 3e3a1ceed4b0bfee7b2be72604798839  LunarI18n.dll (candidate7)
 628e233fe005d72b3b71a0b62c4d3f53  LunarI18n.dll (candidate8)
+bda7a342246deae0bf3bfdc10b0a9dac  LunarI18n.dll (candidate9)

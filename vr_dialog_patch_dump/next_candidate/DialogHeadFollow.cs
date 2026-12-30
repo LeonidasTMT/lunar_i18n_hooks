@@ -516,21 +516,29 @@ namespace LunarI18n
             // hysteresis) traded exactness for forgiveness and lost the bed crutch's
             // accidental correctness. Smoothness comes from the position lerp below
             // (FollowK), never from approximating the dodge target.
-            if (!fovHold)
+            // dodge UNCONDITIONAL (old-era parity: avoidance was never mode-gated —
+            // that gate is what regressed collision). Follow mode: base = follow
+            // anchor, dir = anchor fwd. Parked mode: base = latched park target,
+            // dir = cam->box. Same probe, same front-park, same push, either pose.
             {
-                Vector3 adjPos = cam.transform.position + _anchorFwd * Distance
-                              + Vector3.up * HeightBias;
+                Vector3 adjPos = targetPos;
+                Vector3 probeDir = _anchorFwd;
+                if (fovHold && _wasFixed)
+                {
+                    Vector3 tb = targetPos - cam.transform.position; tb.y = 0f;
+                    if (tb.sqrMagnitude > 1e-6f) probeDir = tb.normalized;
+                }
                 Self(false);
                 RaycastHit hit;
                 bool blockedHit = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
-                        Radius, _anchorFwd, out hit, Distance, ~0) &&
+                        Radius, probeDir, out hit, Distance + 0.6f, ~0) &&
                         !(hit.collider != null && (hit.collider.transform == ownE ||
                           hit.collider.transform.IsChildOf(ownE) ||
                           hit.collider.transform.IsChildOf(cam.transform)));
                 if (blockedHit)
                 {
                     // unconditional front-park: sit just in front of the blocker
-                    adjPos = hit.point - _anchorFwd * (Radius + 0.02f);
+                    adjPos = hit.point - probeDir * (Radius + 0.02f);
                     parkFired = true;
                 }
                 for (int pass = 0; pass < 2; pass++)
@@ -557,14 +565,14 @@ namespace LunarI18n
                 // nose-bubble safety (live lateral sign only)
                 {
                     Vector3 toCam = adjPos - cam.transform.position;
-                    float f = Mathf.Max(Vector3.Dot(toCam, _anchorFwd), 0.05f);
+                    float f = Mathf.Max(Vector3.Dot(toCam, probeDir), 0.05f);
                     float l = Vector3.Dot(toCam, cam.transform.right);
                     float v = Vector3.Dot(toCam, Vector3.up);
                     float needLat = Mathf.Sqrt(Mathf.Max(0f, MinCamClear * MinCamClear - f * f));
                     float sign = Mathf.Abs(l) > 1e-4f ? Mathf.Sign(l) : 1f;
                     float l2 = Mathf.Abs(l) < needLat ? needLat * sign : l;
                     if (Mathf.Abs(l2 - l) > 1e-4f) clampFired = true;
-                    adjPos = cam.transform.position + _anchorFwd * f + cam.transform.right * l2 + Vector3.up * v;
+                    adjPos = cam.transform.position + probeDir * f + cam.transform.right * l2 + Vector3.up * v;
                 }
                 Self(true);
                 targetPos = adjPos;
@@ -608,31 +616,6 @@ namespace LunarI18n
                         _parkAvoid += dir * Mathf.Min(need, 0.30f);
                         pushFired = true;
                         break;
-                    }
-                    // collision avoidance WHILE PARKED: the park mode must not switch
-                    // avoidance off (endorsement eras had no park mode). Anything
-                    // between camera and the parked box -> flank around it, capped.
-                    Vector3 toBoxP = probeAt - cam.transform.position;
-                    float dLen = toBoxP.magnitude;
-                    if (dLen > 0.3f)
-                    {
-                        Vector3 dirP = toBoxP / dLen;
-                        Self(false);
-                        RaycastHit hitP;
-                        bool blockedP = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
-                                Radius, dirP, out hitP, dLen, ~0) &&
-                                !(hitP.collider != null && (hitP.collider.transform == ownE ||
-                                  hitP.collider.transform.IsChildOf(ownE) ||
-                                  hitP.collider.transform.IsChildOf(cam.transform) ||
-                                  hitP.collider.transform.root == cam.transform.root));
-                        Self(true);
-                        if (blockedP && hitP.collider != null && _parkAvoid.magnitude < 0.6f)
-                        {
-                            Vector3 lat = cam.transform.right * Vector3.Dot(probeAt - hitP.point, cam.transform.right);
-                            float s = lat.magnitude > 1e-4f ? Mathf.Sign(Vector3.Dot(lat, cam.transform.right)) : 1f;
-                            _parkAvoid += cam.transform.right * (s * 0.015f);
-                            pushFired = true;
-                        }
                     }
                     Self(true);
                 }

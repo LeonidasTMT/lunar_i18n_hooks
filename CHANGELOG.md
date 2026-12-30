@@ -138,3 +138,12 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
 - Clearance rule (both modes, damped): speaker head (pos+1.35) within 0.4-5m
   forward -> box silhouette must clear hers by box-half+her-half+margin on the
   same side beyond her. Telemetry spk= adds speaker distance per tick.
+
+## 2026-12-30 (vr candidate9) — dodge unconditional, mode-aware; MD5 $MD
+- Why old eras avoided her reliably: unfiltered push path + dodge never
+  mode-gated. chars=0 was my occlusion scan's Animator/CC filter missing her
+  hierarchy, NOT a colliderless girl; the raw probe path never had that filter.
+- Now: dodge runs in BOTH poses. Follow: base=follow anchor, dir=anchor fwd.
+  Parked: base=latched park target, dir=cam->box, cast len Distance+0.6.
+  Front-park/nose-bubble clamp use probeDir. Redundant parked flank probe
+  removed (subsumed). Occlusion+identity clearance stays top-level both modes.
