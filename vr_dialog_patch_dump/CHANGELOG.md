@@ -6,6 +6,12 @@ telemetry / log tweak. Stamp source before build with
 `lunar_i18n/tools/vr_stamp.py <semver>` (writes `BuildInfo.g.cs`, bumps the
 BepInPlugin attribute); the dll then logs `[build] v… git… built…` at load.
 
+Scope: ONE SemVer per build artifact — the single deployed `LunarI18n.dll`
+and everything compiled into it. Source files never carry individual versions;
+the row's git sha1 pins the exact tree (every file at once, retrievable via
+`git show <sha1>:<path>`). Per-file history lives in git, per-build identity
+lives in the SemVer row.
+
 Pointer discipline: known-good CODE = 40-char sha1 (git tag, `v<semver>` at
 locks plus `lock-<dllmd5>`); binaries = 32-char md5 (MD5SUMS rows + the row
 below). An md5 is never a git pointer. `vr_gate.py` traceability FAILs when
