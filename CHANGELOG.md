@@ -201,3 +201,17 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   null (our stack ran); binder attach sets it (vanilla hijack). Now: once the
   follower snaps (_selfDriving), vanilla is fallback-only (pre-snap). Gate pins
   _selfDriving.
+
+## 2026-12-30 (RESTORE) — VR implementation reset to locked baseline; MD5 $MD
+- Owner directive after candidate-15 regressions: restore the e9095bcb-era VR
+  implementation verbatim, not surgical. Source of truth = archive/
+  snapshot_lock_ec766463/ (DHF 013a9624, Plugin 2a752b61) which carries the
+  directional safety step (Safety = Radius+0.25 wide; latW>0.7 ? Radius+0.10
+  tight) exactly as the e9095bcb deploy note describes, plus weld triad and
+  TL route/identity mechanisms.
+- 5c563a3 mirror (same commit message, different hash) LACKS the Safety code —
+  rejected as restore source; archives win over mirrors (mirror lag history).
+- Gate re-pointed to locked baseline tokens (Safety, directional step, triad,
+  loop count 2, ValidatePostfix, _mfCache/_mfMiss, _forceRoute2, TryLazyIdentity).
+- Rebuilt dll md5 $MD (source byte-identical to lock snapshot; toolchain delta
+  vs original ec766463 dll).
