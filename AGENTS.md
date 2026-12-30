@@ -39,3 +39,23 @@ and deploy pipeline, not the C# sources.
 - Any constant change → ledger row + CHANGELOG + new deploy MD5 + push.
 - Translation identity/route decisions live in `lunar_i18n` (AGENTS.md there);
   harness gates in `i8n`.
+## VR lock & regression gate (2026-12-30, after the weld-regression incident)
+- **Lock procedure:** owner-verified VR build → `lunar_i18n_hooks/archive/snapshot_lock_<dllmd5>/`
+  (Plugin.cs + DialogHeadFollow.cs + LunarI18n.dll + MD5SUMS.txt + README.md), then
+  `git tag lock-<dllmd5>` in BOTH repos and `git push origin lock-<dllmd5>`.
+  Current lock: `lock-ec766463` (snapshot_lock_ec766463).
+- **Anti-loss:** tags are the durable anchor — history rewrites/reflog expiry must
+  never drop a lock tag. **Never force-push or rewrite history over a lock tag**;
+  if a rewrite is unavoidable, verify `git tag -l 'lock-*'` and `git fsck` before
+  and after, and re-push tags. Lost-era hunt: search BOTH repos (`git log --all
+  --grep=<feature>`) — VR source lineage lived in hooks history (a66a275) while
+  lunar_i18n's rewritten history lacked it.
+- **Deploy gate:** `python lunar_i18n/tools/vr_gate.py` BEFORE copying any dll into
+  `Lunar/BepInEx/plugins/` (static mechanism guards + lineage: deployed==bin==lock,
+  source==lock==dump mirrors). After a VR session: `python lunar_i18n/tools/vr_gate.py
+  --postrun` (log churn audit: type-scan/RTLE < 50, attach logs bounded by snaps).
+- **Single edit site:** `lunar_i18n/work/i18nmod/` is the only place mod source is
+  edited; every deploy re-mirrors to hooks `vr_dialog_patch_dump/` + `next_candidate/`
+  (the gate enforces identity across all mirrors).
+- Any edit that removes/renames a gated token is a regression until proven in VR
+  first; update vr_gate.py expectations deliberately, never silently.
