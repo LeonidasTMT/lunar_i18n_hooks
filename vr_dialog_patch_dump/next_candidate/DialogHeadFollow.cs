@@ -35,9 +35,11 @@ namespace LunarI18n
 	{
 		public static float Distance = 0.9f;
 		public static float CamMinDist = 0.45f;
-		public static float EscapeShift = 0.5f;
+		public static float TightShift = 0.22f;
+		public static float StepShift = 0.12f;
+		public static float FrontConeDeg = 60f;
 		private int _escapeSide;
-		private Vector3 _escapeAxis;
+		internal Transform CharAnchor;
 
 		public static float HeightBias = 0.05f;
 
@@ -62,49 +64,37 @@ namespace LunarI18n
 		private int _lastFrame = -1;
 
 		private Vector3 _anchorFwd;
-		private Vector3 SideEscape(Vector3 target, Vector3 camPos)
+		private Vector3 SideHug(Vector3 camForwardTarget, Vector3 camPos)
 		{
-			Vector3 fwd = Vector3.ProjectOnPlane(_anchorFwd, Vector3.up);
-			if (fwd.sqrMagnitude < 1E-06f) return target;
+			if (CharAnchor == null) return camForwardTarget;
+			Vector3 head = CharAnchor.position + Vector3.up * HeightBias;
+			Vector3 fwd = Vector3.ProjectOnPlane(CharAnchor.forward, Vector3.up);
+			if (fwd.sqrMagnitude < 1E-06f) fwd = Vector3.ProjectOnPlane(_anchorFwd, Vector3.up);
+			if (fwd.sqrMagnitude < 1E-06f) return camForwardTarget;
 			fwd.Normalize();
 			Vector3 side = Vector3.Cross(Vector3.up, fwd);
-			if (side.sqrMagnitude < 1E-06f) return target;
+			if (side.sqrMagnitude < 1E-06f) return camForwardTarget;
 			side.Normalize();
-			_escapeAxis = side;
-			bool need = Vector3.Distance(target, camPos) < CamMinDist || Overlaps(target) > 0;
-			if (!need) { _escapeSide = 0; return target; }
-			int best = _escapeSide != 0 ? _escapeSide : 1;
-			int bestScore = Score(best);
-			for (int s = -1; s <= 1; s += 2)
+			// deterministic side: toward the camera, committed with deadband so the
+			// box never springs between her sides frame-to-frame
+			float toward = Vector3.Dot(side, camPos - head);
+			int want = toward >= 0f ? 1 : -1;
+			if (_escapeSide == 0) _escapeSide = want;
+			else if (toward * _escapeSide < -0.15f) _escapeSide = want;
+			Vector3 target = head + side * (_escapeSide * TightShift);
+			// margin ONLY in her front/reverse facing cones: push further aside
+			// until out of cone; side sector stays tight
+			int guard = 0;
+			while (guard++ < 8)
 			{
-				int sc = Score(s);
-				// deadband: only switch sides on a clear improvement, or first commit
-				if (s == best) continue;
-				if (sc < bestScore) { bestScore = sc; best = s; }
+				float ang = Vector3.Angle(Vector3.ProjectOnPlane(target - head, Vector3.up), fwd);
+				if (ang >= FrontConeDeg && ang <= 180f - FrontConeDeg) break;
+				target += side * (_escapeSide * StepShift);
 			}
-			_escapeSide = best;
-			return target + _escapeAxis * (best * EscapeShift);
-		}
-		private int Overlaps(Vector3 point)
-		{
-			// trigger-aware probe: the girl collider is a trigger and default queries ignore triggers (ledger S8 chars=0 blindness, candidate10 fix)
-			int n = Physics.OverlapSphereNonAlloc(point, 0.22f, HitBuffer, -1, QueryTriggerInteraction.Collide);
-			int c = 0;
-			for (int i = 0; i < n; i++)
-			{
-				Collider col = HitBuffer[i];
-				if (col == null || col.transform.IsChildOf(transform)) continue;
-				c++;
-			}
-			return c;
-		}
-		private int Score(int s)
-		{
-			return Overlaps(_committedEscapePoint(s));
-		}
-		private Vector3 _committedEscapePoint(int s)
-		{
-			return _escapeAxis * (s * EscapeShift) + _lastEscapeTarget;
+			// min distance from the camera/head
+			while (Vector3.Distance(target, camPos) < CamMinDist && guard++ < 12)
+				target += side * (_escapeSide * StepShift);
+			return target;
 		}
 
 
@@ -121,7 +111,6 @@ namespace LunarI18n
 		private long _lastHierMs;
 
 		private Vector3 _lastProbePos;
-		private Vector3 _lastEscapeTarget;
 
 		private Quaternion _lastProbeRot;
 
@@ -1001,8 +990,7 @@ namespace LunarI18n
 			{
 				val5 = val6.point - _anchorFwd * 0.24f;
 			}
-			_lastEscapeTarget = val5;
-			val5 = SideEscape(val5, ((Component)val).transform.position);
+			val5 = SideHug(val5, ((Component)val).transform.position);
 			Vector3 val7 = val5;
 			for (int i = 0; i < 2; i++)
 			{

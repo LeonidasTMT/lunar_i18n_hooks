@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.7.2")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.8.0")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -99,8 +99,8 @@ namespace LunarI18n
             DialogHeadFollow.FollowK = Bind("dialog", "dialogFollowK", 6f, "exponential damping rate").Value;
             DialogHeadFollow.ConeDeg = Bind("dialog", "dialogConeDeg", 35f, "lazy-follow cone half-angle").Value;
             DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
-            DialogHeadFollow.EscapeShift = Bind("dialog", "dialogEscapeShift", 0.5f, "lateral escape when the box is sandwiched between head and NPC").Value;
-            DialogHeadFollow.CamMinDist = Bind("dialog", "dialogCamMinDist", 0.45f, "min box distance from the camera/head").Value;
+            DialogHeadFollow.TightShift = Bind("dialog", "dialogTightShift", 0.22f, "tight side-hug offset: box right next to the NPC").Value;
+            DialogHeadFollow.FrontConeDeg = Bind("dialog", "dialogFrontConeDeg", 60f, "front/reverse facing cone that gets the lateral margin").Value;
             DialogHeadFollow.DebugOn = Config.Bind("dialog", "dialogDebug", true,
                 "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;
             ForceFollow = Config.Bind("dialog", "dialogForceFollow", false,
@@ -2024,6 +2024,30 @@ namespace LunarI18n
             catch (System.Exception e) { Log.LogWarning("[dialog] ForceWorldCanvas err: " + e.Message); }
         }
 
+        internal static Transform ResolveCharAnchor(RectTransform rect)
+        {
+            try
+            {
+                var ctrlType = AccessTools.TypeByName("ConversationUIRectXController");
+                if (ctrlType == null || rect == null) return null;
+                Transform t = rect;
+                while (t != null)
+                {
+                    foreach (var c in t.GetComponents<Component>())
+                    {
+                        if (c == null || c.GetType() != ctrlType) continue;
+                        var m = AccessTools.Property(ctrlType, "characterAnchor");
+                        if (m != null) return m.GetValue(c, null) as Transform;
+                        var f = ctrlType.GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                        return f != null ? f.GetValue(c) as Transform : null;
+                    }
+                    t = t.parent;
+                }
+            }
+            catch (System.Exception e) { DiagErr("charAnchor", e); }
+            return null;
+        }
+
         internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
         {
             if (rect == null) return null;
@@ -2034,6 +2058,7 @@ namespace LunarI18n
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
+            follower.CharAnchor = ResolveCharAnchor(rect);
             if (ForceWorldSpace) ForceWorldCanvas(rect);
             // Rigid-body drive: the conversation TEXT may live outside the driven rect
             // (several Popup Notification instances share one "Canvas - Conv" root).
