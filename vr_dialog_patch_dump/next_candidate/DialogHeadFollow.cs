@@ -82,6 +82,7 @@ namespace LunarI18n
         private Vector3 _parkAnchor0;  // original latch (keep-away drift cap reference)
         private bool _keepOn;  // keep-away hysteresis state (enter 0.60 / exit 0.60+band)
         private Vector3 _occAvoid; private Vector3 _occTarget; private long _lastOccMs;  // npc occlusion dodge
+        private int _occChars; private int _parkHits;  // diagnostics: what the scans actually see
         private string _lastHitName = "-"; private long _lastProbeLogMs;
         internal static bool DebugLog;
         private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
@@ -476,8 +477,7 @@ namespace LunarI18n
 
             float k = 1.0f - Mathf.Exp(-FollowK * dt);
             if (!_hasAnchor) { _anchorFwd = fwd; _hasAnchor = true; }
-            else if (Vector3.Angle(_anchorFwd, fwd) > ConeDeg)
-                _anchorFwd = Vector3.Slerp(_anchorFwd, fwd, k);   // ease-in recenter
+            else _anchorFwd = Vector3.Slerp(_anchorFwd, fwd, k);   // continuous track: deadzone caused move-move-move steps
 
             const float ParkEnterDeg = 35f;    // cone gate enter (fixed-in-space)
             const float ParkExitDeg = 42f;     // cone gate exit: hysteresis band kills boundary flicker
@@ -622,6 +622,7 @@ namespace LunarI18n
                     Vector3 probeAt = new Vector3(_parkAnchor.x + _parkAvoid.x, _parkY, _parkAnchor.z + _parkAvoid.z);
                     Self(false);
                     var hits = Physics.OverlapSphereNonAlloc(probeAt, Radius + Margin, HitBuffer);
+                    _parkHits = hits;
                     for (int i = 0; i < hits; i++)
                     {
                         var col = HitBuffer[i];
@@ -678,13 +679,16 @@ namespace LunarI18n
                 if (fwdO.sqrMagnitude > 1e-6f) fwdO.Normalize();
                 int nOcc = Physics.OverlapSphereNonAlloc(cam.transform.position + fwdO * 1.2f, 2.2f, ScanBuffer);
                 Vector3 desired = Vector3.zero;
+                _occChars = 0;
                 for (int i = 0; i < nOcc; i++)
                 {
                     var col = ScanBuffer[i];
                     if (col == null) continue;
                     if (col.transform.IsChildOf(cam.transform)) continue;
                     if (col.transform.IsChildOf(ownE)) continue;
-                    if (col.GetComponentInParent<Animator>() == null) continue;  // character only
+                    if (col.GetComponentInParent<Animator>() == null
+                        && col.GetComponentInParent<CharacterController>() == null) continue;  // character only
+                    _occChars++;
                     Vector3 head = col.bounds.center + Vector3.up * (col.bounds.extents.y * 0.6f);
                     Vector3 toHead = head - cam.transform.position;
                     float proj = Vector3.Dot(toHead, fwdO);
@@ -723,12 +727,13 @@ namespace LunarI18n
                 if (Ms() - _dbgMs > 1000)
                 {
                     _dbgMs = Ms();
-                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11} occ={12}",
+                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11} occ={12} hit={13} chars={14} occm={15} ph={16}",
                         own2.name, _carrier, own2.position, cam.transform.position,
                         Vector3.Distance(own2.position, cam.transform.position),
                         Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0,
                         fovHold ? 1 : 0, parkFired ? 1 : 0, clampFired ? 1 : 0, pushFired ? 1 : 0,
-                        keepFired ? 1 : 0, _occAvoid.sqrMagnitude > 1e-4f ? 1 : 0));
+                        keepFired ? 1 : 0, _occAvoid.sqrMagnitude > 1e-4f ? 1 : 0,
+                        _lastHitName, _occChars, _occTarget.magnitude, _parkHits));
                 }
             }
 

@@ -96,3 +96,12 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   (capped 0.6 total) instead of nudging target; character occlusion dodge
   (Animator scan, segment-distance overlap + 0.25 margin, damped lateral
   offset, both modes); occ= telemetry flag.
+
+## 2026-12-30 (vr candidate5) — smooth follow + scan diagnostics; MD5 6e223f69…
+- 15:32 log: fov=0 all 139 (lateral push parks box >35 deg off-axis -> never
+  parks), blocked=1 134/139, occ=0 all (scan saw no character colliders).
+- Smooth follow: continuous _anchorFwd Slerp (deadzone removed -> move-move-move
+  steps gone); dialogFollowK 6 -> 3 (longer softer take, owner ask).
+- Diagnostics on 1 Hz follow line: hit= (probe collider name), chars= (occlusion
+  scan character count incl. CharacterController), occm= (desired offset mag),
+  ph= (parked bubble hit count) — next log proves what scans see.
