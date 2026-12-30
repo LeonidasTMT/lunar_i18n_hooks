@@ -1,0 +1,35 @@
+# Game-side surface touched by v3.2.0 (deployed md5 30f11853…)
+# Full decompiled source of every game type the 3.2.0 mod patches or reflects
+# into. Members below extracted from the 3.2.0 binary's own references
+# (decompiled source), not from prose. "All relevant, no picking" per owner
+# directive 2026-12-30.
+
+AnimatorManager.cs
+  - instance field Love (nonpublic), conv (public) — identity reader reads
+    Love / What / WhatLove off the runtime instance type (dynamic owner).
+ConversationUIRectXController.cs
+  - SyncToCharacterWorldXR + SyncToCharacterScreenX: both Harmony-patched by
+    DialogXrPrefix (vanilla placement suppression while a follower attaches).
+  - fields conversationRect (field+property), xrCamera, rootCanvas, conv.
+  - hierarchy name contracts: Conv / ConvData / ConvRoute2 / ConvStartPost / Popup.
+GameDataStore.cs
+  - static Route, ScenarioName (identity/route resolution).
+  - ExtraPatch_XR (XR gate).
+ScenarioController.cs
+  - OnEventEnter: Harmony-patched by EventEnterPrefix (identity capture).
+IKA9nt.Encrypter.decompiled.cs
+  - EncrypterCore.Update = per-frame pump carrier
+    (DialogHeadFollow.Pump "setter" / "syncXR" call sites).
+
+Dynamic / unresolved in decomp (recorded as-is; no source file exists):
+  - pointerEnter: property on the runtime event-args object (pe.GetType()) —
+    VR pointer-enter GameObject resolution.
+  - What / WhatLove: read off the runtime instance type in the identity reader.
+  - RuntimeUtilities: isVREnabled / XRSubsystemsStarted / XR / enabled —
+    TypeByName("RuntimeUtilities"); absent from lunar_decomp; gate no-ops when
+    unresolved at runtime.
+
+Engine-side probe/camera surface (from the 3.2.0 source, no game file owns these):
+  - Physics.OverlapSphereNonAlloc x2, Physics.SphereCast x1, radius 0.22.
+  - Camera.allCameras, Camera.main, worldCamera, xrCamera fields; resolution
+    order stereo -> xr -> world -> main (ledger section 6).
