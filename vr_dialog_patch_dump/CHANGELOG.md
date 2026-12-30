@@ -92,14 +92,26 @@ derived and owner-directed.
   it stays within the FOV, only thing is that it clips into the body, weld is
   correct." Confirms 3.3.0's follow/FOV is the best baseline in the line;
   body-clip remains (character-unit avoidance postdates it).
-- **Next deployed: 3.2.0, REBUILT from pinned source.** The original
-  `30f11853…` binary was never archived; rebuilt on 30 Dec from the source
-  pinned by tag `v3.2.0` (hooks `ff579fb`, dump csproj included). Rebuild md5
-  `03d97210e1ad6f90448f75982d6b08a9` (differs from the original only by
-  compiler environment; behavior = pinned source). Deployed + bin mirrored.
-  Verdict pending. Note: rebuilds-from-pinned-source are the recovery path for
-  any walk version whose original binary was not archived; the original md5
-  stays as the ledger identity, the rebuild md5 is recorded alongside.
+- **3.2.0 rebuild WITHDRAWN — owner called it correctly on both counts.**
+  The rebuild (`03d97210…`) was built from the hooks `.cs` mirror at `ff579fb`,
+  but that mirror was **stale**: its DialogHeadFollow.cs was last synced at
+  `08d0f4f` (pre-weld-triad era), while the dll committed at `ff579fb` was
+  built from newer authoritative source that was never mirrored. The rebuild
+  therefore lacked the weld triad and the lateral/hysteresis dodge policy —
+  exactly the owner-observed symptoms (pink box and text box perpendicular,
+  no clamping, no head follow). The original binary **was in git all along**:
+  `git show ff579fb:vr_dialog_patch_dump/next_candidate/LunarI18n_deployed.dll`
+  = md5 `30f11853638b8730e397892c7ecaa1d1`, byte-identical.
+- **Correction:** original `30f11853…` deployed byte-identically from git and
+  pinned as `archive/LunarI18n_30f11853_original.dll`. Verdict pending.
+- **Hazard rule (new):** rebuilds-from-pinned-source are PROHIBITED unless the
+  mirror is first verified against the committed dll (mirror-sync check: the
+  `.cs` mirror must have been touched by the same commit or a later one than
+  the dll it claims to describe). Recovery path for any walk version = extract
+  the original dll from its commit (`next_candidate/LunarI18n_deployed.dll`),
+  pin to archive, deploy. The mirror-lag class of failure (dll committed,
+  `.cs` not) is now documented; gate traceability does not catch it, so the
+  mirror-sync check is a manual pre-step for any rebuild.
 
 Supersession: the earlier verdict-order aliases (3.0.1–3.0.7, TL "3.1.0",
 3.1.1, mirror-side 3.2.0) are void; tags were deleted and re-cut change-derived
