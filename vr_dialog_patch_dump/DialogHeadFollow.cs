@@ -194,6 +194,24 @@ namespace LunarI18n
             }
         }
 
+        // FOV fixed/follow model (owner spec 2026-12-30): while the box is inside
+        // the view cone it is FIXED in 3D space (no chase → no lag, no inverted or
+        // amplified apparent motion); once it leaves the cone it re-follows via a
+        // hard re-snap. The 12:43AM-era per-tick pin returned as the follow path.
+        public const float FovGateDeg = 35f;
+        internal bool InFov(Camera cam)
+        {
+            var own = Owned;
+            if (cam == null || own == null) return false;
+            Vector3 toBox = own.position - cam.transform.position;
+            if (toBox.sqrMagnitude < 1e-6f) return true;
+            return Vector3.Angle(cam.transform.forward, toBox) <= FovGateDeg;
+        }
+        public void ReSnapIfOutOfFov()
+        {
+            if (!_snapped || !InFov(ResolveCam())) InitializeAndSnap();
+        }
+
         // CLAMP WELD: last-writer re-assert; box and every welded visual are
         // written from the SAME world pose in the same tick (text can never lag
         // or diverge from the pink frame).
@@ -456,7 +474,9 @@ namespace LunarI18n
             else if (Vector3.Angle(_anchorFwd, fwd) > ConeDeg)
                 _anchorFwd = Vector3.Slerp(_anchorFwd, fwd, k);   // ease-in recenter
 
-            Vector3 targetPos = cam.transform.position + _anchorFwd * Distance
+            bool fovHold = InFov(cam);  // fixed in 3D space while inside the view cone
+            Vector3 targetPos = fovHold ? Owned.position
+                              : cam.transform.position + _anchorFwd * Distance
                               + Vector3.up * HeightBias;
             // space-aware: never let the box clip into characters/props.
             // Own colliders are parked first so the probe can't hit the box itself.
@@ -471,7 +491,8 @@ namespace LunarI18n
             if (probeDue)
             {
                 _lastProbeMs = Ms(); _lastProbePos = cam.transform.position; _lastProbeRot = cam.transform.rotation;
-                Vector3 adjPos = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+                Vector3 adjPos = fovHold ? Owned.position
+                              : cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
                 Self(false);
                 RaycastHit hit;
                 bool blockedHit = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
@@ -538,9 +559,9 @@ namespace LunarI18n
                     float l = Vector3.Dot(toCam, cam.transform.right);
                     float v = Vector3.Dot(toCam, Vector3.up);
                     float needLat = Mathf.Sqrt(Mathf.Max(0f, MinCamClear * MinCamClear - f * f));
-                    float sign = Mathf.Abs(l) > 1e-4f ? Mathf.Sign(l)
-                        : (_commitDir.sqrMagnitude > 1e-6f && Mathf.Abs(Vector3.Dot(_commitDir, cam.transform.right)) > 1e-4f
-                            ? Mathf.Sign(Vector3.Dot(_commitDir, cam.transform.right)) : 1f);
+                    // live lateral sign ONLY: a committed-side fallback flung the box
+                    // to a stale side while the view moved (the "inverted, 2x" feel).
+                    float sign = Mathf.Abs(l) > 1e-4f ? Mathf.Sign(l) : 1f;
                     float l2 = Mathf.Abs(l) < needLat ? needLat * sign : l;
                     adjPos = cam.transform.position + _anchorFwd * f + cam.transform.right * l2 + Vector3.up * v;
                 }

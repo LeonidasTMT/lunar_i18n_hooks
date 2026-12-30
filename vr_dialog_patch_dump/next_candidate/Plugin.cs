@@ -2279,7 +2279,9 @@ namespace LunarI18n
             var comp = AttachDialogFollower(rt);
             if (existing == null && comp != null)
                 Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
-            if (comp != null && !comp._snapped) comp.InitializeAndSnap();
+            // FOV fixed/follow: hard re-snap only when un-snapped or out of the
+            // view cone; inside the cone the box stays fixed in 3D space.
+            if (comp != null) comp.ReSnapIfOutOfFov();
             return false; // skip vanilla anchor placement; follower owns the rect
         }
 

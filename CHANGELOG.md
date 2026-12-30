@@ -64,3 +64,10 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   front-park and the triad from work/i18nmod. a66a275 (hooks repo, the
   12:43AM VR-verified base) recovered from hooks history and restored whole.
 - Plugin.cs perf fixes (e779dc6) + Validate last-writer hook kept on top.
+
+## 2026-12-30 (vr candidate) — FOV fixed/follow model; MD5 8a6fe9c7…
+- Owner spec: box FIXED in 3D space inside the view cone (<=35 deg), re-follow
+  (hard re-snap) once it leaves; per-tick pin returned on the follow path.
+- Clamp lateral sign = live lateral only (committed-side fallback removed:
+  log-proven stale-side fling, 37 opposed pairs p90 13x, median 1.85x).
+- vr_gate gains --candidate mode (lock-identity deferred until re-lock).
