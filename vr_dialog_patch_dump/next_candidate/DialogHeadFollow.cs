@@ -25,13 +25,12 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 using Logger = BepInEx.Logging.Logger;
 using IEnumerator = Il2CppSystem.Collections.IEnumerator;
-using Object = UnityEngine.Object;
 
 namespace LunarI18n
 {
-	[BepInPlugin("lunar.i18n", "Lunar I18n", "3.0.0")]
 	public class DialogHeadFollow : MonoBehaviour
 	{
 		public static float Distance = 0.9f;
