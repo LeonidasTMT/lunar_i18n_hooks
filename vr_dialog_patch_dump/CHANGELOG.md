@@ -51,6 +51,13 @@ git pointers.
 | 3.1.1 | ec766463b7d315647c1952cee32f2502 | tag `lock-ec766463` + `H:archive/snapshot_lock_ec766463/` | owner-verified working VR restore locked — 30 Dec 13:25 | candidate loop resumed: speaker identity + avoidance feel |
 | 3.2.0 | acb0ef09e289856cdff4731c6104b980 | tag `v3.2.0` + `L@6f845e4` + `H:vr_dialog_patch_dump/next_candidate/` | restored baseline; first stamped release — 30 Dec | left-pinning clearance fix awaiting owner verdict |
 
+Searchability (closed 2026-12-30): every retro label above is now an annotated
+git tag at its mapped commit — hooks `v3.0.0`..`v3.0.7`, lunar_i18n `v3.1.0`,
+`v3.1.1` (plus the born-real `v3.2.0`). Resolve with `git tag -l "v3.*"`,
+`git checkout v3.0.6`, or `git show v3.0.6`; tag messages mark them retro and
+owner-directed. The md5→commit mapping is inferred from hooks-reflog timestamps
+aligned to the deploy reports — high confidence, recorded as inference.
+
 Supersession note: an earlier draft of this table labelled 5625e66a as 3.0.2;
 inserting the full midnight chain (3.0.2–3.0.6) renumbers it to **3.0.7**.
 Anchors (md5/commit/tag) are unchanged by any renumber.
