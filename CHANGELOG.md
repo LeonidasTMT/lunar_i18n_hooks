@@ -87,3 +87,12 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   recede guard: >1.5 m from park anchor releases latch -> re-follow to 0.9
   -> re-latch inside 1.35 (band hysteresis on both edges).
 - Telemetry: follow line logs fov/park/clamp/push/keep.
+
+## 2026-12-30 (vr candidate4) — 15:14 log remediation; MD5 763846b7…
+- Log said: push=0 (girl passed BEHIND parked box = occlusion, not contact),
+  dist p10 0.36 (keep-away nudge too weak), 7 flips + fov flicker (35 deg
+  cone boundary chatter).
+- Fixes: cone hysteresis 35/42 deg; keep-away drifts the latched anchor
+  (capped 0.6 total) instead of nudging target; character occlusion dodge
+  (Animator scan, segment-distance overlap + 0.25 margin, damped lateral
+  offset, both modes); occ= telemetry flag.

@@ -79,7 +79,9 @@ namespace LunarI18n
         private Vector3 _commitDir; // committed dodge side (hysteresis)
         // parked (fixed-in-cone) dodge: latched world anchor + one-shot deflection
         private bool _wasFixed; private Vector3 _parkAnchor; private Vector3 _parkAvoid; private float _parkY;
+        private Vector3 _parkAnchor0;  // original latch (keep-away drift cap reference)
         private bool _keepOn;  // keep-away hysteresis state (enter 0.60 / exit 0.60+band)
+        private Vector3 _occAvoid; private Vector3 _occTarget; private long _lastOccMs;  // npc occlusion dodge
         private string _lastHitName = "-"; private long _lastProbeLogMs;
         internal static bool DebugLog;
         private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
@@ -477,9 +479,13 @@ namespace LunarI18n
             else if (Vector3.Angle(_anchorFwd, fwd) > ConeDeg)
                 _anchorFwd = Vector3.Slerp(_anchorFwd, fwd, k);   // ease-in recenter
 
-            bool fovHold = InFov(cam);  // fixed in 3D space while inside the view cone
+            const float ParkEnterDeg = 35f;    // cone gate enter (fixed-in-space)
+            const float ParkExitDeg = 42f;     // cone gate exit: hysteresis band kills boundary flicker
             const float ParkMaxDist = 1.5f;    // receding beyond this = out-of-FOV: re-follow
             const float MarginBand = 0.15f;    // margin of safety (owner: +-0.1..0.2) on every enter/exit
+            Vector3 toBoxV = Owned != null ? Owned.position - cam.transform.position : Vector3.zero;
+            float boxAng = toBoxV.sqrMagnitude > 1e-6f ? Vector3.Angle(cam.transform.forward, toBoxV) : 0f;
+            bool fovHold = _wasFixed ? boxAng <= ParkExitDeg : boxAng <= ParkEnterDeg;
             float dcaNow = -1f;                // horizontal cam→park-anchor distance this tick
             if (fovHold)
             {
@@ -489,7 +495,7 @@ namespace LunarI18n
                 if (_wasFixed && dcaNow > ParkMaxDist) { _wasFixed = false; _parkAvoid = Vector3.zero; _keepOn = false; }
                 // park entry with the same band: re-latch only once inside ParkMaxDist - band
                 else if (!_wasFixed && dcaNow < ParkMaxDist - MarginBand)
-                { _wasFixed = true; _parkAnchor = Owned.position; _parkY = Owned.position.y; _parkAvoid = Vector3.zero; _keepOn = false; }
+                { _wasFixed = true; _parkAnchor = Owned.position; _parkAnchor0 = Owned.position; _parkY = Owned.position.y; _parkAvoid = Vector3.zero; _keepOn = false; }
                 if (_wasFixed) _parkY = Mathf.Lerp(_parkY, cam.transform.position.y + HeightBias, k);
             }
             else if (_wasFixed) { _wasFixed = false; _parkAvoid = Vector3.zero; _keepOn = false; }
@@ -650,15 +656,55 @@ namespace LunarI18n
                 }
                 if (_keepOn)
                 {
-                    Vector3 flatKa = targetPos - cam.transform.position; flatKa.y = 0f;
-                    float dh = flatKa.magnitude;
+                    // drift the LATCHED anchor away (capped): the box keeps its gap as
+                    // the camera closes, smoothly, instead of a weak target nudge
+                    Vector3 away = _parkAnchor - cam.transform.position; away.y = 0f;
+                    float dh = away.magnitude;
                     if (dh > 1e-4f && dh < MinCamClear)
                     {
-                        targetPos += (flatKa / dh) * (MinCamClear - dh) * 0.15f;
+                        if ((_parkAnchor - _parkAnchor0).magnitude < 0.6f)
+                            _parkAnchor += (away / dh) * Mathf.Min(MinCamClear - dh, 0.015f);
                         keepFired = true;
                     }
                 }
             }
+
+            // occlusion avoidance: never sit directly in front of a character (the box
+            // covering the NPC's face). 10 Hz scan; damped lateral offset with margin.
+            if (Ms() - _lastOccMs > 100)
+            {
+                _lastOccMs = Ms();
+                Vector3 fwdO = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
+                if (fwdO.sqrMagnitude > 1e-6f) fwdO.Normalize();
+                int nOcc = Physics.OverlapSphereNonAlloc(cam.transform.position + fwdO * 1.2f, 2.2f, ScanBuffer);
+                Vector3 desired = Vector3.zero;
+                for (int i = 0; i < nOcc; i++)
+                {
+                    var col = ScanBuffer[i];
+                    if (col == null) continue;
+                    if (col.transform.IsChildOf(cam.transform)) continue;
+                    if (col.transform.IsChildOf(ownE)) continue;
+                    if (col.GetComponentInParent<Animator>() == null) continue;  // character only
+                    Vector3 head = col.bounds.center + Vector3.up * (col.bounds.extents.y * 0.6f);
+                    Vector3 toHead = head - cam.transform.position;
+                    float proj = Vector3.Dot(toHead, fwdO);
+                    if (proj < 0.3f || proj > 5f) continue;
+                    Vector3 axis = toHead / toHead.magnitude;
+                    float tSeg = Mathf.Clamp(Vector3.Dot(ownE.position - cam.transform.position, axis), 0f, toHead.magnitude);
+                    Vector3 segPt = cam.transform.position + axis * tSeg;
+                    float distSeg = (ownE.position - segPt).magnitude;
+                    float charR = col.bounds.extents.magnitude * 0.5f;
+                    float overlap = (0.45f + charR) - distSeg;
+                    if (overlap <= 0f) continue;
+                    float latSign = -Mathf.Sign(Vector3.Dot(head - cam.transform.position, cam.transform.right));
+                    if (Mathf.Abs(latSign) < 1e-4f) latSign = 1f;
+                    Vector3 cand = cam.transform.right * (latSign * (overlap + 0.25f));  // margin of safety
+                    if (cand.magnitude > desired.magnitude) desired = cand;
+                }
+                _occTarget = desired;
+            }
+            _occAvoid = Vector3.Lerp(_occAvoid, _occTarget, k);
+            targetPos += _occAvoid;
 
             if (_lastBlocked && !fovHold) targetPos = _lastAdjPos;  // stale latch never overrides a parked box
             bool blocked = _lastBlocked && !fovHold;
@@ -677,12 +723,12 @@ namespace LunarI18n
                 if (Ms() - _dbgMs > 1000)
                 {
                     _dbgMs = Ms();
-                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11}",
+                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11} occ={12}",
                         own2.name, _carrier, own2.position, cam.transform.position,
                         Vector3.Distance(own2.position, cam.transform.position),
                         Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0,
                         fovHold ? 1 : 0, parkFired ? 1 : 0, clampFired ? 1 : 0, pushFired ? 1 : 0,
-                        keepFired ? 1 : 0));
+                        keepFired ? 1 : 0, _occAvoid.sqrMagnitude > 1e-4f ? 1 : 0));
                 }
             }
 
