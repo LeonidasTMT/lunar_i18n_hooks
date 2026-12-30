@@ -77,6 +77,9 @@ namespace LunarI18n
         private Vector3 _lastProbePos; private Quaternion _lastProbeRot;
         private bool _lastBlocked; private Vector3 _lastAdjPos; private Vector3 _lastHierPos;
         private Vector3 _commitDir; // committed dodge side (hysteresis)
+        // parked (fixed-in-cone) dodge: latched world anchor + one-shot deflection
+        private bool _wasFixed; private Vector3 _parkAnchor; private Vector3 _parkAvoid; private float _parkY;
+        private bool _keepOn;  // keep-away hysteresis state (enter 0.60 / exit 0.60+band)
         private string _lastHitName = "-"; private long _lastProbeLogMs;
         internal static bool DebugLog;
         private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
@@ -475,16 +478,34 @@ namespace LunarI18n
                 _anchorFwd = Vector3.Slerp(_anchorFwd, fwd, k);   // ease-in recenter
 
             bool fovHold = InFov(cam);  // fixed in 3D space while inside the view cone
-            Vector3 targetPos = fovHold ? Owned.position
+            const float ParkMaxDist = 1.5f;    // receding beyond this = out-of-FOV: re-follow
+            const float MarginBand = 0.15f;    // margin of safety (owner: +-0.1..0.2) on every enter/exit
+            float dcaNow = -1f;                // horizontal cam→park-anchor distance this tick
+            if (fovHold)
+            {
+                Vector3 af = _parkAnchor - cam.transform.position; af.y = 0f;
+                dcaNow = _wasFixed ? af.magnitude : (Owned.position - cam.transform.position).magnitude;
+                // receding guard: past ParkMaxDist the latch releases and the box re-follows
+                if (_wasFixed && dcaNow > ParkMaxDist) { _wasFixed = false; _parkAvoid = Vector3.zero; _keepOn = false; }
+                // park entry with the same band: re-latch only once inside ParkMaxDist - band
+                else if (!_wasFixed && dcaNow < ParkMaxDist - MarginBand)
+                { _wasFixed = true; _parkAnchor = Owned.position; _parkY = Owned.position.y; _parkAvoid = Vector3.zero; _keepOn = false; }
+                if (_wasFixed) _parkY = Mathf.Lerp(_parkY, cam.transform.position.y + HeightBias, k);
+            }
+            else if (_wasFixed) { _wasFixed = false; _parkAvoid = Vector3.zero; _keepOn = false; }
+            Vector3 targetPos = fovHold && _wasFixed
+                              ? new Vector3(_parkAnchor.x + _parkAvoid.x, _parkY, _parkAnchor.z + _parkAvoid.z)
                               : cam.transform.position + _anchorFwd * Distance
                               + Vector3.up * HeightBias;
+            const float MinCamClear = 0.60f;  // nose-bubble (follow clamp) + parked keep-away
+            bool keepFired = false;
             // space-aware: never let the box clip into characters/props.
             // Own colliders are parked first so the probe can't hit the box itself.
             const float Radius = 0.22f;
             var ownE = Owned;
             // OPT+HARDEN: probes at 10 Hz / on motion / ALWAYS while latched blocked;
             // rig-parented NPCs (the girl) push; 10 cm margin; result cached.
-            bool clampFired = false; bool parkFired = false;  // telemetry: which dodge layer moved the box
+            bool clampFired = false; bool parkFired = false; bool pushFired = false;  // telemetry: which dodge layer moved the box
             // FIXED MEANS FIXED: while the box is parked in the view cone the dodge
             // stack must not touch it (log 13:59: parked box shoved 1.17 m median by
             // a walking NPC + clamp teleports = judder/floaty/large vertical offsets).
@@ -563,7 +584,6 @@ namespace LunarI18n
                 // (probe block is follow-mode only: in fixed mode the box is off-axis
                 // by design and the axis assumption teleports it sideways)
                 {
-                    const float MinCamClear = 0.60f;
                     Vector3 toCam = adjPos - cam.transform.position;
                     float f = Mathf.Max(Vector3.Dot(toCam, _anchorFwd), 0.05f);
                     float l = Vector3.Dot(toCam, cam.transform.right);
@@ -580,6 +600,64 @@ namespace LunarI18n
                 if (!blockedHit && (adjPos - adjStart).sqrMagnitude < 1e-8f) _commitDir = Vector3.zero;  // clear: re-pick next encounter
                 _lastBlocked = blockedHit; _lastAdjPos = adjPos;
                 _lastHitName = (blockedHit && hit.collider != null) ? hit.collider.name : "-";
+            }
+            if (fovHold)
+            {
+                // parked physical blocking: latched anchor + ONE-SHOT deflection with a
+                // personal-space margin — yield once until the bubble is clear, then
+                // stop repositioning (owner spec 2026-12-30). Lateral-biased so the
+                // box stays at eye height; capped yield per encounter.
+                if (Ms() - _lastProbeMs > 100
+                    || (cam.transform.position - _lastProbePos).sqrMagnitude > 0.0009f
+                    || _parkAvoid.sqrMagnitude > 1e-8f)
+                {
+                    _lastProbeMs = Ms(); _lastProbePos = cam.transform.position; _lastProbeRot = cam.transform.rotation;
+                    const float Margin = 0.25f;
+                    Vector3 probeAt = new Vector3(_parkAnchor.x + _parkAvoid.x, _parkY, _parkAnchor.z + _parkAvoid.z);
+                    Self(false);
+                    var hits = Physics.OverlapSphereNonAlloc(probeAt, Radius + Margin, HitBuffer);
+                    for (int i = 0; i < hits; i++)
+                    {
+                        var col = HitBuffer[i];
+                        if (col == null) continue;
+                        if (col.transform.IsChildOf(cam.transform)) continue;
+                        if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
+                        Vector3 push = probeAt - col.bounds.center;
+                        if (push.sqrMagnitude < 1e-6f) continue;
+                        float dist = push.magnitude;
+                        float ext = col.bounds.extents.magnitude;
+                        if (dist > ext + Radius + Margin) continue;   // outside bubble: settled
+                        if (_parkAvoid.magnitude > 0.6f) break;       // yield cap per encounter
+                        Vector3 pR = cam.transform.right * Vector3.Dot(push, cam.transform.right);
+                        Vector3 pU = Vector3.up * Vector3.Dot(push, Vector3.up);
+                        if (pR.sqrMagnitude < pU.sqrMagnitude) pR *= 3.0f;
+                        Vector3 dir = (pR + pU * 0.25f).normalized;   // lateral-biased: stay at eye height
+                        if (dir.sqrMagnitude < 1e-6f) dir = push.normalized;
+                        float need = (ext + Radius + Margin) - dist;
+                        _parkAvoid += dir * Mathf.Min(need, 0.30f);
+                        pushFired = true;
+                        break;
+                    }
+                    Self(true);
+                }
+                // keep-away with enter/exit hysteresis (band = margin of safety): engage
+                // when the camera closes on the park anchor inside MinCamClear, hold the
+                // gap until the camera retreats a full band past it — no boundary jitter
+                if (dcaNow > 0f)
+                {
+                    if (!_keepOn && dcaNow < MinCamClear) _keepOn = true;
+                    else if (_keepOn && dcaNow > MinCamClear + MarginBand) _keepOn = false;
+                }
+                if (_keepOn)
+                {
+                    Vector3 flatKa = targetPos - cam.transform.position; flatKa.y = 0f;
+                    float dh = flatKa.magnitude;
+                    if (dh > 1e-4f && dh < MinCamClear)
+                    {
+                        targetPos += (flatKa / dh) * (MinCamClear - dh) * 0.15f;
+                        keepFired = true;
+                    }
+                }
             }
 
             if (_lastBlocked && !fovHold) targetPos = _lastAdjPos;  // stale latch never overrides a parked box
@@ -599,11 +677,12 @@ namespace LunarI18n
                 if (Ms() - _dbgMs > 1000)
                 {
                     _dbgMs = Ms();
-                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9}",
+                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6} fov={7} park={8} clamp={9} push={10} keep={11}",
                         own2.name, _carrier, own2.position, cam.transform.position,
                         Vector3.Distance(own2.position, cam.transform.position),
                         Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0,
-                        fovHold ? 1 : 0, parkFired ? 1 : 0, clampFired ? 1 : 0));
+                        fovHold ? 1 : 0, parkFired ? 1 : 0, clampFired ? 1 : 0, pushFired ? 1 : 0,
+                        keepFired ? 1 : 0));
                 }
             }
 

@@ -4,3 +4,4 @@
 ec766463b7d315647c1952cee32f2502  LunarI18n.dll (live a66a275-base restore + perf 2026-12-30)
 8a6fe9c7d2862893d606980f2c896033  LunarI18n.dll (candidate FOV fixed/follow 2026-12-30)
 8acd29e949237b511a56a8dc4f12263e  LunarI18n.dll (candidate2 fixed=pure-hold + telemetry 2026-12-30)
+85b25e99ca12c0900d8b6cde787fc2a6  LunarI18n.dll (candidate3 parked contract)

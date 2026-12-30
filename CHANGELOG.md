@@ -79,3 +79,11 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
 - Fix: probe/push/park/clamp/latch are FOLLOW-MODE ONLY; in the view cone the
   box holds its world pose untouched. Follow path = 5625e66a/e9095bcb spec.
 - Telemetry: follow line now logs fov=/park=/clamp= (1 Hz) to prove mode+layer.
+
+## 2026-12-30 (vr candidate3) — parked contract complete; MD5 85b25e99…
+- Parked (in 35 cone): XZ latch + height-lock to view (crouch/stand ride);
+  keep-away hysteresis (enter 0.60 / exit 0.60+0.15 band, live release);
+  NPC one-shot latched yield (0.25 margin bubble, 0.30/step, 0.6 cap);
+  recede guard: >1.5 m from park anchor releases latch -> re-follow to 0.9
+  -> re-latch inside 1.35 (band hysteresis on both edges).
+- Telemetry: follow line logs fov/park/clamp/push/keep.
