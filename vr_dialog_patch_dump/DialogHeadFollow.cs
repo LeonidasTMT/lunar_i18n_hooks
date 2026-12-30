@@ -34,6 +34,10 @@ namespace LunarI18n
 	public class DialogHeadFollow : MonoBehaviour
 	{
 		public static float Distance = 0.9f;
+		public static float CamMinDist = 0.45f;
+		public static float EscapeShift = 0.5f;
+		private int _escapeSide;
+		private Vector3 _escapeAxis;
 
 		public static float HeightBias = 0.05f;
 
@@ -58,6 +62,51 @@ namespace LunarI18n
 		private int _lastFrame = -1;
 
 		private Vector3 _anchorFwd;
+		private Vector3 SideEscape(Vector3 target, Vector3 camPos)
+		{
+			Vector3 fwd = Vector3.ProjectOnPlane(_anchorFwd, Vector3.up);
+			if (fwd.sqrMagnitude < 1E-06f) return target;
+			fwd.Normalize();
+			Vector3 side = Vector3.Cross(Vector3.up, fwd);
+			if (side.sqrMagnitude < 1E-06f) return target;
+			side.Normalize();
+			_escapeAxis = side;
+			bool need = Vector3.Distance(target, camPos) < CamMinDist || Overlaps(target) > 0;
+			if (!need) { _escapeSide = 0; return target; }
+			int best = _escapeSide != 0 ? _escapeSide : 1;
+			int bestScore = Score(best);
+			for (int s = -1; s <= 1; s += 2)
+			{
+				int sc = Score(s);
+				// deadband: only switch sides on a clear improvement, or first commit
+				if (s == best) continue;
+				if (sc < bestScore) { bestScore = sc; best = s; }
+			}
+			_escapeSide = best;
+			return target + _escapeAxis * (best * EscapeShift);
+		}
+		private int Overlaps(Vector3 point)
+		{
+			// trigger-aware probe: the girl collider is a trigger and default queries ignore triggers (ledger S8 chars=0 blindness, candidate10 fix)
+			int n = Physics.OverlapSphereNonAlloc(point, 0.22f, HitBuffer, -1, QueryTriggerInteraction.Collide);
+			int c = 0;
+			for (int i = 0; i < n; i++)
+			{
+				Collider col = HitBuffer[i];
+				if (col == null || col.transform.IsChildOf(transform)) continue;
+				c++;
+			}
+			return c;
+		}
+		private int Score(int s)
+		{
+			return Overlaps(_committedEscapePoint(s));
+		}
+		private Vector3 _committedEscapePoint(int s)
+		{
+			return _escapeAxis * (s * EscapeShift) + _lastEscapeTarget;
+		}
+
 
 		private bool _hasAnchor;
 
@@ -72,6 +121,7 @@ namespace LunarI18n
 		private long _lastHierMs;
 
 		private Vector3 _lastProbePos;
+		private Vector3 _lastEscapeTarget;
 
 		private Quaternion _lastProbeRot;
 
@@ -262,6 +312,7 @@ namespace LunarI18n
 			_anchorFwd = anchorFwd;
 			_hasAnchor = true;
 			Vector3 val2 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+			_escapeSide = 0;
 			Quaternion val3 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
 			Quaternion val4 = Quaternion.Slerp(Quaternion.LookRotation(_anchorFwd, Vector3.up), val3, PitchBlend);
 			_ = owned.position;
@@ -589,7 +640,7 @@ namespace LunarI18n
 				}
 				parent = parent.parent;
 			}
-			int num = Physics.OverlapSphereNonAlloc(owned.position + Vector3.up * HeightBias, 1.4f, ScanBuffer);
+			int num = Physics.OverlapSphereNonAlloc(owned.position + Vector3.up * HeightBias, 1.4f, (ScanBuffer));
 			for (int i = 0; i < num; i++)
 			{
 				Collider val2 = ScanBuffer[i];
@@ -950,10 +1001,12 @@ namespace LunarI18n
 			{
 				val5 = val6.point - _anchorFwd * 0.24f;
 			}
+			_lastEscapeTarget = val5;
+			val5 = SideEscape(val5, ((Component)val).transform.position);
 			Vector3 val7 = val5;
 			for (int i = 0; i < 2; i++)
 			{
-				int num2 = Physics.OverlapSphereNonAlloc(val5, 0.22f, HitBuffer);
+				int num2 = Physics.OverlapSphereNonAlloc(val5, 0.22f, (HitBuffer));
 				bool flag2 = false;
 				for (int j = 0; j < num2; j++)
 				{
