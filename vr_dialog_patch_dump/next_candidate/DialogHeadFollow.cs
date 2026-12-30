@@ -540,7 +540,10 @@ namespace LunarI18n
                     {
                         var col = HitBuffer[i];
                         if (col == null) continue;
-                        if (col.transform.IsChildOf(cam.transform)) continue;
+                        // wide rig exclusion (94d3923): the whole rig root, not just cam
+                        // children — rig-mounted colliders must not phantom-push the box
+                        if (col.transform.IsChildOf(cam.transform)
+                            || col.transform.root == cam.transform.root) continue;
                         if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
                         Vector3 push = adjPos - col.bounds.center;
                         if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
@@ -604,6 +607,31 @@ namespace LunarI18n
                         _parkAvoid += dir * Mathf.Min(need, 0.30f);
                         pushFired = true;
                         break;
+                    }
+                    // collision avoidance WHILE PARKED: the park mode must not switch
+                    // avoidance off (endorsement eras had no park mode). Anything
+                    // between camera and the parked box -> flank around it, capped.
+                    Vector3 toBoxP = probeAt - cam.transform.position;
+                    float dLen = toBoxP.magnitude;
+                    if (dLen > 0.3f)
+                    {
+                        Vector3 dirP = toBoxP / dLen;
+                        Self(false);
+                        RaycastHit hitP;
+                        bool blockedP = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
+                                Radius, dirP, out hitP, dLen, ~0) &&
+                                !(hitP.collider != null && (hitP.collider.transform == ownE ||
+                                  hitP.collider.transform.IsChildOf(ownE) ||
+                                  hitP.collider.transform.IsChildOf(cam.transform) ||
+                                  hitP.collider.transform.root == cam.transform.root));
+                        Self(true);
+                        if (blockedP && hitP.collider != null && _parkAvoid.magnitude < 0.6f)
+                        {
+                            Vector3 lat = cam.transform.right * Vector3.Dot(probeAt - hitP.point, cam.transform.right);
+                            float s = lat.magnitude > 1e-4f ? Mathf.Sign(Vector3.Dot(lat, cam.transform.right)) : 1f;
+                            _parkAvoid += cam.transform.right * (s * 0.015f);
+                            pushFired = true;
+                        }
                     }
                     Self(true);
                 }

@@ -117,3 +117,13 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   damped application = correct AND smooth). Parked mode untouched.
 - Gate expectations updated deliberately: _commitDir/_lastBlocked tokens out,
   radial-push marker in.
+
+## 2026-12-30 (vr candidate7) — real collision diffs from 3-way era diff; MD5 $MD
+- 3-way diff (94d3923 / a66a275 / current) found the real differences, not the
+  old notes' bed/triad story: (1) push-out exclusion widened in 94d3923 to the
+  WHOLE rig root; a66a275+ narrowed to cam children -> rig-mounted colliders
+  phantom-push the box. (2) STRUCTURAL: endorsement eras had no park mode, so
+  avoidance always ran; current park mode gated the dodge behind !fovHold ->
+  avoidance off exactly when the box is visible. (3) clamp addition (kept).
+- Fix: wide rig-root exclusion restored in push-out; parked mode now runs a
+  camera->box blocker probe and flanks around it (capped 0.6, holds the flank).
