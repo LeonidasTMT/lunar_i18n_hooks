@@ -164,3 +164,13 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   encounter-latched, glides home 2 s after clear). Push loop skips character
   roots (they are yield-latched, not per-limb pushed). Props/walls keep exact
   front-park + radial push. Parked NPC yield untouched.
+
+## 2026-12-30 (vr candidate12) — dodge directions latched per encounter; MD5 $MD
+- User report: box movement inverted. Log proof: cam/box correlation -1.0 at
+  fov=1 push=0 occ=1 — the PARKED box re-derived its clearance/yield lateral
+  from live camera geometry EVERY tick, so moving slid it opposite to you.
+- Now all three avoidance vectors latch their world direction at encounter
+  start (_charDirWorld, _occLatDir/_occLat, _parkDirWorld), hold it while the
+  encounter lasts, release on clear (2 s char / 1.5 s occlusion / park
+  re-entry). Box dodges once per encounter and holds; no continuous counter-
+  sliding against camera motion.

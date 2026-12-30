@@ -85,6 +85,12 @@ namespace LunarI18n
         private float _spkDist = -1f;  // speaker distance this tick (-1 = none)
         private Vector3 _charAvoid;    // one-shot lateral yield around a character (latched)
         private long _lastCharMs;      // last tick a character blocked us (encounter decay)
+        private Vector3 _charDirWorld; // latched world yield direction (per encounter)
+        private bool _occEnc;          // occlusion/identity clearance encounter active
+        private Vector3 _occLatDir;    // latched world clearance direction
+        private float _occLat;         // latched clearance magnitude
+        private long _occClearMs;      // last tick clearance was wanted
+        private Vector3 _parkDirWorld; // latched parked-yield direction
         private string _lastHitName = "-"; private long _lastProbeLogMs;
         internal static bool DebugLog;
         private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
@@ -494,13 +500,13 @@ namespace LunarI18n
                 Vector3 af = _parkAnchor - cam.transform.position; af.y = 0f;
                 dcaNow = _wasFixed ? af.magnitude : (Owned.position - cam.transform.position).magnitude;
                 // receding guard: past ParkMaxDist the latch releases and the box re-follows
-                if (_wasFixed && dcaNow > ParkMaxDist) { _wasFixed = false; _parkAvoid = Vector3.zero; _keepOn = false; }
+                if (_wasFixed && dcaNow > ParkMaxDist) { _wasFixed = false; _parkAvoid = Vector3.zero; _keepOn = false; _parkDirWorld = Vector3.zero; }
                 // park entry with the same band: re-latch only once inside ParkMaxDist - band
                 else if (!_wasFixed && dcaNow < ParkMaxDist - MarginBand)
-                { _wasFixed = true; _parkAnchor = Owned.position; _parkAnchor0 = Owned.position; _parkY = Owned.position.y; _parkAvoid = Vector3.zero; _keepOn = false; }
+                { _wasFixed = true; _parkAnchor = Owned.position; _parkAnchor0 = Owned.position; _parkY = Owned.position.y; _parkAvoid = Vector3.zero; _keepOn = false; _parkDirWorld = Vector3.zero; }
                 if (_wasFixed) _parkY = Mathf.Lerp(_parkY, cam.transform.position.y + HeightBias, k);
             }
-            else if (_wasFixed) { _wasFixed = false; _parkAvoid = Vector3.zero; _keepOn = false; }
+            else if (_wasFixed) { _wasFixed = false; _parkAvoid = Vector3.zero; _keepOn = false; _parkDirWorld = Vector3.zero; }
             Vector3 targetPos = fovHold && _wasFixed
                               ? new Vector3(_parkAnchor.x + _parkAvoid.x, _parkY, _parkAnchor.z + _parkAvoid.z)
                               : cam.transform.position + _anchorFwd * Distance
@@ -575,15 +581,25 @@ namespace LunarI18n
                     Vector3 away = adjPos - charCenter; away.y = 0f;
                     if (away.sqrMagnitude > 1e-6f && _charAvoid.magnitude < 0.8f)
                     {
-                        Vector3 lat = cam.transform.right * Vector3.Dot(away, cam.transform.right);
-                        float s = lat.magnitude > 1e-4f ? Mathf.Sign(Vector3.Dot(lat, cam.transform.right)) : 1f;
-                        _charAvoid += cam.transform.right * (s * 0.02f);
+                        // LATCH the world direction at encounter start: re-deriving it
+                        // from live camera geometry every tick made the box slide
+                        // OPPOSITE to camera motion (the "inverted" feel, log corr -1.0)
+                        if (_charDirWorld.sqrMagnitude < 1e-8f)
+                        {
+                            Vector3 lat = cam.transform.right * Vector3.Dot(away, cam.transform.right);
+                            float s = lat.magnitude > 1e-4f ? Mathf.Sign(Vector3.Dot(lat, cam.transform.right)) : 1f;
+                            _charDirWorld = cam.transform.right * s;
+                        }
+                        _charAvoid += _charDirWorld * 0.02f;
                         pushFired = true;
                         _lastCharMs = Ms();
                     }
                 }
-                else if (Ms() - _lastCharMs > 2000 && _charAvoid.sqrMagnitude > 1e-8f)
-                { _charAvoid = Vector3.Lerp(_charAvoid, Vector3.zero, k); }  // encounter over: glide home
+                else if (Ms() - _lastCharMs > 2000)
+                {   // encounter over: glide home, then release the latch
+                    _charAvoid = Vector3.Lerp(_charAvoid, Vector3.zero, k);
+                    if (_charAvoid.sqrMagnitude < 1e-8f) _charDirWorld = Vector3.zero;
+                }
                 for (int pass = 0; pass < 2; pass++)
                 {
                     var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer, ~0, QueryTriggerInteraction.Collide);
@@ -657,8 +673,10 @@ namespace LunarI18n
                         if (pR.sqrMagnitude < pU.sqrMagnitude) pR *= 3.0f;
                         Vector3 dir = (pR + pU * 0.25f).normalized;   // lateral-biased: stay at eye height
                         if (dir.sqrMagnitude < 1e-6f) dir = push.normalized;
+                        // latch world direction per encounter (same inversion fix)
+                        if (_parkDirWorld.sqrMagnitude < 1e-8f) _parkDirWorld = dir;
                         float need = (ext + Radius + Margin) - dist;
-                        _parkAvoid += dir * Mathf.Min(need, 0.30f);
+                        _parkAvoid += _parkDirWorld * Mathf.Min(need, 0.30f);
                         pushFired = true;
                         break;
                     }
@@ -747,6 +765,17 @@ namespace LunarI18n
                         }
                     }
                 }
+                // latch clearance per encounter: derive once in world space, hold it.
+                // Live re-derivation every tick slid the parked box opposite to camera
+                // motion (log: cam/box corr -1.0 with occ=1, push=0, fov=1).
+                if (desired.sqrMagnitude > 1e-8f)
+                {
+                    if (!_occEnc) { _occEnc = true; _occLatDir = desired.normalized; _occLat = desired.magnitude; }
+                    else desired = _occLatDir * _occLat;
+                    _occClearMs = Ms();
+                }
+                else if (_occEnc && Ms() - _occClearMs > 1500)
+                { _occEnc = false; _occLat = 0f; }
                 _occTarget = desired;
             }
             _occAvoid = Vector3.Lerp(_occAvoid, _occTarget, k);
