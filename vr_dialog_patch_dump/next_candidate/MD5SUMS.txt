@@ -1,3 +1,4 @@
+acb0ef09e289856cdff4731c6104b980  LunarI18n.dll (v3.2.0 restored baseline + gate guards 2026-12-30)
 268f8757d5bf43a36eb0a414ac3cc658  LunarI18n_deployed.dll (TL: unique-key evidence route)
 89a0c75539e829b11858edbaacba08ed  LunarI18n.dll (live perf-fix 2026-12-30)
 1a80b203e19ca69266a72350bb22ffd4  LunarI18n.dll (live weld-triad port 2026-12-30)
