@@ -1,0 +1,2 @@
+bd1a0551fa73ae9825cb8e7ed5bab173 *LunarI18n_reconstructed.dll
+30f11853638b8730e397892c7ecaa1d1 *vr_dialog_patch_dump/archive/LunarI18n_30f11853_original.dll

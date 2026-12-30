@@ -84,6 +84,29 @@ what it changed, and what to touch next time. Cross-ref: `CHANGELOG.md` (timelin
 
 Telemetry lines: `[camcheck]` 1 Hz, `[weld]` on cache refresh, `[facetext]` proof window,
 `[dialog] follow` per pose change. All gated by `dialogDebug`.
+## 7. v3.2.0 baseline — owner-best verdict (walk 2026-12-30)
+
+Verdict quote: "really is the best version that we have had throughout the
+entire testing, it welds correctly, it does not clip, it has proper FOV both
+horizontal and vertical"; single ask: never land directly in front of the NPC.
+
+Rows verified against the decompiled original (not prose):
+
+| Mechanism | Value / rule | Evidence |
+|---|---|---|
+| Commit hysteresis | keep `_commitDir` while `Dot(new, _commitDir) > 0.25`; zero on clear | decompiled: `_commitDir = (sqrMag > 1e-6 && Dot(...) > 0.25f) ? _commitDir : new` |
+| Dodge step multiplier | ×0.32 on the committed/decided direction | same expression tail `* 0.32f` |
+| Vertical weighting | ×0.35 present in source | constant scan |
+| Hits scoping | dodge hits limited to the active Conv | ff579fb fix, present in 3.2.0 |
+| Absent in 3.2.0 | MinCamClear clamp · 0.32/0.47 directional split · character-unit avoidance · FOV hold-in-cone | token/constant scan: MinCamClear 0 hits, 0.47 0 hits |
+
+Provenance: true original dll pinned (`vr_dialog_patch_dump/archive/
+LunarI18n_30f11853_original.dll`); decompiled-source reconstruction pinned
+(`archive/snapshot_recon_320_bd1a0551/`, md5 `bd1a0551…`, equivalence-audited:
+106/106 method signatures, identical float-constant multiset, mechanism-token
+counts match; NOT byte-identical — impossible across compilers). The
+front-avoidance version builds on the reconstruction.
+
 ## Weld triad + isolation + anti-clip (locked 2026-12-28 ~23:5x, base 94d3923)
 
 Do not re-troubleshoot; these are the locked mechanisms (verbatim from the 913e300-era known-good):

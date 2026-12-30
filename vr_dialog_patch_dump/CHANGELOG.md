@@ -113,6 +113,18 @@ derived and owner-directed.
   `.cs` not) is now documented; gate traceability does not catch it, so the
   mirror-sync check is a manual pre-step for any rebuild.
 
+- **Recon snapshot pinned + folder doc audit (2026-12-30):**
+  `archive/snapshot_recon_320_bd1a0551/` holds the decompiled-source
+  reconstruction of v3.2.0 (dll `bd1a0551fa73ae9825cb8e7ed5bab173`, repaired
+  decompiled source, csproj, MD5SUMS, provenance README). Equivalence audit vs
+  original: 106/106 method signatures identical, float-constant multiset
+  identical, mechanism-token counts identical; byte-identity impossible across
+  compilers (stated, not promised). NOT deployed. Whole-hooks-folder doc audit
+  brought in line with v3.2.0: AGENTS baseline section + mirror-lag hazard,
+  BUILD_AND_DEPLOY live hash + recovery paths, ledger §7 (3.2.0 rows verified
+  against the decompiled source), dump MD5SUMS + staleness banner, NOTES
+  banner.
+
 Supersession: the earlier verdict-order aliases (3.0.1–3.0.7, TL "3.1.0",
 3.1.1, mirror-side 3.2.0) are void; tags were deleted and re-cut change-derived
 the same day (2026-12-30). Candidate builds c1–c15 carry md5s only (dev

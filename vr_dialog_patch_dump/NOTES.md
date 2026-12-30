@@ -54,3 +54,14 @@ TypeByName lazy wrappers) must each log their exit reason, throttled.
   game's own `GameDataStore.XRSubsystemsStarted` / `.XR` static props (see
   FLIPXR_AND_XR_GATE.md §4).
 - `Time.*` does not advance in the DMD trampoline; wall-clock everything.
+
+## Source-mirror staleness banner (2026-12-30 audit)
+The `.cs` mirrors in this folder (and next_candidate/) lag the deployed-binary
+lineage: the dump mirror's DialogHeadFollow.cs was last synced pre-weld-triad
+while later commits carried newer dlls built from unmirrored source.
+Authoritative source snapshots live in `../archive/` (snapshot_94_opt,
+snapshot_lock_ec766463, snapshot_recon_320_bd1a0551) and pinned dlls in
+`../archive/` + `archive/` (this dir). Before ANY rebuild-from-source: run the
+mirror-lag precheck (hooks AGENTS.md). Recovery order: git-extract original
+dll -> pin -> deploy; decompile (ilspycmd) only as last resort with the
+equivalence audit (method surface + constants + mechanism tokens).

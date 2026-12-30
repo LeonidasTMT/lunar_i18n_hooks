@@ -49,3 +49,6 @@ d5354072ad98d9b914b17e655d5cbf80  LunarI18n.dll (candidate12 encounter-latched d
 366328629fe37c5ffe63d298b79bd8a8  LunarI18n.dll (candidate15 self-driving beats vanilla hijack 2026-12-30)
 3d7c0b8ad54cb6d9195b1492582c52dd  LunarI18n.dll (RESTORED locked baseline snapshot_lock_ec766463 source, e9095bcb directional-step era 2026-12-30)
 acb0ef09e289856cdff4731c6104b980  LunarI18n.dll (restored baseline + enumerator hardening 2026-12-30)
+30f11853638b8730e397892c7ecaa1d1  LunarI18n.dll (TRUE ORIGINAL v3.2.0 — DEPLOYED as walk rollback 2026-12-30; git-extracted @ff579fb)
+5625e66a072ca94829e4492aba4b38fc  LunarI18n.dll (v3.3.0 walk test 2026-12-30; pinned archive/LunarI18n_5625e66a_1243AM_verified.dll)
+bd1a0551fa73ae9825cb8e7ed5bab173  LunarI18n.dll (RECONSTRUCTION of v3.2.0 from decompiled source — NOT deployed; base for front-avoidance build)

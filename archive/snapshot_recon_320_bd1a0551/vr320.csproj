@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>LunarI18n</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <NoWarn>CS0618;CS0612;CS0169;CS0414;CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="LunarI18n.decompiled.cs" />
+    <Reference Include="BepInEx.Core"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/core/BepInEx.Core.dll</HintPath></Reference>
+    <Reference Include="0Harmony"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/core/0Harmony.dll</HintPath></Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/core/BepInEx.Unity.IL2CPP.dll</HintPath></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/core/Il2CppInterop.Runtime.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.CoreModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.PhysicsModule.dll</HintPath></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/Il2Cppmscorlib.dll</HintPath></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/Unity.TextMeshPro.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.UIModule"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.UIModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.UI.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.InputLegacyModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/UnityEngine.AnimationModule.dll</HintPath></Reference>
+    <Reference Include="Unity.InputSystem"><HintPath>C:/Users/User/Desktop/Docker_Containers/Lunar/BepInEx/interop/Unity.InputSystem.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

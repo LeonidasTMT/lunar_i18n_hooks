@@ -20,18 +20,31 @@ and deploy pipeline, not the C# sources.
   collision-guard history.
 - `CHANGELOG.md` — append every behavioural change with the shipped MD5.
 
-## Shipped tuning snapshot (2026-12-29, MD5 lineage tail: 1ad65a3f → d5522574 →
-30f11853 → 1d814a0f → e9095bcb → 5625e66a)
+## Current verified baseline: v3.2.0 (owner-best verdict, walk 2026-12-30)
 
-- `Safety = Radius + 0.25` for the gate only; directional step uses tight
-  `Radius + 0.10` (~0.32 m) when push >70% lateral, ~0.47 m otherwise.
-- Gate: commit only when `dist > extents + Radius + 0.10`; hysteresis keeps
-  last side while `dot > 0.25`.
-- Lateral preference: camera-space right/up; vertical ×0.35, lateral ×2 when
-  vertical dominates; lateral boost 3.0 / vertical 0.25.
-- `MinCamClear = 0.60` front-clearance clamp (camera-space).
-- Perf: TMP-ness cached in `_tmpMoveIds`; no 1 Hz pose dump; `poll hb` behind
-  `DialogHeadFollow.DebugLog` (default false).
+Walk verdicts (see `vr_dialog_patch_dump/CHANGELOG.md` walkthrough log):
+3.6.0-era binary FAIL · 3.5.0 passable (vertical-FOV gap, body clip) ·
+3.3.0 decent (good H+V follow, body clip) · **3.2.0 = BEST** (weld correct,
+no clip, proper FOV H+V; single ask: never land directly in front of the NPC).
+
+v3.2.0 mechanism set (verified against the decompiled original, not prose):
+
+- Weld triad (AlignFacing / ScaleDetSign / NeutralizeInnerRot) + clamp-weld
+  Validate postfix + ReapplyPose last-writer.
+- Commit hysteresis: `_commitDir` kept while `Dot(new, _commitDir) > 0.25`,
+  zeroed on clear; dodge step multiplier ×0.32.
+- Lateral preference weighting (vertical ×0.35 present in source).
+- Dodge hits scoped to the active Conv (ff579fb).
+- NOT in 3.2.0 (do not expect them here): MinCamClear nose-bubble clamp,
+  directional 0.32/0.47 split, character-unit avoidance, FOV hold-in-cone
+  model, perf de-churn.
+
+Deployed slot = true original `30f11853…` (pinned
+`vr_dialog_patch_dump/archive/LunarI18n_30f11853_original.dll`, git-extracted
+at its deploy commit). Reconstruction `bd1a0551…` (decompiled v3.2.0 source,
+equivalence-audited) pinned at `archive/snapshot_recon_320_bd1a0551/` —
+NOT deployed; base for the front-avoidance version. Lock remains
+`lock-ec766463` until the front-avoidance build earns its verdict.
 
 ## Rules
 
@@ -59,3 +72,12 @@ and deploy pipeline, not the C# sources.
   (the gate enforces identity across all mirrors).
 - Any edit that removes/renames a gated token is a regression until proven in VR
   first; update vr_gate.py expectations deliberately, never silently.
+- **Mirror-lag hazard (2026-12-30):** hooks `.cs` mirrors can lag the committed
+  dll (dll committed, `.cs` not). NEVER rebuild from a mirror without verifying
+  the mirror was touched by the same-or-later commit than the dll it describes
+  (the 3.2.0 rebuild failure compiled pre-weld mirror source = perpendicular
+  box build). Recovery order: (1) git-extract the original dll from its deploy
+  commit (`next_candidate/LunarI18n_deployed.dll`) and pin it; (2) decompile
+  last resort (`ilspycmd`) with equivalence audit (method surface + float-
+  constant multiset + mechanism-token counts). Byte-identity across compilers
+  is impossible — state that, never promise it.
