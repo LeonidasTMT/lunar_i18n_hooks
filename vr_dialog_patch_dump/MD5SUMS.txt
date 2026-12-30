@@ -52,3 +52,4 @@ acb0ef09e289856cdff4731c6104b980  LunarI18n.dll (restored baseline + enumerator 
 30f11853638b8730e397892c7ecaa1d1  LunarI18n.dll (TRUE ORIGINAL v3.2.0 — DEPLOYED as walk rollback 2026-12-30; git-extracted @ff579fb)
 5625e66a072ca94829e4492aba4b38fc  LunarI18n.dll (v3.3.0 walk test 2026-12-30; pinned archive/LunarI18n_5625e66a_1243AM_verified.dll)
 bd1a0551fa73ae9825cb8e7ed5bab173  LunarI18n.dll (RECONSTRUCTION of v3.2.0 from decompiled source — NOT deployed; base for front-avoidance build)
+ecb5eec68de015d1c71f96982ab9c243  LunarI18n.dll (v3.7.0 = 3.2.0-VR + love/hate route fix - 2026-12-30, verdict pending)

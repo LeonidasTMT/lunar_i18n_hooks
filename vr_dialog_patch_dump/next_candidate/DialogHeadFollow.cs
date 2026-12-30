@@ -1,793 +1,1339 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Core.Logging.Interpolation;
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using HarmonyLib;
+using Il2CppInterop.Runtime.Injection;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Il2CppSystem.Collections;
+using Microsoft.CodeAnalysis;
+using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Logger = BepInEx.Logging.Logger;
+using IEnumerator = Il2CppSystem.Collections.IEnumerator;
+using Object = UnityEngine.Object;
 
 namespace LunarI18n
 {
-    // Lazy head-follow for the world-space conversation canvas.
-    // The box keeps its current anchor direction while the head stays inside a
-    // yaw cone around it; once the view leaves the cone it eases the anchor back
-    // toward the live camera forward, and position/rotation are exponentially
-    // damped so it never snaps. Translation follows the camera always (the box
-    // travels with you); only rotation/anchor direction are lazy.
-    public class DialogHeadFollow : MonoBehaviour
-    {
-        public static float Distance = 0.9f;      // metres in front of camera
-        public static float HeightBias = 0.05f;   // slight lift above eye line
-        public static float FollowK = 6.0f;       // damping rate (1/s)
-        public static float ConeDeg = 35.0f;      // lazy-follow cone half-angle
-        public static float PitchBlend = 0.15f;   // 0 = yaw-only billboard, 1 = full look-at
-        public static bool DebugOn = false;      // VR-follow verbose logging ([dialog] dialogDebug)
+	[BepInPlugin("lunar.i18n", "Lunar I18n", "3.0.0")]
+	public class DialogHeadFollow : MonoBehaviour
+	{
+		public static float Distance = 0.9f;
 
-        // BepInEx 6: `new ManualLogSource(...)` is an ORPHAN — never attached to the
-        // log manager, so every [dialog] telemetry line vanished silently (00:34/01:00
-        // runs proved it). Must go through Logger.CreateLogSource to be visible.
-        internal static readonly BepInEx.Logging.ManualLogSource _log =
-            BepInEx.Logging.Logger.CreateLogSource("LunarI18n");
+		public static float HeightBias = 0.05f;
 
-        private long _dbgMs;
+		public static float FollowK = 6f;
 
-        // The visual is the world-space conversation rect, NOT the controller's own
-        // transform. Plugin assigns conversationRect here at attach time; until then
-        // (or if absent) fall back to our own transform.
-        public RectTransform Target;
+		public static float ConeDeg = 35f;
 
-        private Transform Owned { get { return Target != null ? (Transform)Target : transform; } }
+		public static float PitchBlend = 0.15f;
 
-        private static readonly long _bootTicks = System.Diagnostics.Stopwatch.GetTimestamp();
-        internal static long Ms()
-        {
-            return (System.Diagnostics.Stopwatch.GetTimestamp() - _bootTicks) * 1000L
-                 / System.Diagnostics.Stopwatch.Frequency;
-        }
+		public static bool DebugOn = false;
 
-        internal static readonly System.Collections.Generic.List<DialogHeadFollow> Active =
-            new System.Collections.Generic.List<DialogHeadFollow>();
-        private int _lastFrame = -1;
-        private Vector3 _anchorFwd;
-        private bool _hasAnchor;
+		internal static readonly ManualLogSource _log = Logger.CreateLogSource("LunarI18n");
 
-        private void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }
-        private void OnDisable() { Active.Remove(this); }
+		private long _dbgMs;
 
-        // Carrier-independent pump: called from the proven TranslateText setter tick
-        // (and from LateUpdate if Unity pumps injected MonoBehaviours). The frame
-        // guard makes double execution in one frame a no-op.
-        private static bool _censused;
+		public RectTransform Target;
 
-        internal static void Pump(float dt, string carrier)
-        {
-            if (DialogHeadFollow.DebugOn && Camera.allCameras.Length > 0 && !_censused && Ms() > 3000)
-            {
-                var sb = new System.Text.StringBuilder("[dialog] cam census:");
-                foreach (var c in Camera.allCameras)
-                {
-                    string nm = "?", ty = "?"; bool st = false;
-                    try { nm = c.name; st = c.stereoEnabled; ty = c.cameraType.ToString(); } catch { }
-                    sb.Append(string.Format(" {0}(stereo={1},type={2})", nm, st, ty));
-                }
-                _log.LogInfo(sb.ToString());
-                _censused = true;
-            }
-            for (int i = 0; i < Active.Count; i++)
-                if (Active[i] != null) Active[i].Step(dt, carrier);
-        }
+		private static readonly long _bootTicks = Stopwatch.GetTimestamp();
 
-        private long _lastStepMs;
-        private long _lastVanillaMs; private long _lastProbeMs; private long _lastHierMs;
-        private Vector3 _lastProbePos; private Quaternion _lastProbeRot;
-        private bool _lastBlocked; private Vector3 _lastAdjPos; private Vector3 _lastHierPos;
-        private Vector3 _commitDir; // committed dodge side (hysteresis)
-        private string _lastHitName = "-"; private long _lastProbeLogMs;
-        internal static bool DebugLog;
-        private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
-            new System.Collections.Generic.HashSet<int>();
-        private long _lastDtMs;
+		internal static readonly List<DialogHeadFollow> Active = new List<DialogHeadFollow>();
 
-        public void Step(float dt) { Step(dt, "unmarked"); }
+		private int _lastFrame = -1;
 
-        // Active-instance gating (oracle 10:52): three NotificationManager instances
-        // each own a follower; hidden popups must never be driven and must re-snap
-        // when re-activated so every visible instance shares the live camera pose.
-        private bool _wasActive;
+		private Vector3 _anchorFwd;
 
-        public void Step(float dt, string carrier)
-        {
-            var ownA = Owned;
-            bool act = ownA != null && ownA.gameObject.activeInHierarchy;
-            if (!act) { _wasActive = false; return; }
-            if (!_wasActive) { _wasActive = true; InitializeAndSnap(); }
-            long now = DialogHeadFollow.Ms();
-            if (now - _lastStepMs < 8) return;   // ~per-frame at 120Hz
-            float d = _lastDtMs == 0 ? 0.016f : (now - _lastDtMs) / 1000f;
-            _lastStepMs = now; _lastDtMs = now;
-            _carrier = carrier;
-            StepBodyReal(d);
-        }
+		private bool _hasAnchor;
 
-        private string _carrier = "unmarked";
-        private bool _keepAliveStarted;
-        internal bool _snapped;
+		private static bool _censused;
 
-        // Immediate initial placement, separate from continuous damping (expert P3).
-        public void InitializeAndSnap()
-        {
-            var cam = ResolveCam();
-            var own = Owned;
-            if (cam == null)
-            {
-                _log.LogInfo("[dialog] snap FAIL: no camera");
-                return;
-            }
-            Vector3 fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
-            if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
-            fwd.Normalize();
-            _anchorFwd = fwd;
-            _hasAnchor = true;
-            Vector3 target = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
-            Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
-            Quaternion flat = Quaternion.LookRotation(_anchorFwd, Vector3.up);
-            Quaternion rot = Quaternion.Slerp(flat, full, PitchBlend);
-            Vector3 from = own.position;
-            if (!_collected) CollectMoves();
-            NeutralizeInnerRot(own);
-            own.SetPositionAndRotation(target, rot);
-            ApplyMoves(own, cam);
-            _snapped = true;
-            if (!_keepAliveStarted)
-            {
-                _keepAliveStarted = true;
-                InvokeRepeating("KeepAliveTick", 0.016f, 0.016f);
-            }
-        }
+		private long _lastStepMs;
 
-        // KNOWN-GOOD WELD TRIAD (documented 913e300 / ledger):
-        // unified text rotation authority + inner-rotation neutralise + single-unit moves.
-        private static void AlignFacing(Transform ttT, Transform alignTo, Camera cam)
-        {
-            if (ttT == null || alignTo == null || cam == null) return;
-            Vector3 toCam = cam.transform.position - ttT.position;
-            if (toCam.sqrMagnitude < 1e-6f) return;
-            toCam.Normalize();
-            Vector3 yawT = Vector3.ProjectOnPlane(toCam, Vector3.up);
-            if (yawT.sqrMagnitude < 1e-6f) yawT = Vector3.forward;
-            Quaternion rot = Quaternion.LookRotation(yawT.normalized, Vector3.up);
-            float det = ScaleDetSign(ttT, alignTo);
-            if (det > 0f)
-                rot = rot * Quaternion.Euler(0f, 180f, 0f);
-            if (Quaternion.Angle(ttT.rotation, rot) > 5f)
-                ttT.rotation = rot;
-        }
+		private long _lastVanillaMs;
 
-        private static float ScaleDetSign(Transform t, Transform stop)
-        {
-            float s = 1f;
-            for (Transform x = t; x != null && x != stop; x = x.parent)
-                s *= x.localScale.x * x.localScale.y * x.localScale.z;
-            return s;
-        }
+		private long _lastProbeMs;
 
-        // zero vanilla-baked LOCAL rotations on inner Conv/Popup nodes (positions
-        // survive) so the root drive composites one clean rotation - the
-        // bed-lying parallelogram fix.
-        private static void NeutralizeInnerRot(Transform own)
-        {
-            if (own == null) return;
-            var ident = Quaternion.identity;
-            // SOLE DEVIATION from locked baseline (2026-12-30): the foreach-over-
-            // Transform enumerator yields boxed Il2CppSystem.Object under interop
-            // and hard-cast crashes (InvalidCastException, 17:15 run). Index loop is
-            // behavior-identical and was verified in vivo at 17:44 (zero throws).
-            for (int i = 0; i < own.childCount; i++)
-            {
-                Transform ch = own.GetChild(i);
-                if (ch == null) continue;
-                if (ch.name.StartsWith("Conv") || ch.name.StartsWith("Popup"))
-                    if (ch.localRotation != ident) ch.localRotation = ident;
-            }
-        }
+		private long _lastHierMs;
 
-        // single-unit rigid writes: non-TMP visuals ride frozen local rot,
-        // TMP text takes the unified AlignFacing authority.
-        private void ApplyMoves(Transform own2, Camera cam)
-        {
-            foreach (var mv in _moves)
-            {
-                var t = mv.Item1;
-                if (t == null) continue;
-                t.position = own2.TransformPoint(mv.Item2);
-                if (_tmpMoveIds.Contains(t.GetInstanceID())) AlignFacing(t, own2, cam);
-                else t.rotation = own2.rotation * mv.Item3;
-            }
-        }
+		private Vector3 _lastProbePos;
 
-        // CLAMP WELD: last-writer re-assert; box and every welded visual are
-        // written from the SAME world pose in the same tick (text can never lag
-        // or diverge from the pink frame).
-        public void ReapplyPose()
-        {
-            var own2 = Owned;
-            if (own2 == null) return;
-            ApplyMoves(own2, ResolveCam());
-        }
+		private Quaternion _lastProbeRot;
 
-        private void KeepAliveTick()
-        {
-            // InvokeRepeating: Unity message pump on the injected component; realtime-paced.
-            if (Active.Contains(this)) Step(0.016f, "keepalive");
-        }
+		private bool _lastBlocked;
 
-        private void LogHierarchy(Transform own, Camera cam)
-        {
-            try
-            {
-                var sb = new System.Text.StringBuilder("[dialog] hierarchy rect=");
-                sb.Append(own.name);
-                Transform t = own;
-                for (int d = 0; d < 6 && t != null; d++)
-                {
-                    sb.Append(" <- ");
-                    sb.Append(t.parent != null ? t.parent.name : "ROOT");
-                    t = t.parent;
-                }
-                var canvas = own.GetComponentInParent<Canvas>();
-                sb.Append(" canvas=").Append(canvas != null ? canvas.name + "/" + canvas.renderMode : "NULL");
-                sb.Append(" children=").Append(own.childCount);
-                for (int i = 0; i < own.childCount && i < 5; i++) sb.Append(' ').Append(own.GetChild(i).name);
-                _log.LogInfo(sb.ToString());
-            }
-            catch (System.Exception e) { _log.LogWarning("[dialog] hierarchy log fail: " + e.Message); }
-        }
+		private Vector3 _lastAdjPos;
 
-        private static readonly Collider[] HitBuffer = new Collider[4];
-        private static readonly Collider[] ScanBuffer = new Collider[24];
+		private Vector3 _lastHierPos;
 
-        // the dialog is more than one object (pink frame mesh + text panel);
-        // capture every visual near the anchor at attach time and move them rigidly
-        private readonly System.Collections.Generic.List<System.Tuple<Transform, Vector3, Quaternion>> _moves =
-            new System.Collections.Generic.List<System.Tuple<Transform, Vector3, Quaternion>>();
-        private bool _collected;
+		private Vector3 _commitDir;
 
-        // the box's own colliders, parked for the duration of the escape probes so the
-        // sphere-cast never hits the pink frame / text panel itself (feedback collapse)
-        private readonly System.Collections.Generic.List<Collider> _self =
-            new System.Collections.Generic.List<Collider>();
+		private string _lastHitName = "-";
 
-        private void CollectSelf()
-        {
-            _self.Clear();
-            var own = Owned;
-            foreach (var c in own.GetComponentsInChildren<Collider>(true))
-                if (c != null) _self.Add(c);
-            foreach (var mv in _moves)
-                if (mv.Item1 != null)
-                    foreach (var c in mv.Item1.GetComponents<Collider>())
-                        if (c != null && !_self.Contains(c)) _self.Add(c);
-        }
+		private long _lastProbeLogMs;
 
-        private void Self(bool on)
-        {
-            for (int i = 0; i < _self.Count; i++)
-                if (_self[i] != null) _self[i].enabled = on;
-        }
+		internal static bool DebugLog;
 
-        // Dialog visuals (pink frame mesh, text panels) are small; scene furniture
-        // (bed, headboard, walls) shares ancestor hierarchies and got captured by the
-        // P4 sibling scan → the bed rode along with the box (09:51 screenshot).
-        // Bounds-magnitude cap separates the two worlds reliably.
-        // Dialog visuals live UNDER the conversation Canvas (dossier: canvas="Canvas - Conv",
-        // renderMode=ScreenSpaceOverlay); scene props (bed, walls) have no Canvas ancestor.
-        // Canvas ancestry is the exact discriminator — bounds size is not (a bed is ~2-3 m).
-        private static bool IsSceneProp(Renderer r)
-        {
-            try
-            {
-                if (r == null) return false;
-                if (r.GetComponentInParent<Canvas>() != null) return false;  // UI graphic
-                return true;                                                   // bare scene mesh
-            }
-            catch { return false; }
-        }
+		private static readonly HashSet<int> _tmpMoveIds = new HashSet<int>();
 
-        // Strict whitelist: only dialog-canvas visuals (pink frame, text panels)
-        // ride the follower; beds/walls/HUD stay STATIC regardless of proximity.
-        private static bool IsDialogVisual(Transform t)
-        {
-            try
-            {
-                for (Transform d = t; d != null; d = d.parent)
-                {
-                    var cv = d.GetComponent<Canvas>();
-                    if (cv != null) return d.name.IndexOf("Conv") >= 0;
-                }
-            }
-            catch { }
-            return false;
-        }
+		private long _lastDtMs;
 
-        private void AddMove(Transform own, Transform vis, System.Collections.Generic.HashSet<Transform> seen)
-        {
-            if (vis == null || vis == own || seen.Add(vis) == false) return;
-            if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) return;
-            if (!IsDialogVisual(vis)) return;  // bed/wall/HUD isolation
-            if (vis.IsChildOf(own)) return;  // children follow the rect rigidly already
-            if (vis.GetComponent<TMPro.TMP_Text>() != null) _tmpMoveIds.Add(vis.GetInstanceID());
-            _moves.Add(System.Tuple.Create(vis,
-                own.InverseTransformPoint(vis.position),
-                Quaternion.Inverse(own.rotation) * vis.rotation));
-        }
+		private bool _wasActive;
 
-        // Rigid-body mode (desktop WorldSpace test): the drive target IS the canvas
-        // root, so every dialog visual under it transforms identically by parenting —
-        // no sibling capture needed (and capturing would drag sibling HUD canvases).
-        public bool RigidRoot;
+		private string _carrier = "unmarked";
 
-        private void CollectMoves()
-        {
-            _collected = true;
-            if (RigidRoot) return;
-            var cam = ResolveCam();
-            var own = Owned;
-            var seen = new System.Collections.Generic.HashSet<Transform>();
-            // P4: hierarchy-based sibling capture — UI elements need no colliders,
-            // so scan ancestors (2 levels) for TMP_Text/Renderers outside the rect
-            for (Transform p = own.parent; p != null; p = p.parent)
-            {
-                foreach (var t in p.GetComponentsInChildren<TMPro.TMP_Text>(true)) AddMove(own, t.transform, seen);
-                foreach (var r in p.GetComponentsInChildren<Renderer>(true))
-                    if (r != null && r.transform != null && !IsSceneProp(r)) AddMove(own, r.transform, seen);
-                if (p.parent == null) break;
-            }
-            int n = Physics.OverlapSphereNonAlloc(own.position + Vector3.up * HeightBias, 1.4f, ScanBuffer);
-            for (int i = 0; i < n; i++)
-            {
-                var col = ScanBuffer[i];
-                if (col == null || col.transform == null) continue;
-                if (cam != null && (col.transform.IsChildOf(cam.transform) || col.transform.root == cam.transform.root)) continue;
-                Transform vis = col.transform;
-                // walk up to the nearest ancestor that owns a visual, stop at parent level
-                for (int d = 0; d < 4 && vis != null && vis.GetComponent<Renderer>() == null
-                      && vis.GetComponent<TMPro.TMP_Text>() == null && vis.parent != null; d++)
-                    vis = vis.parent;
-                if (vis == null || vis == own || seen.Add(vis) == false) continue;
-                var vr = vis.GetComponent<Renderer>();
-                if (vr == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
-                if (!IsDialogVisual(vis)) continue;  // proximity whitelist: bed/walls stay static
-                if (vis.GetComponent<TMPro.TMP_Text>() != null) _tmpMoveIds.Add(vis.GetInstanceID());
-                _moves.Add(System.Tuple.Create(vis,
-                    own.InverseTransformPoint(vis.position),
-                    Quaternion.Inverse(own.rotation) * vis.rotation));
-            }
-            CollectSelf();
-        }
+		private bool _keepAliveStarted;
 
-        // P5: mirror of Plugin.IsXrActive()'s camera pick, for the snap-log comparison
-        internal static Camera XrActiveCam()
-        {
-            foreach (var cam in Camera.allCameras)
-                if (SafeStereo(cam)) return cam;
-            foreach (var cam in Camera.allCameras)
-                if (cam != null && cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return cam;
-            return null;
-        }
+		internal bool _snapped;
 
-        internal static bool SafeStereo(Camera c)
-        {
-            try { return c != null && c.isActiveAndEnabled && c.stereoEnabled; }
-            catch { return false; }
-        }
+		private static readonly Collider[] HitBuffer = (Collider[])(object)new Collider[4];
 
-        private Camera ResolveCam()
-        {
-            // controller-resolved cameras first (the game's own validation result)
-            var cc = CamFromController();
-            if (cc != null) return cc;
-            // stereo (real headset) first — CameraType.VR is editor-only
-            foreach (var cam in Camera.allCameras)
-                if (cam != null && SafeStereo(cam)) return cam;
-            var c = Camera.main;
-            if (c != null && c.isActiveAndEnabled) return c;
-            foreach (var cam in Camera.allCameras)
-                if (cam != null && cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return cam;
-            foreach (var cam in Camera.allCameras)
-                if (cam != null && cam.isActiveAndEnabled) return cam;
-            return null;
-        }
+		private static readonly Collider[] ScanBuffer = (Collider[])(object)new Collider[24];
 
-        // the vanilla controller's own XR placement + its resolved cameras (dump.cs:
-        // SyncToCharacterWorldXR() public; xrCamera/worldCamera fields; the game
-        // only refreshes xrCamera after its VR check passes — when that never runs,
-        // the box keeps its flat/parent-local spot = the observed frozen box).
-        public Component ConvController;
-        private System.Reflection.MethodInfo _syncXR;
-        private bool _syncXTried;
-        // set while DialogXrPrefix is on the stack: the ORIGINAL SyncToCharacterWorldXR
-        // runs right after the prefix, so re-invoking it from inside would recurse.
-        internal static bool SuppressVanilla;
+		private readonly List<Tuple<Transform, Vector3, Quaternion>> _moves = new List<Tuple<Transform, Vector3, Quaternion>>();
 
-        private bool TryVanillaPlacement()
-        {
-            if (ConvController == null || SuppressVanilla) return false;
-            if (!_syncXTried)
-            {
-                _syncXTried = true;
-                _syncXR = ConvController.GetType().GetMethod("SyncToCharacterWorldXR",
-                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                if (_syncXR == null) _log.LogInfo("[dialog] SyncToCharacterWorldXR method not found on controller");
-            }
-            if (_syncXR == null) return false;
-            try { _syncXR.Invoke(ConvController, null); return true; } catch { return false; }
-        }
+		private bool _collected;
 
-        private Camera CamFromController()
-        {
-            if (ConvController == null) return null;
-            try
-            {
-                foreach (var fn in new[] { "xrCamera", "worldCamera" })
-                {
-                    var f = ConvController.GetType().GetField(fn,
-                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
-                    if (f != null)
-                    {
-                        var c = f.GetValue(ConvController) as Camera;
-                        if (c != null && c.isActiveAndEnabled) return c;
-                    }
-                }
-            }
-            catch { }
-            return null;
-        }
+		private readonly List<Collider> _self = new List<Collider>();
 
-        private void LateUpdate() { Step(0.016f, "late"); }
+		public bool RigidRoot;
 
-        private void StepBodyReal(float dt)
-        {
-            // prefer the game's own XR placement every frame (correct HMD camera,
-            // collision avoidance, yaw sign all handled by the original code)
-            if (TryVanillaPlacement()) return;
-            var cam = ResolveCam();
-            if (cam == null)
-            {
-                // left VR: hand the box back to the vanilla one-shot placement
-                Destroy(this);
-                return;
-            }
+		public Component ConvController;
 
-            Vector3 fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
-            if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
-            fwd.Normalize();
+		private MethodInfo _syncXR;
 
-            float k = 1.0f - Mathf.Exp(-FollowK * dt);
-            if (!_hasAnchor) { _anchorFwd = fwd; _hasAnchor = true; }
-            else if (Vector3.Angle(_anchorFwd, fwd) > ConeDeg)
-                _anchorFwd = Vector3.Slerp(_anchorFwd, fwd, k);   // ease-in recenter
+		private bool _syncXTried;
 
-            Vector3 targetPos = cam.transform.position + _anchorFwd * Distance
-                              + Vector3.up * HeightBias;
-            // space-aware: never let the box clip into characters/props.
-            // Own colliders are parked first so the probe can't hit the box itself.
-            const float Radius = 0.22f;
-            var ownE = Owned;
-            // OPT+HARDEN: probes at 10 Hz / on motion / ALWAYS while latched blocked;
-            // rig-parented NPCs (the girl) push; 10 cm margin; result cached.
-            bool probeDue = _lastBlocked
-                || Ms() - _lastProbeMs > 100
-                || (cam.transform.position - _lastProbePos).sqrMagnitude > 0.0009f
-                || Quaternion.Angle(cam.transform.rotation, _lastProbeRot) > 3f;
-            if (probeDue)
-            {
-                _lastProbeMs = Ms(); _lastProbePos = cam.transform.position; _lastProbeRot = cam.transform.rotation;
-                Vector3 adjPos = cam.transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
-                Self(false);
-                RaycastHit hit;
-                bool blockedHit = Physics.SphereCast(cam.transform.position + Vector3.up * HeightBias,
-                        Radius, _anchorFwd, out hit, Distance, ~0) &&
-                        !(hit.collider != null && (hit.collider.transform == ownE ||
-                          hit.collider.transform.IsChildOf(ownE) ||
-                          hit.collider.transform.IsChildOf(cam.transform)));
-                if (blockedHit)
-                {
-                    // front-park ONLY if it keeps min camera clearance AND object margin;
-                    // otherwise stay at anchor and let the lateral push-out flank it
-                    Vector3 fp = hit.point - _anchorFwd * (Radius + 0.02f);
-                    bool okFront = Vector3.Distance(fp, cam.transform.position) >= 0.60f
-                        && hit.collider != null
-                        && (fp - hit.collider.bounds.center).magnitude
-                           >= hit.collider.bounds.extents.magnitude + Radius + 0.10f;
-                    if (okFront) adjPos = fp;
-                }
-                Vector3 adjStart = adjPos;
-                for (int pass = 0; pass < 2; pass++)
-                {
-                    var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer);
-                    bool moved = false;
-                    for (int i = 0; i < hits; i++)
-                    {
-                        var col = HitBuffer[i];
-                        if (col == null) continue;
-                        if (col.transform.IsChildOf(cam.transform)) continue;
-                        if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
-                        Vector3 push = adjPos - col.bounds.center;
-                        if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
-                        // boundary gate: only reposition when genuinely embedded
-                        // (near-but-clear does NOT trigger, killing boundary flip-flop)
-                        float ext = col.bounds.extents.magnitude;
-                        float dist = push.magnitude;
-                        const float Safety = Radius + 0.25f;   // wider personal space -> side bias
-                        if (dist > ext + Safety) continue;
-                        // forgiving lateral preference: right/left flank dominant
-                        Vector3 pR = cam.transform.right * Vector3.Dot(push, cam.transform.right);
-                        Vector3 pU = Vector3.up * Vector3.Dot(push, Vector3.up);
-                        if (pR.sqrMagnitude < pU.sqrMagnitude) pR *= 3.0f;   // stronger side preference
-                        Vector3 want = (pR + pU * 0.25f).normalized;         // less vertical pop
-                        if (want.sqrMagnitude < 1e-6f) want = _anchorFwd;
-                        // hysteresis: keep the committed side unless the new one is
-                        // clearly different (dot <= 0.25 ~ >75 deg apart)
-                        Vector3 dir = (_commitDir.sqrMagnitude > 1e-6f && Vector3.Dot(want, _commitDir) > 0.25f) ? _commitDir : want;
-                        _commitDir = dir;
-                        // wide bubble front-on; side-by-side keeps the tight gap
-                        float latW = push.magnitude > 1e-6f
-                            ? Mathf.Abs(Vector3.Dot(push, cam.transform.right)) / push.magnitude : 0f;
-                        float step = (latW > 0.7f) ? Radius + 0.10f : Safety;
-                        adjPos += dir * step;
-                        moved = true;
-                        break;
-                    }
-                    if (!moved) break;
-                }
-                // hard minimum front clearance: box never inside the nose bubble,
-                // never hugging the object - rebuild position from camera-space comps
-                {
-                    const float MinCamClear = 0.60f;
-                    Vector3 toCam = adjPos - cam.transform.position;
-                    float f = Mathf.Max(Vector3.Dot(toCam, _anchorFwd), 0.05f);
-                    float l = Vector3.Dot(toCam, cam.transform.right);
-                    float v = Vector3.Dot(toCam, Vector3.up);
-                    float needLat = Mathf.Sqrt(Mathf.Max(0f, MinCamClear * MinCamClear - f * f));
-                    float sign = Mathf.Abs(l) > 1e-4f ? Mathf.Sign(l)
-                        : (_commitDir.sqrMagnitude > 1e-6f && Mathf.Abs(Vector3.Dot(_commitDir, cam.transform.right)) > 1e-4f
-                            ? Mathf.Sign(Vector3.Dot(_commitDir, cam.transform.right)) : 1f);
-                    float l2 = Mathf.Abs(l) < needLat ? needLat * sign : l;
-                    adjPos = cam.transform.position + _anchorFwd * f + cam.transform.right * l2 + Vector3.up * v;
-                }
-                Self(true);
-                if (!blockedHit && (adjPos - adjStart).sqrMagnitude < 1e-8f) _commitDir = Vector3.zero;  // clear: re-pick next encounter
-                _lastBlocked = blockedHit; _lastAdjPos = adjPos;
-                _lastHitName = (blockedHit && hit.collider != null) ? hit.collider.name : "-";
-            }
+		internal static bool SuppressVanilla;
 
-            if (_lastBlocked) targetPos = _lastAdjPos;
-            bool blocked = _lastBlocked;
-            var own2 = Owned;
-            Vector3 pos = Vector3.Lerp(own2.position, targetPos, k);
+		private Transform Owned
+		{
+			get
+			{
+				if (!((Object)(object)Target != (Object)null))
+				{
+					return ((Component)this).transform;
+				}
+				return (Transform)(object)Target;
+			}
+		}
 
-            Quaternion flat = Quaternion.LookRotation(_anchorFwd, Vector3.up);
-            Quaternion full = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
-            Quaternion targetRot = Quaternion.Slerp(flat, full, PitchBlend);
-            Quaternion rot = Quaternion.Slerp(own2.rotation, targetRot, k);
+		internal static long Ms()
+		{
+			return (Stopwatch.GetTimestamp() - _bootTicks) * 1000 / Stopwatch.Frequency;
+		}
 
-            own2.SetPositionAndRotation(pos, rot);
+		private void OnEnable()
+		{
+			if (!Active.Contains(this))
+			{
+				Active.Add(this);
+			}
+		}
 
-            if (DebugOn)
-            {
-                if (Ms() - _dbgMs > 1000)
-                {
-                    _dbgMs = Ms();
-                    DialogHeadFollow._log.LogInfo(string.Format("[dialog] follow rect={0} carrier={1} rectPos={2} camPos={3} dist={4:F2} cone={5:F1} blocked={6}",
-                        own2.name, _carrier, own2.position, cam.transform.position,
-                        Vector3.Distance(own2.position, cam.transform.position),
-                        Vector3.Angle(_anchorFwd, fwd), blocked ? 1 : 0));
-                }
-            }
+		private void OnDisable()
+		{
+			Active.Remove(this);
+		}
 
-            if (!_collected) CollectMoves();
-            NeutralizeInnerRot(own2);
-            ApplyMoves(own2, cam);
-        }
-    }
-    // Runtime binder: the vanilla one-shot placement may run from a coroutine
-    // (WaitXRCheckedThenRefreshXrCamera) rather than the Sync* methods we prefix,
-    // so we don't rely on the prefix firing. Poll the controller while any dialog
-    // rect is alive and attach the follower straight onto the rect; the follower
-    // overwrites the transform every LateUpdate regardless of who placed it first.
-    public class DialogFollowBinder : MonoBehaviour
-    {
-        private static long _binderDbgMs;
-        private static float _tS;
-        private static System.Reflection.MemberInfo _f2; // FieldInfo OR PropertyInfo (interop exposes fields as props)
-        internal static object MemberGet(System.Reflection.MemberInfo m, object inst)
-        {
-            if (m is System.Reflection.FieldInfo fi) return fi.GetValue(inst);
-            if (m is System.Reflection.PropertyInfo pi) return pi.GetValue(inst);
-            return null;
-        }
-        private static float _exitT;
-        private static float _dossierT;
-        private static void ExitLog(string msg)
-        {
-            if (!DialogHeadFollow.DebugOn) return;
-            long now = DialogHeadFollow.Ms();
-            if (now - _exitT < 5000) return;
-            _exitT = now;
-            DialogHeadFollow._log.LogInfo("[dialog] poll exit: " + msg);
-        }
+		internal static void Pump(float dt, string carrier)
+		{
+			//IL_0073: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0078: Unknown result type (might be due to invalid IL or missing references)
+			if (DebugOn && ((Il2CppArrayBase<Camera>)(object)Camera.allCameras).Length > 0 && !_censused && Ms() > 3000)
+			{
+				StringBuilder stringBuilder = new StringBuilder("[dialog] cam census:");
+				foreach (Camera item in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+				{
+					string arg = "?";
+					string arg2 = "?";
+					bool flag = false;
+					try
+					{
+						arg = ((Object)item).name;
+						flag = item.stereoEnabled;
+						arg2 = ((object)item.cameraType/*cast due to .constrained prefix*/).ToString();
+					}
+					catch
+					{
+					}
+					stringBuilder.Append($" {arg}(stereo={flag},type={arg2})");
+				}
+				_log.LogInfo((object)stringBuilder.ToString());
+				_censused = true;
+			}
+			for (int i = 0; i < Active.Count; i++)
+			{
+				if ((Object)(object)Active[i] != (Object)null)
+				{
+					Active[i].Step(dt, carrier);
+				}
+			}
+		}
 
-        internal static void Poll()
-        {
-            try { PollStatic(true); } catch (System.Exception e) { Plugin.DiagErr("Poll", e); }
-        }
+		public void Step(float dt)
+		{
+			Step(dt, "unmarked");
+		}
 
-        internal static void PollMaintenance()
-        {
-            try
-            {
-                long now = DialogHeadFollow.Ms();
-                if (now - _tS < 300) return;
-                _tS = now;
-                PollStatic(false);
-            }
-            catch (System.Exception e) { Plugin.DiagErr("PollMaintenance", e); }
-        }
+		public void Step(float dt, string carrier)
+		{
+			Transform owned = Owned;
+			if (!((Object)(object)owned != (Object)null) || !((Component)owned).gameObject.activeInHierarchy)
+			{
+				_wasActive = false;
+				return;
+			}
+			if (!_wasActive)
+			{
+				_wasActive = true;
+				InitializeAndSnap();
+			}
+			long num = Ms();
+			if (num - _lastStepMs >= 8)
+			{
+				float dt2 = ((_lastDtMs == 0L) ? 0.016f : ((float)(num - _lastDtMs) / 1000f));
+				_lastStepMs = num;
+				_lastDtMs = num;
+				_carrier = carrier;
+				StepBodyReal(dt2);
+			}
+		}
 
-        // scene scan that registers conversation controller instances. The binder
-        // MonoBehaviour's Update is NOT reliable under IL2CPP (Start may never fire),
-        // so this scan lives here and runs on every setter-tick Poll instead.
-        private static void ScanInstances(Type ct)
-        {
-            try
-            {
-                for (int sc = 0; sc < UnityEngine.SceneManagement.SceneManager.sceneCount; sc++)
-                {
-                    foreach (var root in UnityEngine.SceneManagement.SceneManager.GetSceneAt(sc).GetRootGameObjects())
-                        foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
-                            if (mb != null && ct.IsInstanceOfType(mb) && !Plugin.ConvInstances.Contains(mb))
-                                Plugin.ConvInstances.Add(mb);
-                }
-            }
-            catch (System.Exception e) { Plugin.DiagErr("ScanInstances", e); }
-        }
+		public void InitializeAndSnap()
+		{
+			//IL_002d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0032: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0037: Unknown result type (might be due to invalid IL or missing references)
+			//IL_003c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0059: Unknown result type (might be due to invalid IL or missing references)
+			//IL_005a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_006c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0072: Unknown result type (might be due to invalid IL or missing references)
+			//IL_007c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0081: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0086: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0090: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0095: Unknown result type (might be due to invalid IL or missing references)
+			//IL_009a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00a1: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00a6: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00ab: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00b0: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00b3: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00b8: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00bd: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00c2: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00c9: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00ce: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00d1: Unknown result type (might be due to invalid IL or missing references)
+			//IL_004b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0050: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00ec: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00ed: Unknown result type (might be due to invalid IL or missing references)
+			Camera val = ResolveCam();
+			Transform owned = Owned;
+			if ((Object)(object)val == (Object)null)
+			{
+				_log.LogInfo((object)"[dialog] snap FAIL: no camera");
+				return;
+			}
+			Vector3 anchorFwd = Vector3.ProjectOnPlane(((Component)val).transform.forward, Vector3.up);
+			if (anchorFwd.sqrMagnitude < 1E-06f)
+			{
+				anchorFwd = Vector3.forward;
+			}
+			anchorFwd.Normalize();
+			_anchorFwd = anchorFwd;
+			_hasAnchor = true;
+			Vector3 val2 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+			Quaternion val3 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
+			Quaternion val4 = Quaternion.Slerp(Quaternion.LookRotation(_anchorFwd, Vector3.up), val3, PitchBlend);
+			_ = owned.position;
+			if (!_collected)
+			{
+				CollectMoves();
+			}
+			NeutralizeInnerRot(owned);
+			owned.SetPositionAndRotation(val2, val4);
+			ApplyMoves(owned, val);
+			_snapped = true;
+			if (!_keepAliveStarted)
+			{
+				_keepAliveStarted = true;
+				((MonoBehaviour)this).InvokeRepeating("KeepAliveTick", 0.016f, 0.016f);
+			}
+		}
 
-        private static long _hbT;
-        private static void PollStatic(bool attachNow)
-        {
-            // keep the game's XR gate flipped (bundle-presence check may reset it)
-            Plugin.EnsureXrFlag();
-            // unconditional heartbeat: proves the poll runs and which gate fails
-            if (DialogHeadFollow.Ms() - _hbT > 2000)
-            {
-                _hbT = DialogHeadFollow.Ms();
-                int nc = 0; string cams = "";
-                foreach (var c in Camera.allCameras)
-                {
-                    nc++;
-                    if (c != null && cams.Length < 220)
-                        cams += string.Format("[{0} stereo={1} type={2} active={3}] ", c.name,
-                            DialogHeadFollow.SafeStereo(c), c.cameraType, c.isActiveAndEnabled);
-                }
-                if (DialogHeadFollow.DebugLog) DialogHeadFollow._log.LogInfo(string.Format(
-                    "[dialog] poll hb xr={0} cams={1} insts={2} :: {3}",
-                    Plugin.IsXrActive(), nc, Plugin.ConvInstances.Count, cams));
-            }
-            if (!Plugin.IsXrActive()) { ExitLog("IsXrActive=false (no stereo camera)"); return; }
-            var ct2 = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
-            if (ct2 == null) { ExitLog("convType null"); return; }
-            ScanInstances(ct2);
-            if (_f2 == null)
-            {
-                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public
-                    | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                _f2 = ct2.GetField("conversationRect", F)
-                    ?? (System.Reflection.MemberInfo)HarmonyLib.AccessTools.Field(ct2, "conversationRect")
-                    ?? ct2.GetProperty("conversationRect", F)
-                    ?? HarmonyLib.AccessTools.Property(ct2, "conversationRect");
-            }
-            if (_f2 == null) { ExitLog("conversationRect field/prop null"); return; }
-            bool anyRect = false;
-            foreach (var inst in Plugin.ConvInstances)
-            {
-                if (inst == null) continue;
-                var rect = null as RectTransform;
-                try { rect = MemberGet(_f2, inst) as RectTransform; } catch { continue; }
-                if (rect == null) continue;
-                anyRect = true;
-                if (DialogHeadFollow.DebugOn && DialogHeadFollow.Ms() - _dossierT > 1000)
-                {
-                    _dossierT = DialogHeadFollow.Ms();
-                    var canvas = rect.GetComponentInParent<Canvas>();
-                    var rc = Plugin.ResolveFieldOrProp(inst.GetType(), inst, "rootCanvas") as Canvas;
-                    DialogHeadFollow._log.LogInfo(string.Format(
-                        "[dialog] dossier rect={0} parent={1} canvas={2} renderMode={3} worldPos={4} children={5} rootCanvasField={6} inst={7}",
-                        rect.name, rect.parent != null ? rect.parent.name : "NULL",
-                        canvas != null ? canvas.name : "NULL",
-                        canvas != null ? canvas.renderMode.ToString() : "NULL",
-                        rect.position, rect.childCount,
-                        rc != null ? rc.renderMode.ToString() : "NULL",
-                        inst.GetType().Name));
-                }
-                if (rect.GetComponent<DialogHeadFollow>() == null)
-                {
-                    var comp = Plugin.AttachDialogFollower(rect);
-                    if (comp != null) comp.ConvController = inst;
-                    DialogHeadFollow._log.LogInfo("[dialog] poll attached follower to conversationRect " + rect.name + " ctrl=" + inst.name);
-                    if (comp != null) comp.InitializeAndSnap();
-                }
-                else if (attachNow)
-                {
-                    var ex = rect.GetComponent<DialogHeadFollow>();
-                    if (ex != null && !ex._snapped) ex.InitializeAndSnap();
-                }
-            }
-            if (!anyRect && DialogHeadFollow.DebugOn && DialogHeadFollow.Ms() - _exitT > 5000)
-                ExitLog("no rect on " + Plugin.ConvInstances.Count + " instance(s) yet");
-        }
+		private static void AlignFacing(Transform ttT, Transform alignTo, Camera cam)
+		{
+			//IL_0022: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0028: Unknown result type (might be due to invalid IL or missing references)
+			//IL_002d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0032: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0049: Unknown result type (might be due to invalid IL or missing references)
+			//IL_004a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_004f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0054: Unknown result type (might be due to invalid IL or missing references)
+			//IL_006b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0070: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0075: Unknown result type (might be due to invalid IL or missing references)
+			//IL_007a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0063: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0068: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00a5: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00aa: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0089: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0099: Unknown result type (might be due to invalid IL or missing references)
+			//IL_009e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00a3: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00b8: Unknown result type (might be due to invalid IL or missing references)
+			if ((Object)(object)ttT == (Object)null || (Object)(object)alignTo == (Object)null || (Object)(object)cam == (Object)null)
+			{
+				return;
+			}
+			Vector3 val = ((Component)cam).transform.position - ttT.position;
+			if (!(val.sqrMagnitude < 1E-06f))
+			{
+				val.Normalize();
+				Vector3 val2 = Vector3.ProjectOnPlane(val, Vector3.up);
+				if (val2.sqrMagnitude < 1E-06f)
+				{
+					val2 = Vector3.forward;
+				}
+				Quaternion val3 = Quaternion.LookRotation(val2.normalized, Vector3.up);
+				if (ScaleDetSign(ttT, alignTo) > 0f)
+				{
+					val3 *= Quaternion.Euler(0f, 180f, 0f);
+				}
+				if (Quaternion.Angle(ttT.rotation, val3) > 5f)
+				{
+					ttT.rotation = val3;
+				}
+			}
+		}
 
-        private float _t;
-        private long _tW;
-        private long _dbgMs;
-        private System.Reflection.MemberInfo _rectF;
+		private static float ScaleDetSign(Transform t, Transform stop)
+		{
+			//IL_000c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0017: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0023: Unknown result type (might be due to invalid IL or missing references)
+			float num = 1f;
+			Transform val = t;
+			while ((Object)(object)val != (Object)null && (Object)(object)val != (Object)(object)stop)
+			{
+				num *= val.localScale.x * val.localScale.y * val.localScale.z;
+				val = val.parent;
+			}
+			return num;
+		}
 
-        private void Start()
-        {
-            DialogHeadFollow._log.LogInfo("[dialog] binder alive");
-        }
+		private static void NeutralizeInnerRot(Transform own)
+		{
+			//IL_000a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_000f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_001f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0025: Expected O, but got Unknown
+			//IL_004a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_004f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0058: Unknown result type (might be due to invalid IL or missing references)
+			if ((Object)(object)own == (Object)null)
+			{
+				return;
+			}
+			Quaternion identity = Quaternion.identity;
+			IEnumerator enumerator = own.GetEnumerator();
+			try
+			{
+				while (enumerator.MoveNext())
+				{
+					Transform val = (Transform)enumerator.Current;
+					if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
+					{
+						val.localRotation = identity;
+					}
+				}
+			}
+			finally
+			{
+				if (enumerator is IDisposable disposable)
+				{
+					disposable.Dispose();
+				}
+			}
+		}
 
-        private void Update()
-        {
-            long nowW = DialogHeadFollow.Ms();
-            if (nowW - _tW < 300) return;
-            _tW = nowW;
-            var ct = HarmonyLib.AccessTools.TypeByName("ConversationUIRectXController");
-            Plugin.TryPatchConvHooks(); // lazy retry, same structure as identity hook
-            bool dbg = DialogHeadFollow.DebugOn;
-            long nowMs = DialogHeadFollow.Ms();
-            bool log1s = dbg && nowMs - _binderDbgMs > 1000;
-            if (log1s) _binderDbgMs = nowMs;
-            if (ct == null) { if (log1s) DialogHeadFollow._log.LogInfo("[dialog] binder tick: ct=null"); return; }
-            if (_rectF == null)
-            {
-                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public
-                    | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                _rectF = ct.GetField("conversationRect", F)
-                    ?? (System.Reflection.MemberInfo)HarmonyLib.AccessTools.Field(ct, "conversationRect")
-                    ?? ct.GetProperty("conversationRect", F)
-                    ?? HarmonyLib.AccessTools.Property(ct, "conversationRect");
-            }
-            int n0 = Plugin.ConvInstances.Count;
-            for (int sc = 0; sc < UnityEngine.SceneManagement.SceneManager.sceneCount; sc++)
-            {
-                foreach (var root in UnityEngine.SceneManagement.SceneManager.GetSceneAt(sc).GetRootGameObjects())
-                    foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
-                        if (mb != null && ct.IsInstanceOfType(mb) && !Plugin.ConvInstances.Contains(mb))
-                            Plugin.ConvInstances.Add(mb);
-            }
-            if (log1s)
-                DialogHeadFollow._log.LogInfo(string.Format(
-                    "[dialog] binder tick: ct=ok inst={0} (+{1}) rectF={2}",
-                    Plugin.ConvInstances.Count, Plugin.ConvInstances.Count - n0, _rectF != null));
-            foreach (var inst in Plugin.ConvInstances)
-            {
-                if (inst == null) continue;
-                var rect = _rectF != null ? MemberGet(_rectF, inst) as RectTransform : null;
-                if (rect == null) continue;
-                if (dbg)
-                {
-                    var canvas = rect.GetComponentInParent<Canvas>();
-                    var rc = Plugin.ResolveFieldOrProp(inst.GetType(), inst, "rootCanvas") as Canvas;
-                    DialogHeadFollow._log.LogInfo(string.Format(
-                        "[dialog] rect={0} parent={1} canvas={2} renderMode={3} worldPos={4} children={5} rootCanvasField={6}",
-                        rect.name, rect.parent != null ? rect.parent.name : "NULL",
-                        canvas != null ? canvas.name : "NULL",
-                        canvas != null ? canvas.renderMode.ToString() : "NULL",
-                        rect.position, rect.childCount,
-                        rc != null ? rc.renderMode.ToString() : "NULL"));
-                }
-                if (rect.GetComponent<DialogHeadFollow>() == null)
-                {
-                    var comp2 = Plugin.AttachDialogFollower(rect);
-                    if (comp2 != null) comp2.ConvController = inst;
-                    DialogHeadFollow._log.LogInfo("[dialog] binder attached follower to conversationRect " + rect.name);
-                }
-            }
-        }
-    }
+		private void ApplyMoves(Transform own2, Camera cam)
+		{
+			//IL_0029: Unknown result type (might be due to invalid IL or missing references)
+			//IL_002e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0056: Unknown result type (might be due to invalid IL or missing references)
+			//IL_005c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0061: Unknown result type (might be due to invalid IL or missing references)
+			foreach (Tuple<Transform, Vector3, Quaternion> move in _moves)
+			{
+				Transform item = move.Item1;
+				if (!((Object)(object)item == (Object)null))
+				{
+					item.position = own2.TransformPoint(move.Item2);
+					if (_tmpMoveIds.Contains(((Object)item).GetInstanceID()))
+					{
+						AlignFacing(item, own2, cam);
+					}
+					else
+					{
+						item.rotation = own2.rotation * move.Item3;
+					}
+				}
+			}
+		}
+
+		public void ReapplyPose()
+		{
+			Transform owned = Owned;
+			if (!((Object)(object)owned == (Object)null))
+			{
+				ApplyMoves(owned, ResolveCam());
+			}
+		}
+
+		private void KeepAliveTick()
+		{
+			if (Active.Contains(this))
+			{
+				Step(0.016f, "keepalive");
+			}
+		}
+
+		private void LogHierarchy(Transform own, Camera cam)
+		{
+			//IL_0097: Unknown result type (might be due to invalid IL or missing references)
+			//IL_009c: Unknown result type (might be due to invalid IL or missing references)
+			try
+			{
+				StringBuilder stringBuilder = new StringBuilder("[dialog] hierarchy rect=");
+				stringBuilder.Append(((Object)own).name);
+				Transform val = own;
+				for (int i = 0; i < 6; i++)
+				{
+					if (!((Object)(object)val != (Object)null))
+					{
+						break;
+					}
+					stringBuilder.Append(" <- ");
+					stringBuilder.Append(((Object)(object)val.parent != (Object)null) ? ((Object)val.parent).name : "ROOT");
+					val = val.parent;
+				}
+				Canvas componentInParent = ((Component)own).GetComponentInParent<Canvas>();
+				stringBuilder.Append(" canvas=").Append(((Object)(object)componentInParent != (Object)null) ? (((Object)componentInParent).name + "/" + ((object)componentInParent.renderMode/*cast due to .constrained prefix*/).ToString()) : "NULL");
+				stringBuilder.Append(" children=").Append(own.childCount);
+				for (int j = 0; j < own.childCount && j < 5; j++)
+				{
+					stringBuilder.Append(' ').Append(((Object)own.GetChild(j)).name);
+				}
+				_log.LogInfo((object)stringBuilder.ToString());
+			}
+			catch (Exception ex)
+			{
+				_log.LogWarning((object)("[dialog] hierarchy log fail: " + ex.Message));
+			}
+		}
+
+		private void CollectSelf()
+		{
+			_self.Clear();
+			foreach (Collider componentsInChild in ((Component)Owned).GetComponentsInChildren<Collider>(true))
+			{
+				if ((Object)(object)componentsInChild != (Object)null)
+				{
+					_self.Add(componentsInChild);
+				}
+			}
+			foreach (Tuple<Transform, Vector3, Quaternion> move in _moves)
+			{
+				if (!((Object)(object)move.Item1 != (Object)null))
+				{
+					continue;
+				}
+				foreach (Collider component in ((Component)move.Item1).GetComponents<Collider>())
+				{
+					if ((Object)(object)component != (Object)null && !_self.Contains(component))
+					{
+						_self.Add(component);
+					}
+				}
+			}
+		}
+
+		private void Self(bool on)
+		{
+			for (int i = 0; i < _self.Count; i++)
+			{
+				if ((Object)(object)_self[i] != (Object)null)
+				{
+					_self[i].enabled = on;
+				}
+			}
+		}
+
+		private static bool IsSceneProp(Renderer r)
+		{
+			try
+			{
+				if ((Object)(object)r == (Object)null)
+				{
+					return false;
+				}
+				if ((Object)(object)((Component)r).GetComponentInParent<Canvas>() != (Object)null)
+				{
+					return false;
+				}
+				return true;
+			}
+			catch
+			{
+				return false;
+			}
+		}
+
+		private static bool IsDialogVisual(Transform t)
+		{
+			try
+			{
+				Transform val = t;
+				while ((Object)(object)val != (Object)null)
+				{
+					if ((Object)(object)((Component)val).GetComponent<Canvas>() != (Object)null)
+					{
+						return ((Object)val).name.IndexOf("Conv") >= 0;
+					}
+					val = val.parent;
+				}
+			}
+			catch
+			{
+			}
+			return false;
+		}
+
+		private void AddMove(Transform own, Transform vis, HashSet<Transform> seen)
+		{
+			//IL_0074: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0079: Unknown result type (might be due to invalid IL or missing references)
+			//IL_007f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0084: Unknown result type (might be due to invalid IL or missing references)
+			//IL_008a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_008f: Unknown result type (might be due to invalid IL or missing references)
+			if (!((Object)(object)vis == (Object)null) && !((Object)(object)vis == (Object)(object)own) && seen.Add(vis) && (!((Object)(object)((Component)vis).GetComponent<Renderer>() == (Object)null) || !((Object)(object)((Component)vis).GetComponent<TMP_Text>() == (Object)null)) && IsDialogVisual(vis) && !vis.IsChildOf(own))
+			{
+				if ((Object)(object)((Component)vis).GetComponent<TMP_Text>() != (Object)null)
+				{
+					_tmpMoveIds.Add(((Object)vis).GetInstanceID());
+				}
+				_moves.Add(Tuple.Create<Transform, Vector3, Quaternion>(vis, own.InverseTransformPoint(vis.position), Quaternion.Inverse(own.rotation) * vis.rotation));
+			}
+		}
+
+		private void CollectMoves()
+		{
+			//IL_00f9: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00fe: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0108: Unknown result type (might be due to invalid IL or missing references)
+			//IL_010d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0269: Unknown result type (might be due to invalid IL or missing references)
+			//IL_026e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0274: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0279: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0280: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0285: Unknown result type (might be due to invalid IL or missing references)
+			_collected = true;
+			if (RigidRoot)
+			{
+				return;
+			}
+			Camera val = ResolveCam();
+			Transform owned = Owned;
+			HashSet<Transform> hashSet = new HashSet<Transform>();
+			Transform parent = owned.parent;
+			while ((Object)(object)parent != (Object)null)
+			{
+				foreach (TMP_Text componentsInChild in ((Component)parent).GetComponentsInChildren<TMP_Text>(true))
+				{
+					AddMove(owned, componentsInChild.transform, hashSet);
+				}
+				foreach (Renderer componentsInChild2 in ((Component)parent).GetComponentsInChildren<Renderer>(true))
+				{
+					if ((Object)(object)componentsInChild2 != (Object)null && (Object)(object)((Component)componentsInChild2).transform != (Object)null && !IsSceneProp(componentsInChild2))
+					{
+						AddMove(owned, ((Component)componentsInChild2).transform, hashSet);
+					}
+				}
+				if ((Object)(object)parent.parent == (Object)null)
+				{
+					break;
+				}
+				parent = parent.parent;
+			}
+			int num = Physics.OverlapSphereNonAlloc(owned.position + Vector3.up * HeightBias, 1.4f, ScanBuffer);
+			for (int i = 0; i < num; i++)
+			{
+				Collider val2 = ScanBuffer[i];
+				if ((Object)(object)val2 == (Object)null || (Object)(object)((Component)val2).transform == (Object)null || ((Object)(object)val != (Object)null && (((Component)val2).transform.IsChildOf(((Component)val).transform) || (Object)(object)((Component)val2).transform.root == (Object)(object)((Component)val).transform.root)))
+				{
+					continue;
+				}
+				Transform val3 = ((Component)val2).transform;
+				for (int j = 0; j < 4; j++)
+				{
+					if (!((Object)(object)val3 != (Object)null))
+					{
+						break;
+					}
+					if (!((Object)(object)((Component)val3).GetComponent<Renderer>() == (Object)null))
+					{
+						break;
+					}
+					if (!((Object)(object)((Component)val3).GetComponent<TMP_Text>() == (Object)null))
+					{
+						break;
+					}
+					if (!((Object)(object)val3.parent != (Object)null))
+					{
+						break;
+					}
+					val3 = val3.parent;
+				}
+				if (!((Object)(object)val3 == (Object)null) && !((Object)(object)val3 == (Object)(object)owned) && hashSet.Add(val3) && (!((Object)(object)((Component)val3).GetComponent<Renderer>() == (Object)null) || !((Object)(object)((Component)val3).GetComponent<TMP_Text>() == (Object)null)) && IsDialogVisual(val3))
+				{
+					if ((Object)(object)((Component)val3).GetComponent<TMP_Text>() != (Object)null)
+					{
+						_tmpMoveIds.Add(((Object)val3).GetInstanceID());
+					}
+					_moves.Add(Tuple.Create<Transform, Vector3, Quaternion>(val3, owned.InverseTransformPoint(val3.position), Quaternion.Inverse(owned.rotation) * val3.rotation));
+				}
+			}
+			CollectSelf();
+		}
+
+		internal static Camera XrActiveCam()
+		{
+			//IL_005a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0060: Invalid comparison between Unknown and I4
+			foreach (Camera item in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+			{
+				if (SafeStereo(item))
+				{
+					return item;
+				}
+			}
+			foreach (Camera item2 in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+			{
+				if ((Object)(object)item2 != (Object)null && ((Behaviour)item2).isActiveAndEnabled && (int)item2.cameraType == 8)
+				{
+					return item2;
+				}
+			}
+			return null;
+		}
+
+		internal static bool SafeStereo(Camera c)
+		{
+			try
+			{
+				return (Object)(object)c != (Object)null && ((Behaviour)c).isActiveAndEnabled && c.stereoEnabled;
+			}
+			catch
+			{
+				return false;
+			}
+		}
+
+		private Camera ResolveCam()
+		{
+			//IL_0096: Unknown result type (might be due to invalid IL or missing references)
+			//IL_009c: Invalid comparison between Unknown and I4
+			Camera val = CamFromController();
+			if ((Object)(object)val != (Object)null)
+			{
+				return val;
+			}
+			foreach (Camera item in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+			{
+				if ((Object)(object)item != (Object)null && SafeStereo(item))
+				{
+					return item;
+				}
+			}
+			Camera main = Camera.main;
+			if ((Object)(object)main != (Object)null && ((Behaviour)main).isActiveAndEnabled)
+			{
+				return main;
+			}
+			foreach (Camera item2 in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+			{
+				if ((Object)(object)item2 != (Object)null && ((Behaviour)item2).isActiveAndEnabled && (int)item2.cameraType == 8)
+				{
+					return item2;
+				}
+			}
+			foreach (Camera item3 in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+			{
+				if ((Object)(object)item3 != (Object)null && ((Behaviour)item3).isActiveAndEnabled)
+				{
+					return item3;
+				}
+			}
+			return null;
+		}
+
+		private bool TryVanillaPlacement()
+		{
+			if ((Object)(object)ConvController == (Object)null || SuppressVanilla)
+			{
+				return false;
+			}
+			if (!_syncXTried)
+			{
+				_syncXTried = true;
+				_syncXR = ((object)ConvController).GetType().GetMethod("SyncToCharacterWorldXR", BindingFlags.Instance | BindingFlags.Public);
+				if (_syncXR == null)
+				{
+					_log.LogInfo((object)"[dialog] SyncToCharacterWorldXR method not found on controller");
+				}
+			}
+			if (_syncXR == null)
+			{
+				return false;
+			}
+			try
+			{
+				_syncXR.Invoke(ConvController, null);
+				return true;
+			}
+			catch
+			{
+				return false;
+			}
+		}
+
+		private Camera CamFromController()
+		{
+			if ((Object)(object)ConvController == (Object)null)
+			{
+				return null;
+			}
+			try
+			{
+				string[] array = new string[2] { "xrCamera", "worldCamera" };
+				foreach (string name in array)
+				{
+					FieldInfo field = ((object)ConvController).GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+					if (field != null)
+					{
+						object? value = field.GetValue(ConvController);
+						Camera val = (Camera)((value is Camera) ? value : null);
+						if ((Object)(object)val != (Object)null && ((Behaviour)val).isActiveAndEnabled)
+						{
+							return val;
+						}
+					}
+				}
+			}
+			catch
+			{
+			}
+			return null;
+		}
+
+		private void LateUpdate()
+		{
+			Step(0.016f, "late");
+		}
+
+		private void StepBodyReal(float dt)
+		{
+			//IL_0026: Unknown result type (might be due to invalid IL or missing references)
+			//IL_002b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0030: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0035: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0044: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0049: Unknown result type (might be due to invalid IL or missing references)
+			//IL_007e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0083: Unknown result type (might be due to invalid IL or missing references)
+			//IL_006e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_006f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00a9: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00af: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00b9: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00be: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00c3: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00cd: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00d2: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00d7: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0092: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0097: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0099: Unknown result type (might be due to invalid IL or missing references)
+			//IL_009e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00ff: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0105: Unknown result type (might be due to invalid IL or missing references)
+			//IL_010a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_010f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0156: Unknown result type (might be due to invalid IL or missing references)
+			//IL_015b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0167: Unknown result type (might be due to invalid IL or missing references)
+			//IL_016c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0177: Unknown result type (might be due to invalid IL or missing references)
+			//IL_017d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0187: Unknown result type (might be due to invalid IL or missing references)
+			//IL_018c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0191: Unknown result type (might be due to invalid IL or missing references)
+			//IL_019b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01a0: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01a5: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01b4: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01b9: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01c3: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01c8: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01d3: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0125: Unknown result type (might be due to invalid IL or missing references)
+			//IL_012b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04dd: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04e2: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04e4: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04e9: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04ec: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04f1: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04f6: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0501: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0506: Unknown result type (might be due to invalid IL or missing references)
+			//IL_050b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0510: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0512: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0519: Unknown result type (might be due to invalid IL or missing references)
+			//IL_051e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0522: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0527: Unknown result type (might be due to invalid IL or missing references)
+			//IL_052a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_052f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0533: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0535: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04c5: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04ca: Unknown result type (might be due to invalid IL or missing references)
+			//IL_058f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_05a2: Unknown result type (might be due to invalid IL or missing references)
+			//IL_05b1: Unknown result type (might be due to invalid IL or missing references)
+			//IL_05bc: Unknown result type (might be due to invalid IL or missing references)
+			//IL_05cf: Unknown result type (might be due to invalid IL or missing references)
+			//IL_05d4: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0267: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0269: Unknown result type (might be due to invalid IL or missing references)
+			//IL_024b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0251: Unknown result type (might be due to invalid IL or missing references)
+			//IL_025b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0260: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0265: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0273: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0489: Unknown result type (might be due to invalid IL or missing references)
+			//IL_048b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_045c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_045e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0460: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0465: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0476: Unknown result type (might be due to invalid IL or missing references)
+			//IL_047b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02ea: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02ee: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02f3: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02f7: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02fc: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0301: Unknown result type (might be due to invalid IL or missing references)
+			//IL_031b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0320: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0324: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0329: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0312: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0317: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0354: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0359: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0361: Unknown result type (might be due to invalid IL or missing references)
+			//IL_036b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0370: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0372: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0377: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0379: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0383: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0388: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03a8: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03aa: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03b1: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03b6: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03bb: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03bf: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03c4: Unknown result type (might be due to invalid IL or missing references)
+			//IL_039a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03a1: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03a6: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03d5: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03da: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0402: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03ee: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03f1: Unknown result type (might be due to invalid IL or missing references)
+			//IL_040c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_040f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0411: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0416: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0418: Unknown result type (might be due to invalid IL or missing references)
+			//IL_041f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0424: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0429: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0407: Unknown result type (might be due to invalid IL or missing references)
+			if (TryVanillaPlacement())
+			{
+				return;
+			}
+			Camera val = ResolveCam();
+			if ((Object)(object)val == (Object)null)
+			{
+				Object.Destroy((Object)(object)this);
+				return;
+			}
+			Vector3 val2 = Vector3.ProjectOnPlane(((Component)val).transform.forward, Vector3.up);
+			if (val2.sqrMagnitude < 1E-06f)
+			{
+				val2 = Vector3.forward;
+			}
+			val2.Normalize();
+			float num = 1f - Mathf.Exp((0f - FollowK) * dt);
+			if (!_hasAnchor)
+			{
+				_anchorFwd = val2;
+				_hasAnchor = true;
+			}
+			else if (Vector3.Angle(_anchorFwd, val2) > ConeDeg)
+			{
+				_anchorFwd = Vector3.Slerp(_anchorFwd, val2, num);
+			}
+			Vector3 val3 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+			Transform owned = Owned;
+			Vector3 val4;
+			if (!_lastBlocked && Ms() - _lastProbeMs <= 100)
+			{
+				val4 = ((Component)val).transform.position - _lastProbePos;
+				if (!(val4.sqrMagnitude > 0.0009f) && !(Quaternion.Angle(((Component)val).transform.rotation, _lastProbeRot) > 3f))
+				{
+					goto IL_04bc;
+				}
+			}
+			_lastProbeMs = Ms();
+			_lastProbePos = ((Component)val).transform.position;
+			_lastProbeRot = ((Component)val).transform.rotation;
+			Vector3 val5 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+			Self(on: false);
+			RaycastHit val6 = default(RaycastHit);
+			bool flag = Physics.SphereCast(((Component)val).transform.position + Vector3.up * HeightBias, 0.22f, _anchorFwd, out val6, Distance, -1) && (!((Object)(object)val6.collider != (Object)null) || (!((Object)(object)((Component)val6.collider).transform == (Object)(object)owned) && !((Component)val6.collider).transform.IsChildOf(owned) && !((Component)val6.collider).transform.IsChildOf(((Component)val).transform)));
+			if (flag)
+			{
+				val5 = val6.point - _anchorFwd * 0.24f;
+			}
+			Vector3 val7 = val5;
+			for (int i = 0; i < 2; i++)
+			{
+				int num2 = Physics.OverlapSphereNonAlloc(val5, 0.22f, HitBuffer);
+				bool flag2 = false;
+				for (int j = 0; j < num2; j++)
+				{
+					Collider val8 = HitBuffer[j];
+					if ((Object)(object)val8 == (Object)null || ((Component)val8).transform.IsChildOf(((Component)val).transform) || (Object)(object)((Component)val8).transform == (Object)(object)owned || ((Component)val8).transform.IsChildOf(owned))
+					{
+						continue;
+					}
+					Vector3 val9 = val5;
+					Bounds bounds = val8.bounds;
+					Vector3 val10 = val9 - bounds.center;
+					if (val10.sqrMagnitude < 1E-06f)
+					{
+						val10 = _anchorFwd;
+					}
+					bounds = val8.bounds;
+					val4 = bounds.extents;
+					float magnitude = val4.magnitude;
+					if (!(val10.magnitude > magnitude + 0.22f + 0.1f))
+					{
+						Vector3 val11 = ((Component)val).transform.right * Vector3.Dot(val10, ((Component)val).transform.right);
+						Vector3 val12 = Vector3.up * Vector3.Dot(val10, Vector3.up);
+						if (val11.sqrMagnitude < val12.sqrMagnitude)
+						{
+							val11 *= 2f;
+						}
+						val4 = val11 + val12 * 0.35f;
+						Vector3 val13 = val4.normalized;
+						if (val13.sqrMagnitude < 1E-06f)
+						{
+							val13 = _anchorFwd;
+						}
+						val5 += (_commitDir = ((_commitDir.sqrMagnitude > 1E-06f && Vector3.Dot(val13, _commitDir) > 0.25f) ? _commitDir : val13)) * 0.32f;
+						flag2 = true;
+						break;
+					}
+				}
+				if (!flag2)
+				{
+					break;
+				}
+			}
+			Self(on: true);
+			if (!flag)
+			{
+				val4 = val5 - val7;
+				if (val4.sqrMagnitude < 1E-08f)
+				{
+					_commitDir = Vector3.zero;
+				}
+			}
+			_lastBlocked = flag;
+			_lastAdjPos = val5;
+			_lastHitName = ((flag && (Object)(object)val6.collider != (Object)null) ? ((Object)val6.collider).name : "-");
+			goto IL_04bc;
+			IL_04bc:
+			if (_lastBlocked)
+			{
+				val3 = _lastAdjPos;
+			}
+			bool lastBlocked = _lastBlocked;
+			Transform owned2 = Owned;
+			Vector3 val14 = Vector3.Lerp(owned2.position, val3, num);
+			Quaternion val15 = Quaternion.LookRotation(_anchorFwd, Vector3.up);
+			Quaternion val16 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
+			Quaternion val17 = Quaternion.Slerp(val15, val16, PitchBlend);
+			Quaternion val18 = Quaternion.Slerp(owned2.rotation, val17, num);
+			owned2.SetPositionAndRotation(val14, val18);
+			if (DebugOn && Ms() - _dbgMs > 1000)
+			{
+				_dbgMs = Ms();
+				_log.LogInfo((object)$"[dialog] follow rect={((Object)owned2).name} carrier={_carrier} rectPos={owned2.position} camPos={((Component)val).transform.position} dist={Vector3.Distance(owned2.position, ((Component)val).transform.position):F2} cone={Vector3.Angle(_anchorFwd, val2):F1} blocked={(lastBlocked ? 1 : 0)}");
+			}
+			if (!_collected)
+			{
+				CollectMoves();
+			}
+			NeutralizeInnerRot(owned2);
+			ApplyMoves(owned2, val);
+		}
+	}
+	public class DialogFollowBinder : MonoBehaviour
+	{
+		private static long _binderDbgMs;
+
+		private static float _tS;
+
+		private static MemberInfo _f2;
+
+		private static float _exitT;
+
+		private static float _dossierT;
+
+		private static long _hbT;
+
+		private float _t;
+
+		private long _tW;
+
+		private long _dbgMs;
+
+		private MemberInfo _rectF;
+
+		internal static object MemberGet(MemberInfo m, object inst)
+		{
+			if (m is FieldInfo fieldInfo)
+			{
+				return fieldInfo.GetValue(inst);
+			}
+			if (m is PropertyInfo propertyInfo)
+			{
+				return propertyInfo.GetValue(inst);
+			}
+			return null;
+		}
+
+		private static void ExitLog(string msg)
+		{
+			if (DialogHeadFollow.DebugOn)
+			{
+				long num = DialogHeadFollow.Ms();
+				if (!((float)num - _exitT < 5000f))
+				{
+					_exitT = num;
+					DialogHeadFollow._log.LogInfo((object)("[dialog] poll exit: " + msg));
+				}
+			}
+		}
+
+		internal static void Poll()
+		{
+			try
+			{
+				PollStatic(attachNow: true);
+			}
+			catch (Exception e)
+			{
+				Plugin.DiagErr("Poll", e);
+			}
+		}
+
+		internal static void PollMaintenance()
+		{
+			try
+			{
+				long num = DialogHeadFollow.Ms();
+				if (!((float)num - _tS < 300f))
+				{
+					_tS = num;
+					PollStatic(attachNow: false);
+				}
+			}
+			catch (Exception e)
+			{
+				Plugin.DiagErr("PollMaintenance", e);
+			}
+		}
+
+		private static void ScanInstances(Type ct)
+		{
+			//IL_0008: Unknown result type (might be due to invalid IL or missing references)
+			//IL_000d: Unknown result type (might be due to invalid IL or missing references)
+			try
+			{
+				for (int i = 0; i < SceneManager.sceneCount; i++)
+				{
+					Scene sceneAt = SceneManager.GetSceneAt(i);
+					foreach (GameObject item in (Il2CppArrayBase<GameObject>)(object)sceneAt.GetRootGameObjects())
+					{
+						foreach (MonoBehaviour componentsInChild in item.GetComponentsInChildren<MonoBehaviour>(true))
+						{
+							if ((Object)(object)componentsInChild != (Object)null && ct.IsInstanceOfType(componentsInChild) && !Plugin.ConvInstances.Contains((Component)(object)componentsInChild))
+							{
+								Plugin.ConvInstances.Add((Component)(object)componentsInChild);
+							}
+						}
+					}
+				}
+			}
+			catch (Exception e)
+			{
+				Plugin.DiagErr("ScanInstances", e);
+			}
+		}
+
+		private static void PollStatic(bool attachNow)
+		{
+			//IL_0088: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02c1: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02c6: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02da: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0309: Unknown result type (might be due to invalid IL or missing references)
+			//IL_030e: Unknown result type (might be due to invalid IL or missing references)
+			Plugin.EnsureXrFlag();
+			if (DialogHeadFollow.Ms() - _hbT > 2000)
+			{
+				_hbT = DialogHeadFollow.Ms();
+				int num = 0;
+				string text = "";
+				foreach (Camera item in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+				{
+					num++;
+					if ((Object)(object)item != (Object)null && text.Length < 220)
+					{
+						text += $"[{((Object)item).name} stereo={DialogHeadFollow.SafeStereo(item)} type={item.cameraType} active={((Behaviour)item).isActiveAndEnabled}] ";
+					}
+				}
+				if (DialogHeadFollow.DebugLog)
+				{
+					DialogHeadFollow._log.LogInfo((object)$"[dialog] poll hb xr={Plugin.IsXrActive()} cams={num} insts={Plugin.ConvInstances.Count} :: {text}");
+				}
+			}
+			if (!Plugin.IsXrActive())
+			{
+				ExitLog("IsXrActive=false (no stereo camera)");
+				return;
+			}
+			Type type = AccessTools.TypeByName("ConversationUIRectXController");
+			if (type == null)
+			{
+				ExitLog("convType null");
+				return;
+			}
+			ScanInstances(type);
+			if (_f2 == null)
+			{
+				_f2 = (MemberInfo)(type.GetField("conversationRect", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? ((object)AccessTools.Field(type, "conversationRect")) ?? ((object)(type.GetProperty("conversationRect", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? AccessTools.Property(type, "conversationRect"))));
+			}
+			if (_f2 == null)
+			{
+				ExitLog("conversationRect field/prop null");
+				return;
+			}
+			bool flag = false;
+			foreach (Component convInstance in Plugin.ConvInstances)
+			{
+				if ((Object)(object)convInstance == (Object)null)
+				{
+					continue;
+				}
+				RectTransform val = null;
+				try
+				{
+					object obj = MemberGet(_f2, convInstance);
+					val = (RectTransform)((obj is RectTransform) ? obj : null);
+				}
+				catch
+				{
+					continue;
+				}
+				if ((Object)(object)val == (Object)null)
+				{
+					continue;
+				}
+				flag = true;
+				if (DialogHeadFollow.DebugOn && (float)DialogHeadFollow.Ms() - _dossierT > 1000f)
+				{
+					_dossierT = DialogHeadFollow.Ms();
+					Canvas componentInParent = ((Component)val).GetComponentInParent<Canvas>();
+					object obj3 = Plugin.ResolveFieldOrProp(((object)convInstance).GetType(), convInstance, "rootCanvas");
+					Canvas val2 = (Canvas)((obj3 is Canvas) ? obj3 : null);
+					DialogHeadFollow._log.LogInfo((object)string.Format("[dialog] dossier rect={0} parent={1} canvas={2} renderMode={3} worldPos={4} children={5} rootCanvasField={6} inst={7}", ((Object)val).name, ((Object)(object)((Transform)val).parent != (Object)null) ? ((Object)((Transform)val).parent).name : "NULL", ((Object)(object)componentInParent != (Object)null) ? ((Object)componentInParent).name : "NULL", ((Object)(object)componentInParent != (Object)null) ? ((object)componentInParent.renderMode/*cast due to .constrained prefix*/).ToString() : "NULL", ((Transform)val).position, ((Transform)val).childCount, ((Object)(object)val2 != (Object)null) ? ((object)val2.renderMode/*cast due to .constrained prefix*/).ToString() : "NULL", ((object)convInstance).GetType().Name));
+				}
+				if ((Object)(object)((Component)val).GetComponent<DialogHeadFollow>() == (Object)null)
+				{
+					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val);
+					if ((Object)(object)dialogHeadFollow != (Object)null)
+					{
+						dialogHeadFollow.ConvController = convInstance;
+					}
+					DialogHeadFollow._log.LogInfo((object)("[dialog] poll attached follower to conversationRect " + ((Object)val).name + " ctrl=" + ((Object)convInstance).name));
+					if ((Object)(object)dialogHeadFollow != (Object)null)
+					{
+						dialogHeadFollow.InitializeAndSnap();
+					}
+				}
+				else if (attachNow)
+				{
+					DialogHeadFollow component = ((Component)val).GetComponent<DialogHeadFollow>();
+					if ((Object)(object)component != (Object)null && !component._snapped)
+					{
+						component.InitializeAndSnap();
+					}
+				}
+			}
+			if (!flag && DialogHeadFollow.DebugOn && (float)DialogHeadFollow.Ms() - _exitT > 5000f)
+			{
+				ExitLog("no rect on " + Plugin.ConvInstances.Count + " instance(s) yet");
+			}
+		}
+
+		private void Start()
+		{
+			DialogHeadFollow._log.LogInfo((object)"[dialog] binder alive");
+		}
+
+		private void Update()
+		{
+			//IL_00de: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00e3: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02bd: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02c2: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02d6: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0305: Unknown result type (might be due to invalid IL or missing references)
+			//IL_030a: Unknown result type (might be due to invalid IL or missing references)
+			long num = DialogHeadFollow.Ms();
+			if (num - _tW < 300)
+			{
+				return;
+			}
+			_tW = num;
+			Type type = AccessTools.TypeByName("ConversationUIRectXController");
+			Plugin.TryPatchConvHooks();
+			bool debugOn = DialogHeadFollow.DebugOn;
+			long num2 = DialogHeadFollow.Ms();
+			bool flag = debugOn && num2 - _binderDbgMs > 1000;
+			if (flag)
+			{
+				_binderDbgMs = num2;
+			}
+			if (type == null)
+			{
+				if (flag)
+				{
+					DialogHeadFollow._log.LogInfo((object)"[dialog] binder tick: ct=null");
+				}
+				return;
+			}
+			if (_rectF == null)
+			{
+				_rectF = (MemberInfo)(type.GetField("conversationRect", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? ((object)AccessTools.Field(type, "conversationRect")) ?? ((object)(type.GetProperty("conversationRect", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? AccessTools.Property(type, "conversationRect"))));
+			}
+			int count = Plugin.ConvInstances.Count;
+			for (int i = 0; i < SceneManager.sceneCount; i++)
+			{
+				Scene sceneAt = SceneManager.GetSceneAt(i);
+				foreach (GameObject item in (Il2CppArrayBase<GameObject>)(object)sceneAt.GetRootGameObjects())
+				{
+					foreach (MonoBehaviour componentsInChild in item.GetComponentsInChildren<MonoBehaviour>(true))
+					{
+						if ((Object)(object)componentsInChild != (Object)null && type.IsInstanceOfType(componentsInChild) && !Plugin.ConvInstances.Contains((Component)(object)componentsInChild))
+						{
+							Plugin.ConvInstances.Add((Component)(object)componentsInChild);
+						}
+					}
+				}
+			}
+			if (flag)
+			{
+				DialogHeadFollow._log.LogInfo((object)$"[dialog] binder tick: ct=ok inst={Plugin.ConvInstances.Count} (+{Plugin.ConvInstances.Count - count}) rectF={_rectF != null}");
+			}
+			foreach (Component convInstance in Plugin.ConvInstances)
+			{
+				if ((Object)(object)convInstance == (Object)null)
+				{
+					continue;
+				}
+				RectTransform val = (_rectF != null) ? (((FieldInfo)_rectF).GetValue(convInstance) as RectTransform) : null;
+				if ((Object)(object)val == (Object)null)
+				{
+					continue;
+				}
+				if (debugOn)
+				{
+					Canvas componentInParent = ((Component)val).GetComponentInParent<Canvas>();
+					object obj = Plugin.ResolveFieldOrProp(((object)convInstance).GetType(), convInstance, "rootCanvas");
+					Canvas val2 = (Canvas)((obj is Canvas) ? obj : null);
+					DialogHeadFollow._log.LogInfo((object)string.Format("[dialog] rect={0} parent={1} canvas={2} renderMode={3} worldPos={4} children={5} rootCanvasField={6}", ((Object)val).name, ((Object)(object)((Transform)val).parent != (Object)null) ? ((Object)((Transform)val).parent).name : "NULL", ((Object)(object)componentInParent != (Object)null) ? ((Object)componentInParent).name : "NULL", ((Object)(object)componentInParent != (Object)null) ? ((object)componentInParent.renderMode/*cast due to .constrained prefix*/).ToString() : "NULL", ((Transform)val).position, ((Transform)val).childCount, ((Object)(object)val2 != (Object)null) ? ((object)val2.renderMode/*cast due to .constrained prefix*/).ToString() : "NULL"));
+				}
+				if ((Object)(object)((Component)val).GetComponent<DialogHeadFollow>() == (Object)null)
+				{
+					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val);
+					if ((Object)(object)dialogHeadFollow != (Object)null)
+					{
+						dialogHeadFollow.ConvController = convInstance;
+					}
+					DialogHeadFollow._log.LogInfo((object)("[dialog] binder attached follower to conversationRect " + ((Object)val).name));
+				}
+			}
+		}
+	}
 }

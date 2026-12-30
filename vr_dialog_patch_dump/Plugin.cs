@@ -1,2302 +1,3160 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
 using BepInEx;
-using BepInEx.Logging;
-using HarmonyLib;
-using UnityEngine;
-using Il2CppInterop.Runtime.Injection;
-using UnityEngine.UI;
-using TMPro;
 using BepInEx.Configuration;
+using BepInEx.Core.Logging.Interpolation;
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using HarmonyLib;
+using Il2CppInterop.Runtime.Injection;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Il2CppSystem.Collections;
+using Microsoft.CodeAnalysis;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Logger = BepInEx.Logging.Logger;
+using Pointer = UnityEngine.InputSystem.Pointer;
+using IList = Il2CppSystem.Collections.IList;
+using Object = UnityEngine.Object;
 
+[assembly: CompilationRelaxations(8)]
+[assembly: RuntimeCompatibility(WrapNonExceptionThrows = true)]
+[assembly: Debuggable(DebuggableAttribute.DebuggingModes.IgnoreSymbolStoreSequencePoints)]
+[assembly: AssemblyCompany("LunarI18n")]
+[assembly: AssemblyConfiguration("Release")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyInformationalVersion("1.0.0+84fa8fc2f41d9be4256bfc6357df806604fbfb22")]
+[assembly: AssemblyProduct("LunarI18n")]
+[assembly: AssemblyTitle("LunarI18n")]
+[assembly: AssemblyVersion("1.0.0.0")]
+namespace Microsoft.CodeAnalysis
+{
+	[CompilerGenerated]
+	[Microsoft.CodeAnalysis.Embedded]
+	internal sealed class EmbeddedAttribute : Attribute
+	{
+	}
+}
 namespace LunarI18n
 {
-    // v2: before-render translation that survives the game's incremental text building.
-    //
-    // The game builds some texts incrementally: a horizontal typewriter sets growing
-    // prefixes ("池", "池袋", "池袋セ", …), and vertical text appends one <rotate=90>X</rotate>
-    // fragment per frame ONTO whatever the component currently holds (which, after our
-    // first-frame translation, is already EN). v1 only matched whole strings, so every
-    // incremental frame leaked JP and stayed vertical.
-    //
-    // v2 keeps per-instance state (last original JP + last value we set) and:
-    //  - append frames: candidate = lastJp + appendedChars; exact hit -> full EN;
-    //    prefix-of-key -> proportional EN prefix; over-append garbage -> keep last EN.
-    //  - fresh frames: exact hit -> EN; prefix-of-key -> proportional EN prefix;
-    //    unknown -> log MISS.
-    // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
-    // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.6.0")]
-    public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
-    {
-        internal static ManualLogSource Log;
-        internal static readonly Dictionary<string, string> Map = new Dictionary<string, string>();
-        internal static int hits, misses;
-
-        private const string PairPath = @"C:\Users\User\Desktop\Docker_Containers\lunar_i18n\catalog\FINAL_pairs.txt";
-        private const string CorpusPath = @"C:\Users\User\Desktop\Docker_Containers\lunar_i18n\work\runtime_corpus.txt";
-        private const string MissPath = @"C:\Users\User\Desktop\Docker_Containers\lunar_i18n\work\untranslated.txt";
-        private const string AuditPath = @"C:\Users\User\Desktop\Docker_Containers\lunar_i18n\work\render_audit.txt";
-
-        // per-instance state, keyed by GameObject instance id
-        private static readonly Dictionary<int, string> LastJp = new Dictionary<int, string>();
-        private static readonly Dictionary<int, string> LastSet = new Dictionary<int, string>();
-        private static readonly Dictionary<int, string> LastKey = new Dictionary<int, string>();
-        private static readonly Dictionary<int, string> PendingExact = new Dictionary<int, string>();
-        private static string ExpectedJp;   // full JP of the line the AC just entered (call-time identity)
-        private static string ExpectedJpLove;
-        private static string ExpectedKey;
-        // longest catalog key that is a prefix of an UNMAPPED identity with a
-        // <=3-char decorative tail (e.g. フッ / …N): enables proportional render
-        private static string IdentityTailKey;
-        private static readonly HashSet<int> Widened = new HashSet<int>();
-        private static readonly object CorpLock = new object();
-        private static int diagCount;
-
-        public override void Load()
-        {
-            Log = BepInEx.Logging.Logger.CreateLogSource("LunarI18n");
-            LoadPairs();
-            // IL2CPP class injection: AddComponent<T> on custom MonoBehaviours
-            // throws TypeInitializationException (MethodInfoStoreGeneric_AddComponent…)
-            // unless the managed types are registered with the class injector first.
-            try
-            {
-                ClassInjector.RegisterTypeInIl2Cpp<DialogHeadFollow>();
-                ClassInjector.RegisterTypeInIl2Cpp<DialogFollowBinder>();
-                Log.LogInfo("[dialog] custom components registered with IL2CPP");
-            }
-            catch (Exception e) { Log.LogWarning("[dialog] ClassInjector registration: " + e.Message); }
-
-            var h = new Harmony("lunar.i18n");
-            h.Patch(AccessTools.Method(typeof(Text), "set_text"),
-                prefix: new HarmonyMethod(typeof(Plugin), nameof(TranslateText)),
-                postfix: null);
-            h.Patch(AccessTools.Method(typeof(TMP_Text), "set_text"),
-                prefix: new HarmonyMethod(typeof(Plugin), nameof(TranslateText)),
-                postfix: null);
-            // baked-label sweep carrier: serialized m_text (scene-select headers etc.)
-            // never trips set_text; EncrypterCore.Update ticks every frame, so ride it
-            // with a throttled ScanTexts (~5 s) + a scene-load sweep.
-            try
-            {
-                var ecT = AccessTools.TypeByName("IKA9nt.Encrypter.EncrypterCore");
-                var ecUpd = ecT != null ? ecT.GetMethod("Update",
-                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                    | System.Reflection.BindingFlags.Instance) : null;
-                if (ecUpd != null) h.Patch(ecUpd, postfix: new HarmonyMethod(typeof(Plugin), nameof(SweepTickPost)));
-                // NOTE: SceneManager.sceneLoaded is an interop UnityAction<> FIELD here;
-                // method-group/lambda += fails to compile — the 5 s Update rider covers
-                // the first-display gap instead.
-            }
-            catch (System.Exception e) { Log.LogWarning("[i18n] sweep carrier patch err: " + e.Message); }
-
-            // VR dialog lazy head-follow (see DialogHeadFollow.cs / VR_DIALOG_PATCH.md)
-            DialogHeadFollow.Distance = Bind("dialog", "dialogDistance", 0.9f, "metres in front of camera").Value;
-            DialogHeadFollow.HeightBias = Bind("dialog", "dialogHeightBias", 0.05f, "lift above eye line").Value;
-            DialogHeadFollow.FollowK = Bind("dialog", "dialogFollowK", 6f, "exponential damping rate").Value;
-            DialogHeadFollow.ConeDeg = Bind("dialog", "dialogConeDeg", 35f, "lazy-follow cone half-angle").Value;
-            DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
-            DialogHeadFollow.DebugOn = Config.Bind("dialog", "dialogDebug", true,
-                "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;
-            ForceFollow = Config.Bind("dialog", "dialogForceFollow", false,
-                "desktop test: attach head-follow without the XR gate (follows Camera.main)").Value;
-            ForceWorldSpace = Config.Bind("dialog", "dialogWorldSpaceForce", false,
-                "desktop test: flip the conversation canvas to WorldSpace (mimics VR 6DOF); DISABLE for real gameplay").Value;
-            DebugFreeCam = Config.Bind("dialog", "debugFreeCam", false,
-                "desktop test: wire the game's FreeCamera onto Main Camera (Look/Move/Zoom actions)").Value;
-            _forceRoute2 = Config.Bind("route", "forceRoute2", false,
-                "route2_audit §C: write SCENARIO_ROUTE.ROUTE2 into GameDataStore.Route (no managed in-game writer exists; scenarios started after enabling pick the ConvRoute2 mirrors)");
-            _forceLove = Config.Bind("route", "forceLove", false,
-                "set every CharacterInfoManager HiroineInfo.Hate = LOVE; combined with forceRoute2 (or in-game hate) reaches *_love_route2");
-            Log.LogInfo("[route] toggles forceRoute2=" + _forceRoute2.Value + " forceLove=" + _forceLove.Value);
-            // independent 1Hz writer: scenario route is selected at StartScenario,
-            // BEFORE the first dialog tick — the flag must be live by then.
-            try
-            {
-                var timer = new System.Threading.Timer(_ => EnsureRouteStatic(), null, 1000, 1000);
-            }
-            catch { }
-            try
-            {
-                // expert review #2: make dev-time corpus collection opt-outable
-                _corpusOn = Config.Bind("logging", "corpusLogging", false,
-                    "buffered write of unique JP setter frames to work/runtime_corpus.txt (dev only)").Value;
-                _debugOn = Config.Bind("debug", "telemetry", false,
-                    "master switch for render_audit MISMATCH/STALL, miss files, [jp] tap and [identity] capture logs").Value;
-            }
-            catch { }
-            // never lose buffered corpus lines on shutdown (BasePlugin has no OnDestroy)
-            try { System.AppDomain.CurrentDomain.ProcessExit += (s, e) => FlushCorpus(); } catch { }
-            var convType = AccessTools.TypeByName("ConversationUIRectXController");
-            if (convType != null)
-            {
-                var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                          | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
-                var syncXR = convType.GetMethod("SyncToCharacterWorldXR", flags);
-                if (syncXR != null)
-                    h.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
-                var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
-                if (syncScreen != null)
-                    h.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
-                // CLAMP WELD: Validate re-pins the rect every frame; our postfix
-                // re-asserts box+text as one rigid unit as the last writer.
-                var valM = convType.GetMethod("Validate", flags);
-                if (valM != null)
-                    h.Patch(valM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ValidatePostfix)));
-                // register every controller instance at Start so the binder can find
-                // the rect without FindObjectOfType (IL2CPP Type interop friction)
-                var startM = convType.GetMethod("Start", flags);
-                if (startM != null)
-                    h.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost)));
-            }
-            // call-time line identity: ScenarioController.OnEventEnter(node) fires the moment
-            // a conversation node activates, before the typewriter trims the string
-            // VR scene-select debug tap: log hover/click events + pad presence.
-            // Each optional patch site is individually guarded: one Harmony param-name
-            // mismatch must never abort Load() — the OnEventEnter identity patch below
-            // would be skipped and every line would lose call-time identity.
-            try
-            {
-                var seType = AccessTools.TypeByName("SettingsElement");
-                if (seType != null)
-                {
-                    var dflags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                               | System.Reflection.BindingFlags.Instance;
-                    var onCl = seType.GetMethod("OnPointerClick", dflags);
-                    if (onCl != null) h.Patch(onCl, prefix: new HarmonyMethod(typeof(Plugin), nameof(VrClickLog)), postfix: null);
-                    var onEn = seType.GetMethod("OnPointerEnter", dflags);
-                    if (onEn != null) h.Patch(onEn, prefix: new HarmonyMethod(typeof(Plugin), nameof(VrEnterLog)), postfix: null);
-                }
-            }
-            catch (System.Exception e) { Log.LogWarning("[vrdbg] settings tap err " + e.Message); }
-            try
-            {
-                var aclType = AccessTools.TypeByName("AudioClipList");
-                if (aclType != null)
-                {
-                    var advM = aclType.GetMethod("AdvanceIndex", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    if (advM != null) h.Patch(advM, prefix: new HarmonyMethod(typeof(Plugin), nameof(VoiceAdvanceLog)), postfix: null);
-                }
-            }
-            catch (System.Exception e) { Log.LogWarning("[vrdbg] voice tap err " + e.Message); }
-            try
-            {
-                var btnClick = typeof(UnityEngine.UI.Button).GetMethod("OnPointerClick", dflags2());
-                if (btnClick != null) h.Patch(btnClick, prefix: new HarmonyMethod(typeof(Plugin), nameof(VrClickLog)), postfix: null);
-            }
-            catch (System.Exception e) { Log.LogWarning("[vrdbg] button tap err " + e.Message); }
-
-            // blanket tap: every pointer-click/enter handler in the game logs for VR debug
-            try
-            {
-                var ipc = AccessTools.TypeByName("UnityEngine.EventSystems.IPointerClickHandler");
-                var ipe = AccessTools.TypeByName("UnityEngine.EventSystems.IPointerEnterHandler");
-                if (ipc != null && ipe != null)
-                {
-                    foreach (var ty in AccessTools.GetTypesFromAssembly(typeof(UnityEngine.MonoBehaviour).Assembly))
-                    {
-                        if (ty == null || !ty.IsClass || ty.IsAbstract) continue;
-                        if (!ipc.IsAssignableFrom(ty)) continue;
-                        var mc = ty.GetMethod("OnPointerClick", dflags2());
-                        if (mc != null) h.Patch(mc, prefix: new HarmonyMethod(typeof(Plugin), nameof(VrClickLog)), postfix: null);
-                        if (ipe.IsAssignableFrom(ty))
-                        {
-                            var me = ty.GetMethod("OnPointerEnter", dflags2());
-                            if (me != null) h.Patch(me, prefix: new HarmonyMethod(typeof(Plugin), nameof(VrEnterLog)), postfix: null);
-                        }
-                    }
-                }
-            }
-            catch (System.Exception e) { Log.LogWarning("[vrdbg] blanket tap err " + e.Message); }
-
-            _harmony = h;
-            TryPatchIdentity();
-            TryPatchXrGate();
-            // Il2CppInterop type wrappers can lag plugin Load by seconds; retries are
-            // EVENT-DRIVEN (Load, every 10th set_text call, every ScanTexts pass) —
-            // runner installs the identity hook the instant the type resolves so even
-            // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
-            Log.LogInfo($"[build] v{BuildInfo.Version} git={BuildInfo.GitSha.Substring(0, 12)} built={BuildInfo.DateUtc}");
-            Log.LogInfo($"LunarI18n v{BuildInfo.Version} loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
-            // head-follow binder: attaches the follower straight onto conversationRect
-            // regardless of which vanilla path performs the one-shot placement
-            var binderGo = new GameObject("DialogFollowBinder");
-            UnityEngine.Object.DontDestroyOnLoad(binderGo);
-            binderGo.AddComponent<DialogFollowBinder>();
-        }
-
-        // Il2CppInterop generates game-type wrappers lazily: at plugin Load() time
-        // TypeByName("ScenarioController") can return null even though the type exists
-        // (global-metadata.dat has it). Install the identity patch best-effort here and
-        // RETRY from ScanTexts until it succeeds; log one detailed failure reason.
-        private static Harmony _harmony;
-        private static bool _identityFailureLogged = false;
-        internal static void TryPatchIdentity()
-        {
-            if (_identityHookPatched || _harmony == null) return;
-            try
-            {
-                var scenType = AccessTools.TypeByName("ScenarioController");
-                if (scenType == null)
-                {
-                    if (!_identityFailureLogged) { _identityFailureLogged = true; Log.LogWarning("[identity] ScenarioController type not resolvable yet — retrying"); }
-                    return;
-                }
-                var sflags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                           | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
-                var onEnter = scenType.GetMethod("OnEventEnter", sflags);
-                if (onEnter == null)
-                {
-                    // name-scan fallback (inheritance/visibility quirks) + diagnostics
-                    foreach (var m in scenType.GetMethods(sflags))
-                        if (m.Name == "OnEventEnter") { onEnter = m; break; }
-                }
-                if (onEnter == null)
-                {
-                    if (!_identityFailureLogged)
-                    {
-                        _identityFailureLogged = true;
-                        var names = new System.Text.StringBuilder();
-                        foreach (var m in scenType.GetMethods(sflags)) names.Append(m.Name).Append(' ');
-                        Log.LogWarning("[identity] OnEventEnter missing on " + scenType.FullName + "; methods: " + names);
-                    }
-                    return;
-                }
-                _harmony.Patch(onEnter, prefix: new HarmonyMethod(typeof(Plugin), nameof(EventEnterPrefix)), postfix: null);
-                _identityHookPatched = true;
-                Log.LogInfo("[identity] OnEventEnter patched (deferred install ok) on "
-                    + onEnter.DeclaringType.FullName + "::" + onEnter.Name);
-            }
-            catch (System.Exception e) { Log.LogWarning("[identity] patch retry err " + e.Message); }
-        }
-
-        private static DateTime _pairsLoaded;
-        private static void RefreshPairsIfChanged()
-        {
-            try
-            {
-                var mt = File.GetLastWriteTime(PairPath);
-                if (_pairsLoaded == default) _pairsLoaded = mt; // first call: snapshot, never reload
-                if (mt == _pairsLoaded) return;
-                _pairsLoaded = mt;
-                lock (Map) Map.Clear();
-                LoadPairs();
-                Log.LogInfo("[i18n] pairs reloaded: " + Map.Count + " entries");
-            }
-            catch (System.Exception e) { Log.LogWarning("[i18n] pairs reload err " + e.Message); }
-        }
-
-        private static void LoadPairs()
-        {
-            if (!File.Exists(PairPath)) { Log.LogWarning("pairs missing: " + PairPath); return; }
-            foreach (var line in File.ReadAllLines(PairPath, Encoding.UTF8))
-            {
-                if (string.IsNullOrWhiteSpace(line)) continue;
-                var parts = line.Split('\t');
-                if (parts.Length < 2) continue;
-                // strip literal \r escapes AND real \r so \r\n runtime strings match
-                // the collapsed \n keys (ch2-extra notes carry CRLF)
-                var jp = parts[0].Replace("\\r", "").Replace("\\n", "\n").Replace("\r", "");
-                var en = parts[1].Replace("\\r", "").Replace("\\n", "\n").Replace("\r", "");
-                // mixed line-ending notes: register the collapsed variant too
-                var jpN = jp.Replace("\r\n", "\n");
-                if (jpN != jp && !Map.ContainsKey(jpN)) Map[jpN] = en;
-                en = System.Text.RegularExpressions.Regex.Replace(en, @"\t[UDSE](?=\n|$)", "");
-                if (!Map.ContainsKey(jp)) Map[jp] = en;
-                // engine multi-line TMP strings carry \r\n; register that variant too
-                if (jp.Contains("\n") && !Map.ContainsKey(jp.Replace("\n", "\r\n")))
-                    Map[jp.Replace("\n", "\r\n")] = en;
-                // collapsed runtime form: some UI passes notes with newlines folded to spaces
-                var jpSp = System.Text.RegularExpressions.Regex.Replace(jp, @"\s+", " ");
-                if (jpSp != jp && !Map.ContainsKey(jpSp)) Map[jpSp] = en;
-                // alias without leading ellipsis so prefix matching can't steal
-                // What-line frames onto the WhatLove key
-                if (jp.StartsWith("…") || jp.StartsWith("…"))
-                {
-                    var alias = jp.TrimStart('…', '…');
-                    if (alias.Length > 1 && !Map.ContainsKey(alias)) Map[alias] = en;
-                    if (alias.Contains("\n") && !Map.ContainsKey(alias.Replace("\n", "\r\n")))
-                        Map[alias.Replace("\n", "\r\n")] = en;
-                }
-            }
-        }
-
-        private static bool IsNumericText(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return false;
-            foreach (char c in s)
-                if (!((c >= '0' && c <= '9') || c == '.' || c == '%' || c == '/' || c == ' ' || c == '-'))
-                    return false;
-            return true;
-        }
-
-        // Raw key-name glyphs for settings UI hints: O / P / ESC / R1 / LB …
-        // Short pure-ASCII tokens with at least one letter. JP keys are never ASCII,
-        // and EN typewriter slices reproduce identically via passthrough, so this is
-        // safe for both directions.
-        private static bool IsKeyGlyph(string s)
-        {
-            if (string.IsNullOrEmpty(s) || s.Length > 4) return false;
-            bool alpha = false;
-            foreach (char c in s)
-            {
-                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) alpha = true;
-                else if (!((c >= '0' && c <= '9') || c == ' ' || c == '-' || c == '+')) return false;
-            }
-            return alpha;
-        }
-
-        private static int InstId(object inst)
-        {
-            try { return ((UnityEngine.Object)inst).GetInstanceID(); } catch { return 0; }
-        }
-
-        private static string _expectedWhat = "";
-        private static void TranslateText(ref string __0, object __instance)
-        {
-            if (string.IsNullOrEmpty(__0)) return;
-            lock (CorpLock)
-            {
-                DumpCorpus(__0);
-            }
-
-            bool hadRotate = __0.IndexOf("<rotate=") >= 0 || __0.IndexOf("<voffset") >= 0;
-            string stripped = StripTags(__0);
-            // numeric/load-counter passthrough: "40"/"0" must never prefix-match a JP key
-            // (e.g. 0デバッグ表示の色 -> "Debug") and leak a stray EN word onto the screen.
-            if (IsNumericText(stripped)) { __0 = stripped; return; }
-            // key-glyph passthrough: settings-UI button hints (O / P / ESC / RT …) are
-            // raw key names — never JP keys — so they must pass through verbatim instead
-            // of fragment-matching into longer lines (the STOPS/VERTICAL nonsense).
-            if (IsKeyGlyph(stripped)) { __0 = stripped; return; }
-            // TMP native typewriter only sends the first frame to set_text; resolve
-            // 1-2 char candidates against the live node's full Conv.What/WhatLove string
-            int id = InstId(__instance);
-            string lastSet, lastJp, lastKey;
-            LastSet.TryGetValue(id, out lastSet);
-            LastJp.TryGetValue(id, out lastJp);
-            LastKey.TryGetValue(id, out lastKey);
-
-            string result = lastSet ?? stripped;
-            string frameKeyCand = null;
-            try
-            {
-            if (lastSet != null && lastJp != null)
-            {
-                string lastStripped = StripTags(lastSet);
-                if (stripped.Length >= lastStripped.Length && stripped.StartsWith(lastStripped))
-                {
-                    // incremental frame: game appended chars onto what we set last
-                    string appended = stripped.Substring(lastStripped.Length);
-                    // IDENTITY PIN: once this instance's key was chosen from the call-time
-                    // node identity, a garbled candidate (node-boundary reset with lastJp=""
-                    // + append-onto-old-EN produces a 1-char decoy like "す"->すき->"Like")
-                    // must never re-pick another key mid-line. The appended chars still
-                    // advance the reveal on the pinned key — fragments drive reveal, not identity.
-                    if (lastKey != null && ExpectedKey != null && lastKey == ExpectedKey)
-                    {
-                        // MID-LINE LOVE FLIP: the pin was chosen at node entry, when
-                        // AnimatorManager.Love was still false (it flips when the love
-                        // motion starts). The appended chars are the true new-line JP
-                        // prefix; once they prove the love variant (>=3 chars, love
-                        // prefix, base excluded) unpin and re-identity to the love line.
-                        string appC = appended.Replace("\r", "");
-                        string rawJp = ((lastJp ?? "") + appended).Replace("\r", "");
-                        bool flipOk = ExpectedJpLove != null && appC.Length >= 3
-                            && ExpectedJpLove.StartsWith(appC)
-                            && !(ExpectedJp != null && ExpectedJp.StartsWith(appC));
-                        // node-boundary hardening (§D4): even when the fresh appended
-                        // tail is too short, the accumulated raw JP outgrowing the base
-                        // line and prefixing the love half is provable love evidence.
-                        if (!flipOk && ExpectedJpLove != null && rawJp.Length >= 3
-                            && ExpectedJp.Length > 0 && rawJp.Length > ExpectedJp.Length
-                            && ExpectedJpLove.StartsWith(rawJp)
-                            && !(ExpectedJp != null && ExpectedJp.StartsWith(rawJp)))
-                            flipOk = true;
-                        if (appC.Length >= 3)
-                        {
-                            string fmsg = "[flip] appC=" + appC + " loveP=" + (ExpectedJpLove != null && ExpectedJpLove.StartsWith(appC))
-                                + " baseP=" + (ExpectedJp != null && ExpectedJp.StartsWith(appC)) + " -> " + flipOk;
-                            if (fmsg != _lastFlipDiag) { _lastFlipDiag = fmsg; Log.LogInfo(fmsg); }
-                        }
-                        string loveKey = flipOk
-                            ? (Map.ContainsKey(ExpectedJpLove) ? ExpectedJpLove : IdentityTailKey)
-                            : null;
-                        if (loveKey != null)
-                        {
-                            lastKey = ExpectedKey = loveKey;
-                            lastJp = appC;
-                            string lp = ProportionalFromKey(loveKey, appC);
-                            // §D2: bypass Monotonic — prev is the stalled base EN, so
-                            // clamping/word-align would freeze or truncate; the love
-                            // reveal restarts from its own line instead.
-                            result = lp ?? lastSet;
-                            hits++;
-                        }
-                        else
-                        {
-                        string pinnedJp = lastJp + appended;
-                        // divergence audit §D: the cap must follow the PINNED key's own
-                        // full JP line — clamping love-reveals at the base line length
-                        // truncated love EN proportionally (base never hits this).
-                        int cap = ExpectedJp != null ? ExpectedJp.Length : 0;
-                        if (lastKey != null && lastKey.Length > cap) cap = lastKey.Length;
-                        if (pinnedJp.Length > cap) pinnedJp = pinnedJp.Substring(0, cap);
-                        string ppin = ProportionalFromKey(ExpectedKey, pinnedJp);
-                        result = ppin != null ? Monotonic(StripTags(lastSet), ppin) : lastSet;
-                        lastJp = pinnedJp;
-                        hits++;
-                        }
-                    }
-                    else
-                    {
-                    string candidate = (lastJp + appended).Replace("\r", "");
-                    // line-switch contamination: the typewriter appends onto the EN we
-                    // returned, so on a new line the frame is EN_old + new-JP-chars.
-                    // When the naive candidate matches no known key/expected line, the
-                    // appended tail is the true new-line prefix — adopt it.
-                    if (!Map.ContainsKey(candidate) && BestPrefixKey(candidate) == null
-                        && !(ExpectedJp != null && ExpectedJp.StartsWith(candidate))
-                        && !(ExpectedJpLove != null && ExpectedJpLove.StartsWith(candidate))
-                        && appended.Length > 0
-                        && (Map.ContainsKey(appended) || BestPrefixKey(appended) != null
-                            || (ExpectedJp != null && ExpectedJp.StartsWith(appended))))
-                    {
-                        candidate = appended;
-                    }
-                    frameKeyCand = candidate;
-                    // typing path: a longer key that the candidate still prefixes must win,
-                    // so fragment keys (splash-style) can't exact-match mid-render and swap phrasing
-                    // call-time identity: if the AC node we just entered still prefixes the
-                    // candidate, render that key's EN from frame 0 (correct variant, no guess)
-                    string primary = ExpectedJp != null && ExpectedJp.StartsWith(candidate) ? ExpectedJp
-                                   : (ExpectedJpLove != null && ExpectedJpLove.StartsWith(candidate) ? ExpectedJpLove : null);
-                    if (primary != null)
-                    {
-                        if (!Map.ContainsKey(primary))
-                        {
-                            // Expert rule #1: the positively identified FULL line has no
-                            // catalog entry. Even a mapped intermediate key must not steal
-                            // the compatible fragment — stay Japanese while compatible,
-                            // unless the identity is a mapped core + small tail.
-                            string tpref = IdentityTailKey != null
-                                ? ProportionalFromKey(IdentityTailKey, candidate) : null;
-                            result = tpref ?? candidate;
-                            lastJp = candidate;
-                            hits++;
-                        }
-                        else
-                        {
-                        // divergence audit: when the candidate provably matches the LOVE
-                        // half, the love key wins over the call-time base ExpectedKey.
-                        string ek = (primary != null && primary == ExpectedJpLove)
-                            ? primary
-                            : (ExpectedKey ?? primary);
-                        // re-key: the pinned key changed (usually the previous frame-0 guess
-                        // was a decoy prefix key like 本指名待ってます♪ stealing 本日は…). Take the
-                        // new key's EN directly instead of Monotonic-locking onto the wrong
-                        // old phrasing, which diverges at char 0 and freezes forever.
-                        bool rekey = lastKey != null && ek != null && lastKey != ek;
-                        lastKey = ek;
-                        LastKey[id] = ek;
-                        string pref = ProportionalFromKey(ek, candidate);
-                        if (pref == null)
-                        {
-                            // Expert rule #1: ek resolved to an UNMAPPED key (the positively
-                            // identified full line has no catalog entry) — keep the compatible
-                            // fragment Japanese; never fall through to unrelated shorter keys.
-                            result = candidate;
-                        }
-                        else
-                            result = rekey ? pref : Monotonic(StripTags(lastSet), pref);
-                        lastJp = candidate;
-                        hits++;
-                        }
-                    }
-                    else
-                    {
-                    string longer = BestPrefixKey(candidate);
-                    // completion hysteresis: an exact hit only settles when the same
-                    // string is held across frames (typewriter done), so mid-render
-                    // fragment/variant keys can't swap phrasing
-                    bool exactHere = Map.ContainsKey(candidate);
-                    string settled = null;
-                    string pend;
-                    if (exactHere)
-                    {
-                        if (PendingExact.TryGetValue(id, out pend) && pend == candidate)
-                            settled = TranslateOne(candidate);
-                        else
-                            PendingExact[id] = candidate;
-                    }
-                    else PendingExact.Remove(id);
-
-                    if (settled != null) { result = settled; lastJp = candidate; hits++; lastKey = candidate; }
-                    else if (longer != null)
-                    {
-                        // re-key correction (same class as primary/pinned): a decoy prefix
-                        // key losing to the true completion must not freeze the old phrasing
-                        bool rekey2 = lastKey != null && longer != lastKey;
-                        lastKey = longer;
-                        LastKey[id] = longer;
-                        string lpref = ProportionalFromKey(longer, candidate);
-                        result = rekey2 ? lpref : Monotonic(StripTags(lastSet), lpref);
-                        lastJp = candidate;
-                        hits++;
-                    }
-                    else if (exactHere) { result = TranslateOne(candidate); lastJp = candidate; hits++; lastKey = candidate; }
-                    else
-                    {
-                        // pinned key: never re-guess mid-line; only re-pick when the candidate
-                        // diverges from the pinned key (new/edited line)
-                        bool pinnedOk = lastKey != null
-                            && candidate.Length <= lastKey.Length
-                            && lastKey.StartsWith(candidate);
-                        string prevKey = lastKey;
-                        if (!pinnedOk)
-                        {
-                            lastKey = BestPrefixKey(candidate);
-                            if (lastKey != null) LastKey[id] = lastKey;
-                        }
-                        if (lastKey != null)
-                        {
-                            // re-pin correction: swapping the pinned key must not freeze on the
-                            // old key's phrasing (diverges at char 0 under Monotonic)
-                            bool repin = prevKey != null && lastKey != prevKey;
-                            string ppref = ProportionalFromKey(lastKey, candidate);
-                            result = repin ? ppref : Monotonic(StripTags(lastSet), ppref);
-                            lastJp = candidate; hits++;
-                        }
-                        else { result = lastSet; } // over-append garbage: keep last EN, drop JP chars
-                    }
-                    }
-                    }
-                }
-                else
-                {
-                    result = FreshTranslate(stripped, ref lastJp, ref hadRotate, ref lastKey);
-                }
-            }
-            else
-            {
-                result = FreshTranslate(stripped, ref lastJp, ref hadRotate, ref lastKey);
-            }
-            }
-            catch { /* never let a translation edge case kill the setter */ }
-
-            result = StripStrayCJK(result);
-            // empty-result edge: a re-set identical frame slices proportional to "",
-            // which the engine can read as "line finished/skipped" and reset voice
-            if (string.IsNullOrEmpty(result)) result = lastSet ?? stripped;
-            __0 = result;
-            if (!_identityHookPatched && ++patchTryCounter % 10 == 0) TryPatchIdentity();
-            // dialog hooks use the SAME lazy-retry cadence as the identity patch
-            if (!_convHooksPatched && ++_convTryCounter % 10 == 0) TryPatchConvHooks();
-            // XR gate: flip GameDataStore.ExtraPatch_XR (bundle may be absent / late)
-            if (!_xrGateDone) EnsureXrFlag();
-            EnsureRouteFlags();
-            // carrier-independent VR follow: the setter tick is proven to run per frame
-            try { DialogFollowBinder.Poll(); } catch (Exception e) { DiagErr("Poll", e); }
-            try { DialogFollowBinder.PollMaintenance(); } catch (Exception e) { DiagErr("PollM", e); }
-            try { DialogHeadFollow.Pump(0.016f, "setter"); } catch (Exception e) { DiagErr("Pump", e); }
-            if (++scanCounter % 120 == 0) ScanTexts();
-            if (++padCounter % 240 == 0) EnsureVrPads();
-            if (++convCounter >= 600) { convCounter = 0; LogConvState(); }
-            AuditRender(id, stripped, frameKeyCand, lastSet, result);
-            LastSet[id] = result;
-            LastJp[id] = lastJp;
-            if (lastKey != null) LastKey[id] = lastKey; else LastKey.Remove(id);
-            if (hadRotate && result.IndexOf("<rotate=") < 0) UnrotateAndWiden(__instance);
-            Diag(__instance, __0);
-        }
-
-        // render audit: machine-readable telemetry for offline refinement (work\render_audit.txt)
-        // MISMATCH = full JP string presented but rendered EN != map EN (wrong/frozen/truncated).
-        // STALL = JP kept growing for 10 consecutive frames while the render held (the
-        // classic Monotonic/prefix-lock signature). Parse this file after a test run.
-        private static readonly Dictionary<int, int> StallCount = new Dictionary<int, int>();
-        private static readonly HashSet<string> AuditedKeys = new HashSet<string>();
-        private static int _auditLogBudget = 12;
-        private static void AuditRender(int id, string inputJp, string candidate, string prevSet, string result)
-        {
-            try
-            {
-                if (Map.TryGetValue(inputJp, out var want))
-                {
-                    string k = "M|" + id + "|" + inputJp;
-                    if (result != want && AuditedKeys.Add(k))
-                    {
-                        if (_auditLogBudget-- > 0)
-                            Log.LogWarning("[audit] MISMATCH id=" + id + " in=" + inputJp.Substring(0, Math.Min(18, inputJp.Length))
-                                + " got-head=" + (result ?? "").Substring(0, Math.Min(18, (result ?? "").Length)));
-                        if (_debugOn)
-                        lock (CorpLock) { File.AppendAllText(AuditPath,
-                            "MISMATCH\tid=" + id
-                            + "\tin=" + inputJp.Replace("\n", "\\n").Replace("\r", "\\r")
-                            + "\twant=" + want.Replace("\n", "\\n").Replace("\r", "\\r")
-                            + "\tgot=" + (result ?? "").Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8); }
-                    }
-                }
-                if (candidate != null && prevSet != null && result == prevSet
-                    && candidate.Length > StripTags(prevSet).Length)
-                {
-                    int n = StallCount.TryGetValue(id, out var c) ? c + 1 : 1;
-                    StallCount[id] = n;
-                    if (n == 1 && _auditLogBudget-- > 0)
-                        Log.LogInfo("[audit] STALL id=" + id + " cand=" + candidate.Substring(0, Math.Min(24, candidate.Length)));
-                    if (_debugOn && n == 10)
-                    {
-                        string k2 = "S|" + id + "|" + candidate;
-                        if (AuditedKeys.Add(k2))
-                            lock (CorpLock) { File.AppendAllText(AuditPath,
-                                "STALL\tid=" + id
-                                + "\tcand=" + candidate.Replace("\n", "\\n").Replace("\r", "\\r")
-                                + "\theld=" + prevSet.Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8); }
-                    }
-                }
-                else StallCount[id] = 0;
-            }
-            catch { }
-        }
-
-        // remove CJK chars that landed inside an EN line (mid-string vertical inserts)
-        private static string StripStrayCJK(string s)
-        {
-            if (s == null || s.Length < 2) return s;
-            var sb = new System.Text.StringBuilder(s.Length);
-            for (int i = 0; i < s.Length; i++)
-            {
-                char c = s[i];
-                bool isCJK = c >= '\u3040' && c <= '\u9fff';
-                if (isCJK)
-                {
-                    char prev = i > 0 ? s[i - 1] : '\0';
-                    char next = i + 1 < s.Length ? s[i + 1] : '\0';
-                    bool asciiPrev = prev != '\0' && prev < 128 && prev != '\n' && prev != '\r';
-                    bool asciiNext = next != '\0' && next < 128 && next != '\n' && next != '\r';
-                    if (asciiPrev && asciiNext) continue; // stray JP inside EN
-                }
-                sb.Append(c);
-            }
-            return sb.ToString();
-        }
-
-        // deterministic prefix pick: TIGHTEST strictly-longer key starting with s
-        // (nearest completion wins, so prefix-family variants don't borrow each other's phrasing)
-        private static string BestPrefixKey(string s)
-        {
-            string bestKey = null, bestEn = null;
-            // two passes: prefer keys whose EN isn't a decorative leading "…",
-            // so ellipsis-styled keys can't steal frames and dump "…" on screen
-            foreach (var kv in Map)
-            {
-                if (kv.Value != null && kv.Value.StartsWith("…")) continue;
-                if (kv.Key.Length > s.Length && kv.Key.StartsWith(s)
-                    && (bestKey == null || kv.Key.Length < bestKey.Length
-                        || (kv.Key.Length == bestKey.Length && string.CompareOrdinal(kv.Key, bestKey) < 0)))
-                { bestKey = kv.Key; bestEn = kv.Value; }
-            }
-            if (bestKey != null) return bestKey;
-            foreach (var kv in Map)
-            {
-                if (kv.Key.Length > s.Length && kv.Key.StartsWith(s)
-                    && (bestKey == null || kv.Key.Length < bestKey.Length
-                        || (kv.Key.Length == bestKey.Length && string.CompareOrdinal(kv.Key, bestKey) < 0)))
-                { bestKey = kv.Key; }
-            }
-            return bestKey;
-        }
-
-        // monotonic render: never rephrase mid-line; roll a divergent new EN back to the
-        // last word boundary it shares with what's already on screen (stall, then extend)
-        private static string Monotonic(string prev, string next)
-        {
-            if (string.IsNullOrEmpty(prev) || string.IsNullOrEmpty(next)) return next;
-            int i = 0, m = Math.Min(prev.Length, next.Length);
-            while (i < m && prev[i] == next[i]) i++;
-            // pure extension: prev is fully contained as a prefix of next (no divergence).
-            // Without this, a 1-char decorative prev ("…") whose EN also starts with "…"
-            // could never grow past the shared char — the i<2 rule froze the line.
-            if (i >= prev.Length) return next;
-            if (i < 2) return prev;                 // diverged at word 1: hold the old EN, settle handles the rest
-            if (i > 0 && i < next.Length && next[i - 1] != ' ')
-            {
-                int sp = next.LastIndexOf(' ', Math.Min(i, next.Length - 1));
-                if (sp > 2) i = sp;                 // word-align the shared prefix
-            }
-            return next.Substring(0, Math.Min(i, next.Length));
-        }
-
-        private static string ProportionalFromKey(string key, string s)
-        {
-            string en = Map.TryGetValue(key, out var e) ? e : null;
-            if (en == null || string.IsNullOrEmpty(s)) return null;
-            int n = (int)Math.Round(s.Length * (double)en.Length / key.Length);
-            if (n < 1) n = 1;
-            if (n > en.Length) n = en.Length;
-            // completed frame: the whole candidate has arrived — never word-snap BACK
-            // and drop the final words (e.g. "…blowjob-only " losing "course.")
-            if (n >= en.Length) return en;
-            int snap = -1;
-            for (int d = 0; d < 14 && snap < 0; d++)
-                foreach (int t in new[] { n + d, n - d })
-                    if (t > 0 && t <= en.Length && en[t - 1] == ' ') { snap = t; break; }
-            // no word boundary in reach: EN is symbolic/spaceless ("……Nn", "…Tch.").
-            // Snap to the nearest letter-run boundary instead of slicing mid-word
-            // ("……N" leaks a stray N); fall back to the full EN when there is none.
-            if (snap < 0)
-            {
-                int best = -1, bestD = int.MaxValue;
-                for (int t = 1; t < en.Length; t++)
-                {
-                    bool a = IsLetter(en[t - 1]), b = IsLetter(en[t]);
-                    if (a != b)
-                    {
-                        int d = Math.Abs(t - n);
-                        if (d < bestD) { bestD = d; best = t; }
-                    }
-                }
-                if (best >= 0) n = best; else return en;
-            }
-            else n = snap;
-            return en.Substring(0, n);
-        }
-
-        private static bool IsLetter(char c)
-        {
-            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
-        }
-
-        private static string FreshTranslate(string stripped, ref string lastJp, ref bool hadRotate, ref string lastKey)
-        {
-            // The FULL line decides translation identity — never a fragment. When the
-            // live conversation node strictly extends the incoming frame, render its key
-            // proportionally from frame 0 (exact-fragment hits like 本指名待ってます♪ or
-            // standalone … would otherwise win and lock that phrasing in). A frame that
-            // IS the full node line, or a standalone line whose own node is that short
-            // (e.g. …), falls through to the exact lookup below.
-            // A frame that IS a complete catalog key is never a fragment of the stale
-            // node line — exact lookup must win even when ExpectedJp still starts with
-            // it (01:12 case: scene-select 解放条件 gated by a leftover longer node →
-            // silent JP, no LogMiss, because the gate returns before TranslateOne).
-            if (ExpectedJp != null && !Map.ContainsKey(stripped)
-                && ExpectedJp.Length > stripped.Length && ExpectedJp.StartsWith(stripped))
-            {
-                if (ExpectedKey != null)
-                {
-                    string ipref = ProportionalFromKey(ExpectedKey, stripped);
-                    if (ipref != null) { lastJp = stripped; lastKey = ExpectedKey; hits++; return ipref; }
-                }
-                else if (IdentityTailKey != null)
-                {
-                    // identity = catalog core + small decorative tail: render the core
-                    // key proportionally across the whole line so the tail is covered.
-                    string tpref = ProportionalFromKey(IdentityTailKey, stripped);
-                    if (tpref != null) { lastJp = stripped; lastKey = IdentityTailKey; hits++; return tpref; }
-                    lastJp = stripped;
-                    return stripped;
-                }
-                else
-                {
-                    // Expert rule: the FULL line is positively identified but UNMAPPED
-                    // (big unmapped remainder). An unrelated shorter catalog entry must
-                    // never translate it while the fragment stays compatible — leave JP.
-                    lastJp = stripped;
-                    return stripped;
-                }
-            }
-            string t = TranslateOne(stripped);
-            if (t != null) { lastJp = stripped; hits++; lastKey = stripped; return t; }
-            lastKey = BestPrefixKey(stripped);
-            string pref = lastKey != null ? ProportionalFromKey(lastKey, stripped) : null;  // proportional: static splash JP that is
-            if (pref != null) { lastJp = stripped; hits++; return pref; }   // a prefix of a longer key must not get the FULL EN
-            string hp = EnPrefixStrip(stripped);
-            if (hp != null) { lastJp = stripped; hits++; return hp; }
-            misses++;
-            LogMiss(stripped);
-            lastJp = stripped;
-            return stripped;
-        }
-
-        // hybrid fix: the vertical component appends JP chars ONTO the EN we already set,
-        // producing "<EN prefix><JP suffix>". If the string begins with a known EN value and
-        // the remainder is Japanese, collapse back to that EN value (never show the mix).
-        private static string EnPrefixStrip(string s)
-        {
-            string best = null; int bestLen = 0;
-            foreach (var kv in Map)
-            {
-                string en = kv.Value;
-                if (en.Length < 2) continue;
-                int L = 0;
-                int m = Math.Min(s.Length, en.Length);
-                while (L < m && s[L] == en[L]) L++;
-                if (L < 2) continue;                 // need a real EN prefix
-                if (L >= s.Length) continue;         // s is just the EN, nothing leaked
-                string tail = s.Substring(L);
-                if (!HasJp(tail)) continue;          // tail must be the leaked JP
-                if (L > bestLen) { bestLen = L; best = s.Substring(0, L); }
-            }
-            return best;
-        }
-
-        private static bool HasJp(string s)
-        {
-            for (int i = 0; i < s.Length; i++)
-            {
-                char c = s[i];
-                if (c >= 0x3040 && c <= 0x30ff) return true;   // kana
-                if (c >= 0x4e00 && c <= 0x9fff) return true;   // kanji
-            }
-            return false;
-        }
-
-        // exact -> tag-stripped exact -> per-line (multi-line values, \r trimmed)
-        private static readonly System.Text.StringBuilder _log = new System.Text.StringBuilder();
-        private static string _logPath = System.IO.Path.Combine(
-            System.IO.Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? ".",
-            "..", "..", "..", "lunar_i18n", "work", "match_log.txt");
-        private static int _logCount = 0;
-        private static readonly System.Collections.Generic.HashSet<string> _seenCorpus = new System.Collections.Generic.HashSet<string>();
-        // Batched corpus I/O (expert review #2): unique strings only, buffered and
-        // flushed on a count/time threshold instead of one AppendAllText per typewriter
-        // frame. Incremental fragments are derivable from completed lines anyway.
-        private static readonly System.Collections.Generic.List<string> _corpusPending = new System.Collections.Generic.List<string>();
-        private static System.DateTime _corpusLastFlush = System.DateTime.UtcNow;
-        private const int CorpusFlushCount = 64;
-        private static bool _corpusOn = false;
-        private static bool _debugOn = false;
-
-        private static void DumpCorpus(string s)
-        {
-            if (!_corpusOn || string.IsNullOrEmpty(s)) return;
-            bool isNew;
-            try
-            {
-                lock (CorpLock)
-                {
-                    isNew = _seenCorpus.Add(s);
-                    if (isNew)
-                    {
-                        _corpusPending.Add(s);
-                        var now = System.DateTime.UtcNow;
-                        if (_corpusPending.Count >= CorpusFlushCount
-                            || (now - _corpusLastFlush).TotalSeconds >= 2.0)
-                            FlushCorpusLocked();
-                    }
-                }
-            }
-            catch { return; }
-            if (!isNew) return;
-            // terminal tap: unique multi-char JP lines, so LogOutput.log shows true dialog order
-            string clean = StripTags(s);
-            if (_debugOn && clean.Length > 2 && HasJp(clean))
-                try { Log.LogInfo("[jp] " + clean.Replace("\n", " | ").Replace("\r", "")); } catch { }
-        }
-
-        private static void FlushCorpus()
-        {
-            try { lock (CorpLock) FlushCorpusLocked(); } catch { }
-        }
-
-        private static void FlushCorpusLocked()
-        {
-            if (_corpusPending.Count == 0) return;
-            try
-            {
-                var sb = new System.Text.StringBuilder();
-                foreach (var s in _corpusPending)
-                    sb.Append(s.Replace("\n", "\\n").Replace("\r", "\\r")).Append('\n');
-                File.AppendAllText(CorpusPath, sb.ToString(), Encoding.UTF8);
-            }
-            catch { }
-            _corpusPending.Clear();
-            _corpusLastFlush = System.DateTime.UtcNow;
-        }
-        private static void LogMatch(string a, string b)
-        {
-            _log.Append("IN: ").Append(a.Replace("\n", "\\n")).Append("\nOUT: ").Append(b.Replace("\n", "\\n")).Append("\n---\n");
-            if (++_logCount % 10 == 0) FlushLog();
-        }
-        public static void FlushLog()
-        {
-            try { System.IO.File.AppendAllText(_logPath, _log.ToString()); _log.Clear(); } catch { }
-        }
-        private static int patchTryCounter = 0;
-        internal static bool ForceFollow;
-        internal static bool ForceWorldSpace;
-
-        // CLAMP WELD last-writer hook (ported verbatim from locked snapshot_94_opt):
-        // the game's Validate re-pins the rect every frame; re-assert box+text as
-        // one rigid unit AFTER it so welded visuals can never lag the frame.
-        private static System.Reflection.MemberInfo _vfRectM;
-        private static readonly System.Collections.Generic.Dictionary<int, DialogHeadFollow> _vfCache =
-            new System.Collections.Generic.Dictionary<int, DialogHeadFollow>();
-        private static void ValidatePostfix(Component __instance)
-        {
-            try
-            {
-                if (__instance == null) return;
-                if (_vfRectM == null)
-                {
-                    var ty = __instance.GetType();
-                    var fl = ty.GetField("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                    if (fl != null) _vfRectM = fl;
-                    else
-                    {
-                        var pr = ty.GetProperty("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                        if (pr != null) _vfRectM = pr;
-                    }
-                }
-                object val = null;
-                if (_vfRectM is System.Reflection.FieldInfo fi) val = fi.GetValue(__instance);
-                else if (_vfRectM is System.Reflection.PropertyInfo pi) val = pi.GetValue(__instance);
-                var rt = val as RectTransform;
-                if (rt == null) return;
-                DialogHeadFollow f;
-                int id = rt.gameObject.GetInstanceID();
-                if (!_vfCache.TryGetValue(id, out f) || f == null)
-                {
-                    f = rt.GetComponent<DialogHeadFollow>();
-                    if (f != null) _vfCache[id] = f;
-                }
-                if (f != null) f.ReapplyPose();
-            }
-            catch { }
-        }
-        internal static bool DebugFreeCam;
-        private static bool _camInit;
-        private static bool _camActive;   // opt-in: cursor stays free until ` is pressed
-        private static float _camYaw, _camPitch;
-        private static long _camLastMs;
-
-        // Desktop test camera: pure transform math driven from the EncrypterCore.Update
-        // postfix (the only proven per-frame carrier; Time.* is dead in DMD trampolines,
-        // so dt comes from the wall clock). WASD + Q/E, mouse look, Shift turbo.
-        // If the build disabled the legacy Input Manager this silently does nothing —
-        // the init log line reports mouse presence so we can tell.
-        internal static void TestFreeCamTick()
-        {
-            if (!DebugFreeCam) return;
-            var cam = Camera.main;
-            if (cam == null) return;
-            var tr = cam.transform;
-            // New Input System direct device reads — the legacy Input Manager is
-            // disabled in this build (10:14 run: no activation line ever printed).
-            var kb = UnityEngine.InputSystem.Keyboard.current;
-            var ms = UnityEngine.InputSystem.Mouse.current;
-            // ` toggles: OFF by default so menus/scene-select keep their cursor
-            bool toggle = kb != null && kb.backquoteKey.wasPressedThisFrame;
-            if (toggle)
-            {
-                _camActive = !_camActive;
-                Cursor.lockState = _camActive ? CursorLockMode.Locked : CursorLockMode.None;
-                Cursor.visible = !_camActive;
-                if (_camActive)
-                {
-                    _camYaw = tr.eulerAngles.y; _camPitch = tr.eulerAngles.x;
-                    _camLastMs = DialogHeadFollow.Ms();
-                    if (!_camInit)
-                    {
-                        _camInit = true;
-                        Log.LogInfo("[freecam] test cam ON: WASD+QE move, mouse look, Shift turbo, ` off (kb="
-                            + (kb != null) + " mouse=" + (ms != null) + ")");
-                    }
-                }
-            }
-            if (!_camActive || kb == null) return;
-            long now = DialogHeadFollow.Ms();
-            float dt = Mathf.Clamp((now - _camLastMs) / 1000f, 0f, 0.1f);
-            _camLastMs = now;
-            if (Cursor.lockState == CursorLockMode.Locked && ms != null)
-            {
-                Vector2 d = ms.delta.ReadValue();
-                if (d.x != 0f || d.y != 0f)
-                {
-                    _camYaw += d.x * 0.12f;
-                    _camPitch = Mathf.Clamp(_camPitch - d.y * 0.12f, -85f, 85f);
-                    tr.rotation = Quaternion.Euler(_camPitch, _camYaw, 0f);
-                }
-            }
-            float sp = (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) ? 9f : 3.5f;
-            Vector3 dir = Vector3.zero;
-            if (kb.wKey.isPressed) dir += tr.forward;
-            if (kb.sKey.isPressed) dir -= tr.forward;
-            if (kb.dKey.isPressed) dir += tr.right;
-            if (kb.aKey.isPressed) dir -= tr.right;
-            if (kb.eKey.isPressed) dir += Vector3.up;
-            if (kb.qKey.isPressed) dir -= Vector3.up;
-            if (dir.sqrMagnitude > 0.0001f) tr.position += dir.normalized * sp * dt;
-        }
-
-        private static int scanCounter = 0;
-        private static long _lastSweepMs;
-        private static int _sweepTick;
-        // throttled baked-label sweep rider on EncrypterCore.Update (~5 s min gap)
-        private static void SweepTickPost()
-        {
-            try
-            {
-                TestFreeCamTick();
-                if (++_sweepTick % 60 != 0) return;
-                long now = DialogHeadFollow.Ms();
-                if (now - _lastSweepMs < 5000) return;
-                _lastSweepMs = now;
-                ScanTexts();
-            }
-            catch { }
-        }
-        private static readonly System.Collections.Generic.HashSet<string> _seenText = new System.Collections.Generic.HashSet<string>();
-        // baked-label pass: serialized m_text (settings/menu labels) never trips the
-        // runtime setters, so sweep live texts and swap any JP hit through the Map
-        private static void ScanTexts()
-        {
-            RefreshPairsIfChanged();
-            if (!_identityHookPatched) TryPatchIdentity();
-            foreach (var t in UnityEngine.Resources.FindObjectsOfTypeAll<Text>())
-            {
-                string s = t.text;
-                if (string.IsNullOrEmpty(s) || !HasJp(s)) continue;
-                DumpCorpus(s);
-                string en = MapTranslate(s);
-                if (en != null && en != s) t.text = en;
-                else if (s.IndexOf('\n') < 0 && _seenText.Add(s)) LogMatch(s, s);
-            }
-            foreach (var t in UnityEngine.Resources.FindObjectsOfTypeAll<TMPro.TMP_Text>())
-            {
-                string s = t.text;
-                if (string.IsNullOrEmpty(s) || !HasJp(s)) continue;
-                DumpCorpus(s);
-                string en = MapTranslate(s);
-                if (en != null && en != s) t.text = en;
-                else if (s.IndexOf('\n') < 0 && _seenText.Add(s)) LogMatch(s, s);
-            }
-        }
-
-        private static string MapTranslate(string s)
-        {
-            string en;
-            if (Map.TryGetValue(s, out en)) return en;
-            string stripped = StripTags(s);
-            if (stripped != s && Map.TryGetValue(stripped, out en)) return en;
-            if (s.IndexOf('\n') < 0) return null;
-            // multi-line: translate each JP line, keep layout
-            var raw = s.Split('\n');
-            var sb = new System.Text.StringBuilder();
-            bool any = false;
-            for (int i = 0; i < raw.Length; i++)
-            {
-                string piece = raw[i];
-                string pe = MapTranslateLine(piece);
-                if (pe != null) { any = true; pe = pe; }
-                else pe = piece;
-                if (i > 0) sb.Append('\n');
-                sb.Append(pe);
-            }
-            return any ? sb.ToString() : null;
-        }
-
-        private static string MapTranslateLine(string piece)
-        {
-            string en;
-            if (Map.TryGetValue(piece, out en)) return en;
-            string stripped = StripTags(piece);
-            if (stripped != piece && Map.TryGetValue(stripped, out en)) return en;
-            return null;
-        }
-
-        private static System.Reflection.BindingFlags dflags2()
-        {
-            return System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                 | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
-        }
-
-        private static readonly System.Collections.Generic.HashSet<string> _voiceCallers = new System.Collections.Generic.HashSet<string>();
-        private static void VoiceAdvanceLog()
-        {
-            try
-            {
-                var st = new System.Diagnostics.StackTrace(2, false);
-                if (st.FrameCount > 1)
-                {
-                    var f = st.GetFrame(1);
-                    var mi = f != null ? f.GetMethod() : null;
-                    string caller = mi != null ? (mi.DeclaringType != null ? mi.DeclaringType.Name : "?") + "." + mi.Name : "?";
-                    if (_debugOn && _voiceCallers.Add(caller)) Log.LogInfo("[vrdbg] voiceAdvance caller=" + caller);
-                }
-            }
-            catch { }
-        }
-
-        // NB: the second parameter name MUST match the target methods' parameter
-        // (PointerEventData eventData) or Harmony throws "Parameter not found" and
-        // aborts the whole patch pass — which used to kill the OnEventEnter identity hook.
-        private static void VrClickLog(object __0, object eventData)
-        {
-            try
-            {
-                var comp = __0 as UnityEngine.Component;
-                var go = (comp != null ? comp.gameObject : null) ?? GetPointerEnter(eventData);
-                string name = go != null ? FullPath(go.transform) : "?";
-                string pad = go != null && go.transform.Find("VRPad") != null ? "pad=Y" : "pad=N";
-                if (_debugOn) Log.LogInfo("[vrdbg] CLICK " + name + " " + pad);
-            }
-            catch (System.Exception e) { Log.LogWarning("[vrdbg] clicklog err " + e.Message); }
-        }
-
-        private static void VrEnterLog(object __0, object eventData)
-        {
-            try
-            {
-                var comp = __0 as UnityEngine.Component;
-                var go = comp != null ? comp.gameObject : GetPointerEnter(eventData);
-                if (_debugOn && go != null) Log.LogInfo("[vrdbg] ENTER " + FullPath(go.transform));
-            }
-            catch { }
-        }
-
-        private static UnityEngine.GameObject GetPointerEnter(object pe)
-        {
-            try
-            {
-                var pi = pe.GetType().GetProperty("pointerEnter");
-                return pi != null ? pi.GetValue(pe) as UnityEngine.GameObject : null;
-            }
-            catch { return null; }
-        }
-
-        private static string FullPath(UnityEngine.Transform t)
-        {
-            var s = t.name;
-            while (t.parent != null) { t = t.parent; s = t.name + "/" + s; }
-            return s;
-        }
-
-        private static bool CompatibleJp(string a, string b)
-        {
-            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return true;
-            if (a.StartsWith(b) || b.StartsWith(a)) return true;
-            int n = Math.Min(2, Math.Min(a.Length, b.Length));
-            return a.Substring(0, n) == b.Substring(0, n);
-        }
-
-        private static int _lastConvScan;
-        private static string _lastRouteSig = "";
-        private static bool _routeSaysLove = false;
-        private static void PollRouteLove()
-        {
-            try
-            {
-                var gds = AccessTools.TypeByName("GameDataStore");
-                if (gds == null) return;
-                var routeF = gds.GetField("Route", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-                var nameF = gds.GetField("ScenarioName", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-                object route = routeF != null ? routeF.GetValue(null) : null;
-                string scen = nameF != null ? (nameF.GetValue(null) as string) : "";
-                bool love = false; string loveNode = "";
-                var amT = AccessTools.TypeByName("AnimatorManager");
-                if (amT != null)
-                {
-                    var loveF = amT.GetField("Love", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    foreach (var mb in UnityEngine.Resources.FindObjectsOfTypeAll<MonoBehaviour>())
-                    {
-                        if (mb == null || mb.GetType() != amT) continue;
-                        var convF2 = amT.GetField("conv", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
-                        if (convF2 != null)
-                        {
-                            var conv2 = convF2.GetValue(mb);
-                            bool lv = loveF != null && loveF.GetValue(mb) is bool lb2 && lb2;
-                            if (lv) love = true;
-                            var wf = conv2 != null ? conv2.GetType().GetField(lv ? "WhatLove" : "What") : null;
-                            var arr2 = wf != null ? wf.GetValue(conv2) as string[] : null;
-                            if (arr2 != null && arr2.Length > 0 && !string.IsNullOrEmpty(arr2[0]))
-                            {
-                                _expectedWhat = arr2[0];
-                                if (lv) loveNode = arr2[0];
-                            }
-                        }
-                        if (love) break;
-                    }
-                }
-                string sig = (route == null ? "?" : route.ToString()) + "|" + scen + "|" + (love ? "Y" : "N");
-                if (sig != _lastRouteSig)
-                {
-                    _lastRouteSig = sig;
-                    // unconditional: route/scenario names are the component-free love
-                    // evidence (AnimatorManager instances don't exist at node entry).
-                    Log.LogInfo("[route] " + sig + (loveNode.Length > 0 ? " loveNode=" + loveNode.Substring(0, System.Math.Min(12, loveNode.Length)) : ""));
-                    string low = ((route == null ? "" : route.ToString()) + "|" + scen).ToLowerInvariant();
-                    _routeSaysLove = low.Contains("love") || low.Contains("ラブ");
-                }
-            }
-            catch (System.Exception e) { Log.LogWarning("[vrdbg] route/love poll err " + e.Message); }
-        }
-        private static void LogConvState()
-        {
-            RefreshPairsIfChanged();
-            PollRouteLove();
-            try
-            {
-                foreach (var mb in UnityEngine.Resources.FindObjectsOfTypeAll<MonoBehaviour>())
-                {
-                    if (mb == null || mb.GetType().Name != "ConversationUIRectXController") continue;
-                    var t = mb.GetType();
-                    var rectF = t.GetField("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    var camF = t.GetField("xrCamera", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    var canvasF = t.GetField("rootCanvas", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    var rect = rectF != null ? rectF.GetValue(mb) as RectTransform : null;
-                    var cam = camF != null ? camF.GetValue(mb) as Camera : null;
-                    var canvas = canvasF != null ? canvasF.GetValue(mb) : null;
-                    bool canvasOn = false;
-                    if (canvas != null)
-                    {
-                        var ep = canvas.GetType().GetProperty("enabled");
-                        canvasOn = ep != null && ep.GetValue(canvas) is bool eb && eb;
-                    }
-                    string pos = rect != null ? string.Format("{0:F1},{1:F1},{2:F1}", rect.position.x, rect.position.y, rect.position.z) : "none";
-                    float dist = (rect != null && cam != null) ? Vector3.Distance(rect.position, cam.transform.position) : -1f;
-                    if (_debugOn) Log.LogInfo(string.Format("[vrdbg] conv active={0} rect={1} dist={2:F1} canvas={3} xrCam={4}",
-                        mb.gameObject.activeInHierarchy, pos, dist,
-                        canvas != null ? (canvasOn ? "on" : "off") : "none", cam != null ? "Y" : "N"));
-                }
-            }
-            catch (System.Exception e) { Log.LogWarning("[vrdbg] convstate err " + e.Message); }
-        }
-
-        private static string _lastIdentityLog = null;
-        private static string _lastIdentDiag = null;
-        private static string _lastFlipDiag = null;
-        internal static bool _identityHookPatched = false;
-        private static bool _prefixErrLogged = false;
-        private static void EventEnterPrefix(object eventState)
-        {
-            try
-            {
-                bool love = ReadLoveFlag() || _routeSaysLove;
-                object conv = FindConvData(eventState, "Conv");
-                object conv2 = FindConvData(eventState, "ConvRoute2");
-                string what = ReadListField(conv, "What");
-                string wlove = ReadListField(conv, "WhatLove");
-                string what2 = ReadListField(conv2, "What");
-                string wlove2 = ReadListField(conv2, "WhatLove");
-                // love-route scenes: all lines come from the WhatLove half (fairly obvious
-                // to the engine via AnimatorManager.Love), so cache that as primary
-                ExpectedJp = love ? FirstNonEmpty(wlove, wlove2, what) : FirstNonEmpty(what, what2);
-                ExpectedJpLove = FirstNonEmpty(wlove, wlove2);
-                // telemetry BEFORE any dictionary use — Map.ContainsKey(null) throws
-                if (string.IsNullOrEmpty(ExpectedJp))
-                {
-                    DumpOwnerFields(eventState, conv, conv2);
-                    string msg = "[identity] FAILED to retrieve full JP line (owner="
-                        + (eventState == null ? "null" : eventState.GetType().Name)
-                        + ", conv=" + (conv == null ? "null" : conv.GetType().Name)
-                        + ", conv2=" + (conv2 == null ? "null" : conv2.GetType().Name) + ")";
-                    if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogWarning(msg); }
-                }
-                ExpectedKey = !string.IsNullOrEmpty(ExpectedJp) && Map.ContainsKey(ExpectedJp) ? ExpectedJp : null;
-                IdentityTailKey = null;
-                if (ExpectedKey == null && !string.IsNullOrEmpty(ExpectedJp))
-                {
-                    string bestTail = null;
-                    foreach (var kv in Map)
-                    {
-                        string k = kv.Key;
-                        if (k.Length >= 2 && k.Length <= ExpectedJp.Length
-                            && ExpectedJp.StartsWith(k)
-                            && ExpectedJp.Length - k.Length <= 3
-                            && (bestTail == null || k.Length > bestTail.Length))
-                            bestTail = k;
-                    }
-                    IdentityTailKey = bestTail;
-                }
-                // per-node ident diag (unconditional, deduped): shows what the two
-                // identity halves hold at decision time.
-                {
-                    string msg = "[ident] love=" + love + " eJ="
-                        + (ExpectedJp == null ? "null" : ExpectedJp.Substring(0, System.Math.Min(18, ExpectedJp.Length)).Replace("\n", "|"))
-                        + " eL=" + (ExpectedJpLove == null ? "null" : ExpectedJpLove.Substring(0, System.Math.Min(18, ExpectedJpLove.Length)).Replace("\n", "|"));
-                    if (msg != _lastIdentDiag) { _lastIdentDiag = msg; Log.LogInfo(msg); }
-                }
-                if (!string.IsNullOrEmpty(ExpectedJp) && _debugOn)
-                {
-                    string flat = ExpectedJp.Replace("\n", " | ");
-                    {
-                        string msg = "[identity] captured " + ExpectedJp.Length + " chars, catalog-hit="
-                            + (ExpectedKey != null) + ": " + flat.Substring(0, Math.Min(60, flat.Length));
-                        if (msg != _lastIdentityLog) { _lastIdentityLog = msg; Log.LogInfo(msg); }
-                    }
-                }
-                // per-node epoch bump: the typewriter appends onto the EN we returned, so
-                // at node entry the retained LastSet (old EN) is the anchor; blank LastJp
-                // makes the incremental branch read the appended tail as the true new-line
-                // prefix — kills past/future line bleed without freezing the typewriter.
-                foreach (var k in new System.Collections.Generic.List<int>(LastJp.Keys)) LastJp[k] = "";
-                LastKey.Clear();
-                PendingExact.Clear();
-            }
-            catch (System.Exception e)
-            {
-                // never swallow: a throwing prefix looks identical to a hook that never fired
-                if (!_prefixErrLogged)
-                {
-                    _prefixErrLogged = true;
-                    Log.LogWarning("[identity] EventEnterPrefix threw: " + e.GetType().Name + ": " + e.Message
-                        + " | " + (e.StackTrace ?? "").Split('\n')[0]);
-                }
-            }
-        }
-
-        private static string FirstNonEmpty(params string[] s)
-        {
-            foreach (var x in s) if (!string.IsNullOrEmpty(x)) return x;
-            return null;
-        }
-
-        private static bool _lastLoveLogged = false;
-        private static bool _amScanLogged = false;
-        private static bool _hateLogged = false;
-        private static bool ReadLoveFlag()
-        {
-            try
-            {
-                int total = 0, n = 0, nSub = 0, mgr = 0; bool love = false; string sample = ""; string hate = "";
-                foreach (var mb in UnityEngine.Resources.FindObjectsOfTypeAll<MonoBehaviour>())
-                {
-                    total++;
-                    if (mb == null) continue;
-                    var tn = mb.GetType().Name;
-                    // PRIMARY love evidence (forensics §A): per-character HATE_LEVEL
-                    // (LOVE=1) on HiroineInfo, owned by CharacterInfoManager — present
-                    // at node entry, unlike AnimatorManager (lazy, am=0).
-                    if (tn == "CharacterInfoManager")
-                    {
-                        mgr++;
-                        var hf = mb.GetType().GetField("HiroineInfoList", FieldFlags);
-                        var list = hf != null ? hf.GetValue(mb) as System.Collections.IEnumerable : null;
-                        if (list != null)
-                            foreach (var ci in list)
-                            {
-                                if (ci == null) continue;
-                                var hateF = ci.GetType().GetField("Hate", FieldFlags);
-                                var hv = hateF != null ? hateF.GetValue(ci) : null;
-                                if (hv == null) continue;
-                                var hs = hv.ToString();
-                                if (hs.Length < 24) hate += hs + ",";
-                                if (hs == "LOVE" || (hv is int hi && hi == 1)) love = true;
-                            }
-                    }
-                    // FALLBACK: derived animation flag, where an instance exists.
-                    if (tn == "AnimatorManager") n++;
-                    else if (tn.Contains("AnimatorManager"))
-                    {
-                        nSub++;
-                        if (sample.Length < 60) sample += tn + ";";
-                    }
-                    if (!tn.Contains("AnimatorManager")) continue;
-                    var f = mb.GetType().GetField("Love", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    if (f == null) continue;
-                    if (f.GetValue(mb) is bool b && b) love = true;
-                }
-                if (!_hateLogged)
-                {
-                    _hateLogged = true;
-                    Log.LogInfo("[hate] mgr=" + mgr + " love=" + love + " levels=[" + hate + "]");
-                }
-                // one-shot census: tells us apart "instance absent" (total=0 → scan
-                // broken under IL2CPP) from "type absent" (total>0, n=0 → wrong name)
-                // from "name variant" (nSub>0).
-                if (!_amScanLogged)
-                {
-                    _amScanLogged = true;
-                    string fm = "";
-                    try
-                    {
-                        var gds = AccessTools.TypeByName("GameDataStore");
-                        var ff = gds?.GetField("FlagMap", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-                        var dict = ff != null ? ff.GetValue(null) : null;
-                        var keys = dict != null ? (dict.GetType().GetProperty("Keys")?.GetValue(dict) as System.Collections.IEnumerable) : null;
-                        if (keys != null)
-                        {
-                            int c = 0;
-                            foreach (var k in keys)
-                            {
-                                var ks = k != null ? k.ToString() : "";
-                                if (ks.IndexOf("ove", System.StringComparison.OrdinalIgnoreCase) >= 0
-                                    || ks.IndexOf("oute", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                                    fm += ks + ",";
-                                else if (c < 8) { fm += ks + ","; c++; }
-                            }
-                        }
-                    }
-                    catch { }
-                    Log.LogInfo("[amscan] total=" + total + " exact=" + n + " sub=" + nSub + " sample=" + sample + " flagmap=[" + fm + "]");
-                }
-                if (n == 0 && nSub == 0 && love != _lastLoveLogged)
-                {
-                    Log.LogInfo("[loveflag] am=" + n + " love=" + love);
-                    _lastLoveLogged = love;
-                }
-                return love;
-            }
-            catch { }
-            return false;
-        }
-
-        // Instance|Public|NonPublic is REQUIRED: GetField without Instance/Static
-        // finds nothing for instance fields, so What/WhatLove came back null and
-        // ExpectedJp was permanently null (identity dead even when patched).
-        private const System.Reflection.BindingFlags FieldFlags =
-            System.Reflection.BindingFlags.Instance
-            | System.Reflection.BindingFlags.Public
-            | System.Reflection.BindingFlags.NonPublic;
-
-        private static string ReadWhatList(object owner, string fieldName, bool love)
-        {
-            if (owner == null) return null;
-            var fv = owner.GetType().GetField(fieldName, FieldFlags);
-            if (fv == null) return null;
-            var conv = fv.GetValue(owner);
-            if (conv == null) return null;
-            var fw = conv.GetType().GetField(love ? "WhatLove" : "What", FieldFlags);
-            if (fw == null) return null;
-            var list = fw.GetValue(conv) as System.Collections.IList;
-            if (list != null && list.Count > 0) return list[0] as string;
-            return null;
-        }
-
-        // type-driven ConvData discovery: GetField(name) can miss on interop-wrapped
-        // types (name/visibility drift), so fall back to scanning members for anything
-        // whose runtime type contains ConvData — the payload we actually need.
-        private static object FindConvData(object owner, string fieldName)
-        {
-            if (owner == null) return null;
-            try
-            {
-                // AUTHORITATIVE (Cpp2IL dump, acsharp/EventStateBehaviour.cs): Conv and
-                // ConvRoute2 are PROPERTIES over NativeFieldInfoPtr — GetField always
-                // missed. Property first, then field, then type-driven scans.
-                var pv = owner.GetType().GetProperty(fieldName, FieldFlags);
-                if (pv != null)
-                {
-                    object vp;
-                    try { vp = pv.GetValue(owner, null); } catch { vp = null; }
-                    if (vp != null) return vp;
-                }
-                var fv = owner.GetType().GetField(fieldName, FieldFlags);
-                if (fv != null)
-                {
-                    object v0;
-                    try { v0 = fv.GetValue(owner); } catch { v0 = null; }
-                    if (v0 != null) return v0;
-                }
-                foreach (var f in owner.GetType().GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
-                {
-                    object v;
-                    try { v = f.GetValue(owner); } catch { continue; }
-                    if (v != null && v.GetType().Name.Contains("ConvData")) return v;
-                }
-                foreach (var p in owner.GetType().GetProperties(FieldFlags | System.Reflection.BindingFlags.Static))
-                {
-                    object v;
-                    try { v = p.GetValue(owner, null); } catch { continue; }
-                    if (v != null && v.GetType().Name.Contains("ConvData")) return v;
-                }
-            }
-            catch { }
-            return null;
-        }
-
-        // element-0 reader for both System and Il2Cpp list types (Il2Cpp List<T> has
-        // Count + Item[] but no IList implementation)
-        private static string FirstListItem(object listObj)
-        {
-            if (listObj == null) return null;
-            var si = listObj as System.Collections.IList;
-            if (si != null) { if (si.Count > 0) return si[0] as string; return null; }
-            try
-            {
-                var t = listObj.GetType();
-                var countP = t.GetProperty("Count", FieldFlags);
-                if (countP == null) return null;
-                object cv = countP.GetValue(listObj, null);
-                int count = cv is int ci ? ci : Convert.ToInt32(cv);
-                if (count <= 0) return null;
-                var itemP = t.GetProperty("Item", FieldFlags);
-                if (itemP == null) return null;
-                object v = itemP.GetValue(listObj, new object[] { 0 });
-                return v as string;
-            }
-            catch { return null; }
-        }
-
-        private static string ReadListField(object conv, string listName)
-        {
-            if (conv == null) return null;
-            try
-            {
-                // AUTHORITATIVE (Cpp2IL dump, acsharp/ConvData.cs): What/WhatLove are
-                // PROPERTIES over NativeFieldInfoPtr_What/_WhatLove, typed
-                // Il2CppSystem.Collections.Generic.List<string> — which does NOT
-                // implement System.Collections.IList, so read via Count+Item indexer.
-                var pw = conv.GetType().GetProperty(listName, FieldFlags);
-                if (pw != null)
-                {
-                    object vp;
-                    try { vp = pw.GetValue(conv, null); } catch { vp = null; }
-                    string s = FirstListItem(vp);
-                    if (s != null) return s;
-                }
-                var fw = conv.GetType().GetField(listName, FieldFlags);
-                if (fw != null)
-                {
-                    string s = FirstListItem(fw.GetValue(conv));
-                    if (s != null) return s;
-                }
-                // name-drift fallback: first list member whose name contains the target
-                foreach (var f in conv.GetType().GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
-                {
-                    if (f.Name.IndexOf(listName, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    object v;
-                    try { v = f.GetValue(conv); } catch { continue; }
-                    string s = FirstListItem(v);
-                    if (s != null) return s;
-                }
-            }
-            catch { }
-            return null;
-        }
-
-        // when identity extraction fails, log the owner's real members once so
-        // field-name mismatches become visible
-        private static bool _fieldsDumped = false;
-        private static void DumpOwnerFields(object owner, object conv, object conv2)
-        {
-            if (_fieldsDumped || owner == null) return;
-            _fieldsDumped = true;
-            try
-            {
-                var t = owner.GetType();
-                var names = new System.Text.StringBuilder();
-                foreach (var f in t.GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
-                    names.Append(f.Name).Append(' ');
-                foreach (var p in t.GetProperties(FieldFlags | System.Reflection.BindingFlags.Static))
-                    names.Append("prop:" + p.Name).Append(' ');
-                Log.LogWarning("[identity] " + t.Name + " members: " + names);
-                if (conv != null)
-                {
-                    var cn = new System.Text.StringBuilder();
-                    foreach (var f in conv.GetType().GetFields(FieldFlags | System.Reflection.BindingFlags.Static))
-                        cn.Append(f.Name).Append(' ');
-                    Log.LogWarning("[identity] conv members: " + cn);
-                }
-            }
-            catch (System.Exception e) { Log.LogWarning("[identity] field dump err " + e.Message); }
-        }
-
-        private static int padCounter = 0;
-        private static int convCounter = 0;
-
-        // VR laser assist: UGUI pointer rays are pixel-faithful, so small scene-select
-        // icons are fragile with a laser. Add a transparent, oversized pad child to
-        // every clickable element; ExecuteEvents bubbles the hit up to the real handler.
-        private static void EnsureVrPads()
-        {
-            bool vr = false;
-            var mc = Camera.main;
-            if (mc != null && mc.cameraType == CameraType.VR) vr = true;
-            if (!vr)
-                foreach (var cam in Camera.allCameras)
-                    if (cam != null && cam.cameraType == CameraType.VR) { vr = true; break; }
-            if (!vr) return;
-
-            var list = new System.Collections.Generic.List<UnityEngine.UI.Button>();
-            list.AddRange(UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.UI.Button>());
-            foreach (var b in list) Pad(b.gameObject);
-            // Michsky-style custom handlers implement IPointerClickHandler on the GO
-            foreach (var mb in UnityEngine.Resources.FindObjectsOfTypeAll<MonoBehaviour>())
-            {
-                if (mb == null) continue;
-                if (mb.GetType().GetInterfaces().Length == 0) continue;
-                bool handler = false;
-                foreach (var i in mb.GetType().GetInterfaces())
-                    if (i.Name == "IPointerClickHandler") { handler = true; break; }
-                if (handler) Pad(mb.gameObject);
-            }
-        }
-
-        private static void Pad(GameObject go)
-        {
-            var t = go.transform;
-            if (t.Find("VRPad") != null) return;
-            var rt = go.GetComponent<RectTransform>();
-            if (rt == null) rt = go.AddComponent<RectTransform>();
-            var pad = new GameObject("VRPad");
-            pad.transform.SetParent(t, false);
-            var img = pad.AddComponent<UnityEngine.UI.Image>();
-            img.color = new Color(1f, 1f, 1f, 0f);
-            img.raycastTarget = true;
-            var prt = pad.AddComponent<RectTransform>();
-            prt.anchorMin = Vector2.zero;
-            prt.anchorMax = Vector2.one;
-            float w = Mathf.Max(60f, rt.rect.width * 0.45f);
-            float h = Mathf.Max(60f, rt.rect.height * 0.45f);
-            prt.offsetMin = new Vector2(-w, -h);
-            prt.offsetMax = new Vector2(w, h);
-        }
-
-        private static void OnApplicationQuit() { FlushLog(); }
-
-        private static string TranslateOne(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return null;
-            string en;
-            if (Map.TryGetValue(s, out en)) { LogMatch(s, en); return en; }
-            string stripped = StripTags(s);
-            if (stripped != s && Map.TryGetValue(stripped, out en)) { LogMatch(s, en); return en; }
-            // collapsed line-endings (notes carry mixed \r\n and \n, and lone \r artifacts)
-            string collapsed = s.Replace("\r\n", "\n").Replace("\r", "\n");
-            if (collapsed != s && Map.TryGetValue(collapsed, out en)) { LogMatch(s, en); return en; }
-            // source note blocks end in a trailing CR: folded key may carry a tail newline
-            string ct = collapsed.TrimEnd('\n');
-            if (ct != collapsed && Map.TryGetValue(ct, out en)) { LogMatch(s, en); return en; }
-            if (collapsed != s) { var cs = StripTags(collapsed); if (cs != collapsed && Map.TryGetValue(cs, out en)) { LogMatch(s, en); return en; } }
-            // mojibake repair: UTF-8 bytes decoded as cp932 somewhere in the pipeline
-            try
-            {
-                var enc932 = System.Text.Encoding.GetEncoding(932);
-                var repaired = System.Text.Encoding.UTF8.GetString(enc932.GetBytes(s));
-                if (repaired != s && Map.TryGetValue(repaired, out en)) { LogMatch(s, en); return en; }
-                var repairedN = repaired.Replace("\r\n", "\n");
-                if (repairedN != repaired && Map.TryGetValue(repairedN, out en)) { LogMatch(s, en); return en; }
-            }
-            catch { /* encoding unavailable — fall through */ }
-            if (s.IndexOf('\n') >= 0)
-            {
-                var raw = s.Split('\n');
-                var parts = new System.Collections.Generic.List<string>();
-                bool any = false;
-                for (int i = 0; i < raw.Length; i++)
-                {
-                    var piece = raw[i].TrimEnd('\r');
-                    var t = TranslateOne(piece);
-                    if (t != null) { parts.Add(t); any = true; } else parts.Add(piece);
-                }
-                if (any) { string j = string.Join("\n", parts); LogMatch(s, j); return j; }
-            }
-            LogMatch(s, s);
-            return null;
-        }
-
-        // if s is a strict prefix of the longest matching key, return the FULL EN so the
-        // player never sees an EN shorter than the JP being typed
-        private static string PrefixEnFull(string s)
-        {
-            string bestKey = null, bestEn = null;
-            foreach (var kv in Map)
-            {
-                if (kv.Key.Length > s.Length && kv.Key.StartsWith(s) && (bestKey == null || kv.Key.Length > bestKey.Length))
-                { bestKey = kv.Key; bestEn = kv.Value; }
-            }
-            return bestEn;
-        }
-
-        // if s is a strict prefix of the longest matching key, return the proportional
-        // EN prefix (typewriter / vertical-fragment safe: player sees EN growing, never JP)
-        private static string PrefixEn(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return null;
-            string bestKey = null, bestEn = null;
-            foreach (var kv in Map)
-            {
-                if (kv.Key.Length > s.Length && kv.Key.StartsWith(s) && (bestKey == null || kv.Key.Length > bestKey.Length))
-                { bestKey = kv.Key; bestEn = kv.Value; }
-            }
-            if (bestKey == null) return null;
-            int n = (int)Math.Round(s.Length * (double)bestEn.Length / bestKey.Length);
-            if (n < 1) n = 1;
-            if (n > bestEn.Length) n = bestEn.Length;
-            // snap to nearest word boundary so we never cut mid-word on static screens
-            int snap = -1;
-            for (int d = 0; d < 14 && snap < 0; d++)
-            {
-                foreach (int t in new[] { n + d, n - d })
-                {
-                    if (t > 0 && t <= bestEn.Length && bestEn[t - 1] == ' ') { snap = t; break; }
-                }
-            }
-            if (snap > 0) n = snap;
-            return bestEn.Substring(0, n);
-        }
-
-        private static void LogMiss(string s)
-        {
-            if (!_debugOn) return;   // miss files/warnings are dev telemetry
-            try { lock (CorpLock) { File.AppendAllText(MissPath, s.Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8); } } catch { }
-            Log.LogWarning("MISS: " + s.Replace("\n", "\\n"));
-        }
-
-        private static void UnrotateAndWiden(object inst)
-        {
-            try
-            {
-                var tt = inst as TMP_Text;
-                if (tt == null) return;
-                var rt = tt.rectTransform;
-                if (rt == null) return;
-                int id = InstId(inst);
-                lock (Widened) { if (!Widened.Add(id)) return; }
-                rt.sizeDelta = new UnityEngine.Vector2(rt.sizeDelta.x * 2f, rt.sizeDelta.y);
-                var ident = UnityEngine.Quaternion.identity;
-                if (rt.localRotation != ident) { rt.localRotation = ident; Log.LogInfo("UNROTATE go=" + tt.gameObject.name); }
-                var par = rt.parent;
-                if (par != null && par.localRotation != ident) { par.localRotation = ident; if (_debugOn) Log.LogInfo("UNROTATE-PARENT go=" + par.name); }
-                if (_debugOn) Log.LogInfo("FLATTEN go=" + tt.gameObject.name + " w=" + rt.rect.width);
-            }
-            catch { }
-        }
-
-        private static string StripTags(string s)
-        {
-            var sb = new StringBuilder(s.Length);
-            for (int i = 0; i < s.Length; i++)
-            {
-                if (s[i] == '<')
-                {
-                    int j = s.IndexOf('>', i);
-                    if (j > i) { i = j; continue; }
-                }
-                // CR from CRLF engine strings: keys are stored LF-only
-                if (s[i] == '\r') continue;
-                // literal escape text (\n / \r) the engine ships in note strings:
-                // keys are unescaped at load, so candidates must match form
-                if (s[i] == '\\' && i + 1 < s.Length && (s[i + 1] == 'n' || s[i + 1] == 'r'))
-                {
-                    if (s[i + 1] == 'n') sb.Append('\n');
-                    i++;
-                    continue;
-                }
-                // invisible joiners the engine sprinkles into numeric/percent values
-                if (s[i] == '\u200b' || s[i] == '\u200c' || s[i] == '\u200d' || s[i] == '\ufeff' || s[i] == '\u2060') continue;
-                sb.Append(s[i]);
-            }
-            return sb.ToString();
-        }
-
-        private ConfigEntry<float> Bind(string sect, string key, float def, string desc)
-        {
-            return Config.Bind(sect, key, def, new ConfigDescription(desc));
-        }
-
-
-        // ---- XR gate: the game's XR init is gated by GameDataStore.ExtraPatch_XR
-        // (dump.cs TypeDefIndex 1767, field 0x48). Without the optional extrapatch_xr
-        // bundle the flag stays false and GameDataStore.LateStart logs
-        // "XR initialization skipped because ExtraPatch_XR is disabled. Launching in
-        // desktop mode." → no stereo camera → IsXrActive() never true → the head-follower
-        // never attaches. This mod IS the VR layer (own pads, own head math), so we force
-        // the flag: prefix on GameDataStore lifecycle methods + belt-and-suspenders
-        // re-assert from the poll tick (the game's own bundle-presence check can run
-        // after our prefix and reset it to false).
-        internal static bool _xrGatePatched;
-        internal static bool _xrGateDone;
-
-        // route2_audit §C player trigger: no managed writer exists for
-        // GameDataStore.Route, so the gate is external — these config toggles
-        // write SCENARIO_ROUTE.ROUTE2 / HATE_LEVEL.LOVE directly. Re-applied on
-        // tick cadence because the engine may clear Route per scenario start.
-        private static BepInEx.Configuration.ConfigEntry<bool> _forceRoute2;
-        private static BepInEx.Configuration.ConfigEntry<bool> _forceLove;
-        private static bool _routeWrittenLogged = false;
-        private static void EnsureRouteStatic()
-        {
-            try
-            {
-                if (_forceRoute2 == null || !_forceRoute2.Value) return;
-                var gds = AccessTools.TypeByName("GameDataStore");
-                var rt = gds?.GetField("Route", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-                var r2 = AccessTools.TypeByName("SCENARIO_ROUTE")?.GetField("ROUTE2", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-                if (rt == null || r2 == null) return;
-                if (!Equals(rt.GetValue(null), r2.GetValue(null)))
-                {
-                    rt.SetValue(null, r2.GetValue(null));
-                    if (!_routeWrittenLogged)
-                    {
-                        _routeWrittenLogged = true;
-                        Log.LogInfo("[route] wrote SCENARIO_ROUTE.ROUTE2 into GameDataStore.Route");
-                    }
-                }
-            }
-            catch { }
-        }
-
-        private static void EnsureRouteFlags()
-        {
-            try
-            {
-                if (_forceRoute2 == null) return;
-                EnsureRouteStatic();
-                if (_forceRoute2.Value)
-                {
-                    var gds = AccessTools.TypeByName("GameDataStore");
-                    var rt = gds?.GetField("Route", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-                    var r2 = AccessTools.TypeByName("SCENARIO_ROUTE")?.GetField("ROUTE2", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-                    if (rt != null && r2 != null) rt.SetValue(null, r2.GetValue(null));
-                }
-                if (_forceLove.Value)
-                {
-                    var F = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                    var loveV = AccessTools.TypeByName("HATE_LEVEL")?.GetField("LOVE", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public)?.GetValue(null);
-                    foreach (var mb in UnityEngine.Resources.FindObjectsOfTypeAll<MonoBehaviour>())
-                    {
-                        if (mb == null || mb.GetType().Name != "CharacterInfoManager" || loveV == null) continue;
-                        var hf = mb.GetType().GetField("HiroineInfoList", F);
-                        var list = hf != null ? hf.GetValue(mb) as System.Collections.IEnumerable : null;
-                        if (list == null) continue;
-                        foreach (var ci in list)
-                            ci?.GetType().GetField("Hate", F)?.SetValue(ci, loveV);
-                    }
-                }
-            }
-            catch { /* never kill the tick */ }
-        }
-        private static System.Reflection.FieldInfo _xrFlagF;
-        private static bool _xrFlagLogged;
-
-        internal static void TryPatchXrGate()
-        {
-            if (_harmony == null) return;
-            try
-            {
-                var t = AccessTools.TypeByName("GameDataStore");
-                if (t == null) return;
-                var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                          | System.Reflection.BindingFlags.Instance;
-                bool any = false;
-                foreach (var mname in new[] { "AwakeBase", "Awake", "Start", "LateStart" })
-                {
-                    var m = t.GetMethod(mname, flags, null, System.Type.EmptyTypes, null);
-                    if (m != null) { _harmony.Patch(m, prefix: new HarmonyMethod(typeof(Plugin), nameof(XrGatePrefix)), postfix: null); any = true; }
-                }
-                if (any) { _xrGatePatched = true; Log.LogInfo("[xr] ExtraPatch_XR gate patched on GameDataStore lifecycle"); }
-                EnsureXrFlag();
-            }
-            catch (System.Exception e) { Log.LogWarning("[xr] gate patch err: " + e.Message); }
-        }
-
-        private static void XrGatePrefix()
-        {
-            try
-            {
-                if (!(_xrFlagF != null && _xrFlagF.GetValue(null) is bool b0 && b0)) EnsureXrFlag();
-            }
-            catch { }
-        }
-
-        // idempotent, cheap: cached FieldInfo; only writes when the flag is not yet true
-        internal static void EnsureXrFlag()
-        {
-            try
-            {
-                if (_xrFlagF == null)
-                {
-                    var t = AccessTools.TypeByName("GameDataStore");
-                    if (t == null) return;
-                    var pf = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                           | System.Reflection.BindingFlags.Static;
-                    _xrFlagF = t.GetField("ExtraPatch_XR", pf);
-                    if (_xrFlagF == null) _xrFlagF = AccessTools.Field(t, "ExtraPatch_XR");
-                    if (_xrFlagF == null)
-                    {
-                        // il2cpp interop may expose it as a property only (LunarDump saw both)
-                        var p = t.GetProperty("ExtraPatch_XR", pf) ?? AccessTools.Property(t, "ExtraPatch_XR");
-                        if (p != null)
-                        {
-                            if (!(p.GetValue(null) is bool cb && cb)) { p.SetValue(null, true); Log.LogInfo("[xr] ExtraPatch_XR (prop) forced true"); }
-                            _xrGateDone = true;
-                            return;
-                        }
-                        if (!_xrFlagLogged) { _xrFlagLogged = true; Log.LogWarning("[xr] ExtraPatch_XR field/prop not found on GameDataStore"); }
-                        return;
-                    }
-                }
-                if (!(_xrFlagF.GetValue(null) is bool cur && cur))
-                {
-                    _xrFlagF.SetValue(null, true);
-                    Log.LogInfo("[xr] GameDataStore.ExtraPatch_XR forced true — game XR init unblocked");
-                }
-                else if (!_xrGateDone) { _xrGateDone = true; }
-            }
-            catch (System.Exception e)
-            {
-                if (!_xrFlagLogged) { _xrFlagLogged = true; Log.LogWarning("[xr] flag set err: " + e.Message); }
-            }
-        }
-
-        // Prefix on the one-shot XR placement: take over only while an XR camera is live.
-        private static System.Reflection.PropertyInfo _vrProp;
-        private static bool _vrPropTried;
-        // Game's own XR state (LunarDump FlipXR member sweep proved these exist on
-        // GameDataStore: PROP Boolean XR / XRChecked / XRSubsystemsStarted).
-        // 00:34-run evidence: TypeByName("RuntimeUtilities") FAILS in this il2cpp
-        // domain (CoreModule type enumeration poisoned by LightProbesQueryDisposeJob
-        // 'format is invalid'), and CameraType.VR is editor-only — so while the game
-        // runs real OpenXR stereo, ALL THREE old gates stayed false and the follower
-        // never attached. GameDataStore.xr* is the authoritative signal here.
-        private static System.Reflection.PropertyInfo _gdsXrProp, _gdsXrSubsProp;
-        private static bool _gdsXrTried;
-
-        internal static bool IsXrActive()
-        {
-            // desktop test mode: force the follower on without an XR session
-            if (ForceFollow) return true;
-            // CameraType.VR is an EDITOR-only flag; a real headset renders CameraType.Game
-            foreach (var cam in Camera.allCameras)
-                if (DialogHeadFollow.SafeStereo(cam)) return true;
-            foreach (var cam in Camera.allCameras)
-                if (cam != null && cam.isActiveAndEnabled && cam.cameraType == CameraType.VR) return true;
-            // game-level XR state: GameDataStore.XRSubsystemsStarted / .XR (static bool props)
-            try
-            {
-                if (!_gdsXrTried)
-                {
-                    _gdsXrTried = true;
-                    var g = HarmonyLib.AccessTools.TypeByName("GameDataStore");
-                    if (g != null)
-                    {
-                        var pf = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                               | System.Reflection.BindingFlags.Static;
-                        _gdsXrSubsProp = g.GetProperty("XRSubsystemsStarted", pf);
-                        _gdsXrProp = g.GetProperty("XR", pf);
-                        if (_gdsXrSubsProp == null && _gdsXrProp == null)
-                            Log.LogWarning("[xr] GameDataStore XR props not found (XRSubsystemsStarted/XR)");
-                    }
-                }
-                if (_gdsXrSubsProp != null && _gdsXrSubsProp.GetValue(null) is bool s1 && s1) return true;
-                if (_gdsXrProp != null && _gdsXrProp.GetValue(null) is bool s2 && s2) return true;
-            }
-            catch { }
-            // engine-level flag (dump.cs RuntimeUtilities.isVREnabled, TypeDefIndex 11059)
-            // one-shot: on failure never retry (each retry re-enumerates every assembly
-            // and spams the LightProbesQueryDisposeJob TypeLoadException wall)
-            try
-            {
-                if (!_vrPropTried)
-                {
-                    _vrPropTried = true;
-                    var t = HarmonyLib.AccessTools.TypeByName("RuntimeUtilities");
-                    if (t != null) _vrProp = t.GetProperty("isVREnabled");
-                }
-                if (_vrProp != null)
-                {
-                    var v = _vrProp.GetValue(null);
-                    if (v is bool b && b) return true;
-                }
-            }
-            catch { }
-            return false;
-        }
-
-        // il2cpp interop wrapper types expose private instance fields as PROPERTIES
-        // (prop:<name> accessors + NativeFieldInfoPtr_<name>), NOT as FieldInfo —
-        // 01:12-run proof: GetField AND AccessTools.Field both returned null
-        // ("rf=False rectVal=FIELD-NOT-FOUND") while the dump shows the field at 0x20.
-        // Resolve in order: FieldInfo → AccessTools.Field → PropertyInfo → AccessTools.Property.
-        // Per-(type,name) member cache with a NOT-FOUND sentinel. il2cpp interop
-        // misses (GetField AND AccessTools.Field both null) previously re-scanned
-        // assembly types on EVERY call: ~6.5 ReflectionTypeLoadException scans per
-        // sync-hook tick (12:44 log audit: 19,468 GetTypesFromAssembly warnings in
-        // one run). Cache resolves once per (type,name), miss included.
-        private static readonly System.Collections.Generic.Dictionary<System.Tuple<System.Type, string>, object> _mfCache
-            = new System.Collections.Generic.Dictionary<System.Tuple<System.Type, string>, object>();
-        private static readonly object _mfMiss = new object();
-
-        private static object GetValueOf(System.Reflection.MemberInfo mi, object inst)
-        {
-            try
-            {
-                var fi = mi as System.Reflection.FieldInfo;
-                if (fi != null) return fi.GetValue(inst);
-                var pi = mi as System.Reflection.PropertyInfo;
-                if (pi != null) return pi.GetValue(inst, null);
-            }
-            catch { }
-            return null;
-        }
-
-        internal static object ResolveFieldOrProp(System.Type t, object inst, string name)
-        {
-            var key = System.Tuple.Create(t, name);
-            object cached;
-            if (_mfCache.TryGetValue(key, out cached))
-            {
-                if (cached == _mfMiss) return null;
-                return GetValueOf(cached as System.Reflection.MemberInfo, inst);
-            }
-            try
-            {
-                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public
-                    | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                System.Reflection.MemberInfo mi = t.GetField(name, F) ?? AccessTools.Field(t, name);
-                if (mi == null)
-                    mi = (System.Reflection.MemberInfo)t.GetProperty(name, F) ?? AccessTools.Property(t, name);
-                _mfCache[key] = mi ?? (object)_mfMiss;
-                if (mi != null) return GetValueOf(mi, inst);
-            }
-            catch { }
-            _mfCache[key] = _mfMiss;
-            return null;
-        }
-
-        // throttled diagnosis for the silent vanilla-placement path in DialogXrPrefix
-        private static long _xrRectLogT;
-        private static void XrPrefixRectLog(Component inst, object unused)
-        {
-            try
-            {
-                long now = DialogHeadFollow.Ms();
-                if (now - _xrRectLogT < 5000) return;
-                _xrRectLogT = now;
-                var t = inst != null ? inst.GetType() : null;
-                string fld = t != null ? (t.GetField("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null ? "field" :
-                    (t.GetProperty("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) != null ? "prop" : "NONE")) : "-";
-                string val = "?";
-                try { val = Convert.ToString(ResolveFieldOrProp(t, inst, "conversationRect")) ?? "null"; } catch (System.Exception e2) { val = "err:" + e2.GetType().Name; }
-                Log.LogInfo(string.Format("[dialog] sync prefix: inst={0} type={1} access={2} rectVal={3}",
-                    inst != null ? inst.name : "null", t != null ? t.FullName : "null", fld, val));
-            }
-            catch { }
-        }
-
-        private static long _diagErrT;
-        internal static void DiagErr(string where, Exception e)
-        {
-            long nowMs = DialogHeadFollow.Ms();
-            if (nowMs - _diagErrT < 10000)
-            {
-                _diagErrT = nowMs;
-                Log.LogWarning("[dialog] " + where + ": " + e.GetType().Name + ": " + e.Message);
-            }
-        }
-
-        // Desktop-test parity with VR: the conversation canvas ships ScreenSpaceOverlay
-        // on flat display; in VR the world placement path implies world-space rendering.
-        // Flipping it makes the desktop head-follow visually truthful. Pixel-authored
-        // canvases are rescaled so the box reads ~0.7 m wide at 0.9 m distance.
-        // One-shot canvas map: every active canvas with name/root/chain/mode/scale.
-        // Reveals nested-canvas scalers and foreign roots that break rigid drives.
-        private static string RootName(Transform t)
-        {
-            try { while (t.parent != null) t = t.parent; return t.name; } catch { return "?"; }
-        }
-
-        internal static void DumpCanvases(string tag)
-        {
-            try
-            {
-                foreach (var cv in Resources.FindObjectsOfTypeAll<Canvas>())
-                {
-                    var go = cv == null ? null : cv.gameObject;
-                    if (go == null || !go.activeInHierarchy) continue;
-                    var rt = cv.GetComponent<RectTransform>();
-                    string chain = go.name;
-                    var p = go.transform.parent; int d = 0;
-                    while (p != null && d++ < 6) { chain = p.name + "/" + chain; p = p.parent; }
-                    Log.LogInfo("[canvas] " + tag + " name=" + cv.name + " mode=" + cv.renderMode +
-                        " sort=" + cv.sortingOrder + " root=" + RootName(go.transform) +
-                        " chain=" + chain +
-                        " wpos=" + (rt != null ? rt.position.ToString() : "-") +
-                        " wscale=" + (rt != null ? rt.lossyScale.ToString() : "-"));
-                }
-            }
-            catch (System.Exception e) { Log.LogWarning("[canvas] dump err: " + e.Message); }
-        }
-
-        // Nested canvases keep their OWN localScale/renderMode: a pixel-scale nested
-        // canvas inside the driven root renders ~10x oversized and unflipped. Flatten
-        // every nested canvas under the root to inherit the root's rescale, flip any
-        // overlay to WorldSpace, and reparent+rescale conv-named foreign roots so the
-        // whole dialog rides as one rigid body.
-        internal static void HarmonizeCanvases(RectTransform rootRt)
-        {
-            if (rootRt == null) return;
-            try
-            {
-                foreach (var cv in Resources.FindObjectsOfTypeAll<Canvas>())
-                {
-                    if (cv == null || cv.gameObject == null || !cv.gameObject.activeInHierarchy) continue;
-                    var t = cv.transform;
-                    bool isRoot = t == rootRt;
-                    bool under = false;
-                    for (Transform p = t.parent; p != null; p = p.parent)
-                        if (p == rootRt) { under = true; break; }
-                    if (!isRoot && !under)
-                    {
-                        string nm = (cv.name + " " + RootName(t)).ToLowerInvariant();
-                        if (!nm.Contains("conv") && !nm.Contains("popup") && !nm.Contains("notif") && !nm.Contains("dialog")) continue;
-                        // foreign conv root: weld it under the driven root, keep world pose
-                        try { t.SetParent(rootRt, true); } catch { continue; }
-                    }
-                    if (cv.renderMode != RenderMode.WorldSpace) cv.renderMode = RenderMode.WorldSpace;
-                    if (!isRoot)
-                    {
-                        // nested: drop own scale so the root rescale applies uniformly
-                        t.localScale = Vector3.one;
-                    }
-                    else
-                    {
-                        var rt = cv.GetComponent<RectTransform>();
-                        if (rt != null && rt.sizeDelta.x > 1f)
-                            t.localScale = Vector3.one * (0.7f / rt.sizeDelta.x);
-                    }
-                }
-            }
-            catch (System.Exception e) { Log.LogWarning("[canvas] harmonize err: " + e.Message); }
-        }
-
-        internal static void ForceWorldCanvas(RectTransform rect)
-        {
-            try
-            {
-                var cv = rect.GetComponentInParent<Canvas>();
-                if (cv == null || cv.renderMode == RenderMode.WorldSpace) return;
-                cv.renderMode = RenderMode.WorldSpace;
-                var rt = cv.GetComponent<RectTransform>();
-                if (rt != null && rt.sizeDelta.x > 1f)
-                    cv.transform.localScale = Vector3.one * (0.7f / rt.sizeDelta.x);
-                Log.LogInfo("[dialog] canvas forced WorldSpace for desktop test (scale=" + cv.transform.localScale.x.ToString("F4") + ")");
-            }
-            catch (System.Exception e) { Log.LogWarning("[dialog] ForceWorldCanvas err: " + e.Message); }
-        }
-
-        internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
-        {
-            if (rect == null) return null;
-            // hidden popup instance: never drive it (independent damping desyncs box vs text)
-            if (!rect.gameObject.activeInHierarchy) return null;
-            if (_attachLogged.Add(rect.gameObject.GetInstanceID()))
-                Log.LogInfo("[dialog] attach inst=" + rect.gameObject.GetInstanceID() + " rect=" + rect.name);
-            var follower = rect.GetComponent<DialogHeadFollow>();
-            if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
-            follower.Target = rect;
-            if (ForceWorldSpace) ForceWorldCanvas(rect);
-            // Rigid-body drive: the conversation TEXT may live outside the driven rect
-            // (several Popup Notification instances share one "Canvas - Conv" root).
-            // Driving the root canvas transform moves box+text+popups as one body.
-            if (ForceWorldSpace)
-            {
-                var cvT = rect.GetComponentInParent<Canvas>();
-                var rootRt = cvT != null ? cvT.transform as RectTransform : null;
-                if (rootRt != null && rootRt != rect)
-                {
-                    follower.Target = rootRt;
-                    follower.RigidRoot = true;
-                    HarmonizeCanvases(rootRt);
-                    if (DialogHeadFollow.DebugOn)
-                    {
-                        Log.LogInfo("[dialog] driving root canvas " + rootRt.name + " (rigid box+text)");
-                        DumpCanvases("attach");
-                    }
-                }
-            }
-            // explicit registration: IL2CPP may never fire OnEnable on injected
-            // MonoBehaviours, so the Active pump list is filled HERE, not by lifecycle
-            if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
-            // immediate synchronous snap on EVERY attach path (P1/P3): no waiting for
-            // the first damped Step; the box must land at the headset pose at once
-            follower.InitializeAndSnap();
-            return follower;
-        }
-
-        private static readonly System.Collections.Generic.HashSet<int> _attachLogged =
-            new System.Collections.Generic.HashSet<int>();
-
-        internal static bool _convHooksPatched;
-        private static int _convTryCounter;
-
-        // Lazy-type retry, mirroring the identity-hook structure: TypeByName can be
-        // null at Load(); re-attempt the dialog patches from the binder tick until
-        // the IL2CPP wrapper materialises, then install once.
-        internal static void TryPatchConvHooks()
-        {
-            if (_convHooksPatched || _harmony == null) return;
-            var convType = AccessTools.TypeByName("ConversationUIRectXController");
-            if (convType == null) return;
-            var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
-                      | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
-            bool any = false;
-            var syncXR = convType.GetMethod("SyncToCharacterWorldXR", flags);
-            if (syncXR != null) { _harmony.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
-            var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
-            if (syncScreen != null) { _harmony.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
-            var startM = convType.GetMethod("Start", flags);
-            if (startM != null) { _harmony.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost))); any = true; }
-            if (any)
-            {
-                _convHooksPatched = true;
-                Log.LogInfo("[dialog] conv hooks installed via lazy retry (xr=" + (syncXR != null) + ", screen=" + (syncScreen != null) + ", start=" + (startM != null) + ")");
-            }
-        }
-
-        internal static readonly System.Collections.Generic.List<Component> ConvInstances =
-            new System.Collections.Generic.List<Component>();
-
-        private static void ConvStartPost(Component __instance)
-        {
-            if (__instance != null && !ConvInstances.Contains(__instance))
-            {
-                ConvInstances.Add(__instance);
-                if (DialogHeadFollow.DebugOn) Log.LogInfo("[dialog] controller instance registered");
-            }
-        }
-
-        private static long _syncHbT;
-        private static bool DialogXrPrefix(Component __instance)
-        {
-            if (DialogHeadFollow.Ms() - _syncHbT > 2000)
-            {
-                _syncHbT = DialogHeadFollow.Ms();
-                Log.LogInfo(string.Format("[dialog] sync hook fired inst={0} xr={1}",
-                    __instance != null ? __instance.name : "null", IsXrActive()));
-            }
-            if (__instance == null) return true;
-            if (!IsXrActive()) return true; // flat display: vanilla screen-projection owns placement
-            // proven per-frame carrier while the dialog rect is alive: pump the
-            // follower + un-throttled attach poll from the sync hooks themselves (P6).
-            // SuppressVanilla guards recursion: the ORIGINAL SyncToCharacterWorldXR
-            // executes natively right after this prefix returns.
-            DialogHeadFollow.SuppressVanilla = true;
-            try { DialogHeadFollow.Pump(0.016f, "syncXR"); } catch (System.Exception e) { DiagErr("syncPump", e); }
-            DialogHeadFollow.SuppressVanilla = false;
-            // attach/maintenance stay on the binder's throttled 300 ms tick; the
-            // per-frame Poll() here duplicated it and dragged reflection misses +
-            // exception scans + log lines into every sync-hook call.
-
-            var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
-            if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
-            var existing = rt.GetComponent<DialogHeadFollow>();
-            var comp = AttachDialogFollower(rt);
-            if (existing == null && comp != null)
-                Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name);
-            if (comp != null && !comp._snapped) comp.InitializeAndSnap();
-            return false; // skip vanilla anchor placement; follower owns the rect
-        }
-
-        private static void Diag(object inst, string after)
-        {
-            try
-            {
-                if (!_debugOn) return;
-                int n = System.Threading.Interlocked.Increment(ref diagCount);
-                if (inst == null) return;
-                bool log = n <= 200;
-                if (!log) return;
-                string info = "DIAG #" + n + " out=[" + (after ?? "NULL").Replace("\n", "\\n").Replace("\r", "\\r") + "]";
-                Log.LogInfo(info);
-            }
-            catch { }
-        }
-    }
+	[BepInPlugin("lunar.i18n", "Lunar I18n", "3.7.0")]
+	public class Plugin : BasePlugin
+	{
+		internal static ManualLogSource Log;
+
+		internal static readonly Dictionary<string, string> Map = new Dictionary<string, string>();
+
+		internal static int hits;
+
+		internal static int misses;
+
+		private const string PairPath = "C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\catalog\\FINAL_pairs.txt";
+
+		private const string CorpusPath = "C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\work\\runtime_corpus.txt";
+
+		private const string MissPath = "C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\work\\untranslated.txt";
+
+		private const string AuditPath = "C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\work\\render_audit.txt";
+
+		private static readonly Dictionary<int, string> LastJp = new Dictionary<int, string>();
+
+		private static readonly Dictionary<int, string> LastSet = new Dictionary<int, string>();
+
+		private static readonly Dictionary<int, string> LastKey = new Dictionary<int, string>();
+
+		private static readonly Dictionary<int, string> PendingExact = new Dictionary<int, string>();
+
+		private static string ExpectedJp;
+
+		private static string ExpectedJpLove;
+
+		private static string ExpectedKey;
+
+		private static string IdentityTailKey;
+
+		private static readonly HashSet<int> Widened = new HashSet<int>();
+
+		private static readonly object CorpLock = new object();
+
+		private static int diagCount;
+
+		private static Harmony _harmony;
+
+		private static bool _identityFailureLogged = false;
+
+		private static DateTime _pairsLoaded;
+
+		private static string _expectedWhat = "";
+
+		private static readonly Dictionary<int, int> StallCount = new Dictionary<int, int>();
+
+		private static readonly HashSet<string> AuditedKeys = new HashSet<string>();
+
+		private static readonly StringBuilder _log = new StringBuilder();
+
+		private static string _logPath = Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? ".", "..", "..", "..", "lunar_i18n", "work", "match_log.txt");
+
+		private static int _logCount = 0;
+
+		private static readonly HashSet<string> _seenCorpus = new HashSet<string>();
+
+		private static readonly List<string> _corpusPending = new List<string>();
+
+		private static DateTime _corpusLastFlush = DateTime.UtcNow;
+
+		private const int CorpusFlushCount = 64;
+
+		private static bool _corpusOn = false;
+
+		private static bool _debugOn = false;
+
+		private static int patchTryCounter = 0;
+
+		internal static bool ForceFollow;
+
+		internal static bool ForceWorldSpace;
+
+		internal static bool DebugFreeCam;
+
+		private static bool _camInit;
+
+		private static bool _camActive;
+
+		private static float _camYaw;
+
+		private static float _camPitch;
+
+		private static long _camLastMs;
+
+		private static int scanCounter = 0;
+
+		private static long _lastSweepMs;
+
+		private static int _sweepTick;
+
+		private static readonly HashSet<string> _seenText = new HashSet<string>();
+
+		private static readonly HashSet<string> _voiceCallers = new HashSet<string>();
+
+		private static int _lastConvScan;
+
+		private static string _lastRouteSig = "";
+		private static bool _routeSaysLove = false;
+
+		private static string _lastIdentityLog = null;
+
+		internal static bool _identityHookPatched = false;
+
+		private static bool _prefixErrLogged = false;
+
+		private const BindingFlags FieldFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+		private static bool _fieldsDumped = false;
+
+		private static int padCounter = 0;
+
+		private static int convCounter = 0;
+
+		internal static bool _xrGatePatched;
+
+		internal static bool _xrGateDone;
+
+		private static FieldInfo _xrFlagF;
+
+		private static bool _xrFlagLogged;
+
+		private static PropertyInfo _vrProp;
+
+		private static bool _vrPropTried;
+
+		private static PropertyInfo _gdsXrProp;
+
+		private static PropertyInfo _gdsXrSubsProp;
+
+		private static bool _gdsXrTried;
+
+		private static long _xrRectLogT;
+
+		private static long _diagErrT;
+
+		private static readonly HashSet<int> _attachLogged = new HashSet<int>();
+
+		internal static bool _convHooksPatched;
+
+		private static int _convTryCounter;
+
+		internal static readonly List<Component> ConvInstances = new List<Component>();
+
+		private static long _syncHbT;
+
+		public override void Load()
+		{
+			//IL_0051: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0057: Expected O, but got Unknown
+			//IL_007e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_008c: Expected O, but got Unknown
+			//IL_00b4: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00c2: Expected O, but got Unknown
+			//IL_06b9: Unknown result type (might be due to invalid IL or missing references)
+			//IL_06c0: Expected O, but got Unknown
+			//IL_0705: Unknown result type (might be due to invalid IL or missing references)
+			//IL_070a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0710: Expected O, but got Unknown
+			//IL_0343: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0351: Expected O, but got Unknown
+			//IL_0529: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0537: Expected O, but got Unknown
+			//IL_037e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_038c: Expected O, but got Unknown
+			//IL_04c0: Unknown result type (might be due to invalid IL or missing references)
+			//IL_04ce: Expected O, but got Unknown
+			//IL_0107: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0114: Expected O, but got Unknown
+			//IL_0410: Unknown result type (might be due to invalid IL or missing references)
+			//IL_041e: Expected O, but got Unknown
+			//IL_03ba: Unknown result type (might be due to invalid IL or missing references)
+			//IL_03c7: Expected O, but got Unknown
+			//IL_044c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_045a: Expected O, but got Unknown
+			//IL_0614: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0622: Expected O, but got Unknown
+			//IL_065e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_066c: Expected O, but got Unknown
+			Log = Logger.CreateLogSource("LunarI18n");
+			LoadPairs();
+			try
+			{
+				ClassInjector.RegisterTypeInIl2Cpp<DialogHeadFollow>();
+				ClassInjector.RegisterTypeInIl2Cpp<DialogFollowBinder>();
+				Log.LogInfo((object)"[dialog] custom components registered with IL2CPP");
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[dialog] ClassInjector registration: " + ex.Message));
+			}
+			Harmony val = new Harmony("lunar.i18n");
+			val.Patch((MethodBase)AccessTools.Method(typeof(Text), "set_text", (Type[])null, (Type[])null), new HarmonyMethod(typeof(Plugin), "TranslateText", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+			val.Patch((MethodBase)AccessTools.Method(typeof(TMP_Text), "set_text", (Type[])null, (Type[])null), new HarmonyMethod(typeof(Plugin), "TranslateText", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+			try
+			{
+				Type type = AccessTools.TypeByName("IKA9nt.Encrypter.EncrypterCore");
+				MethodInfo methodInfo = ((type != null) ? type.GetMethod("Update", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) : null);
+				if (methodInfo != null)
+				{
+					val.Patch((MethodBase)methodInfo, (HarmonyMethod)null, new HarmonyMethod(typeof(Plugin), "SweepTickPost", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+				}
+			}
+			catch (Exception ex2)
+			{
+				Log.LogWarning((object)("[i18n] sweep carrier patch err: " + ex2.Message));
+			}
+			DialogHeadFollow.Distance = Bind("dialog", "dialogDistance", 0.9f, "metres in front of camera").Value;
+			DialogHeadFollow.HeightBias = Bind("dialog", "dialogHeightBias", 0.05f, "lift above eye line").Value;
+			DialogHeadFollow.FollowK = Bind("dialog", "dialogFollowK", 6f, "exponential damping rate").Value;
+			DialogHeadFollow.ConeDeg = Bind("dialog", "dialogConeDeg", 35f, "lazy-follow cone half-angle").Value;
+			DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
+			DialogHeadFollow.DebugOn = ((BasePlugin)this).Config.Bind<bool>("dialog", "dialogDebug", true, "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;
+			ForceFollow = ((BasePlugin)this).Config.Bind<bool>("dialog", "dialogForceFollow", false, "desktop test: attach head-follow without the XR gate (follows Camera.main)").Value;
+			ForceWorldSpace = ((BasePlugin)this).Config.Bind<bool>("dialog", "dialogWorldSpaceForce", false, "desktop test: flip the conversation canvas to WorldSpace (mimics VR 6DOF); DISABLE for real gameplay").Value;
+			DebugFreeCam = ((BasePlugin)this).Config.Bind<bool>("dialog", "debugFreeCam", false, "desktop test: wire the game's FreeCamera onto Main Camera (Look/Move/Zoom actions)").Value;
+			try
+			{
+				_corpusOn = ((BasePlugin)this).Config.Bind<bool>("logging", "corpusLogging", false, "buffered write of unique JP setter frames to work/runtime_corpus.txt (dev only)").Value;
+				_debugOn = ((BasePlugin)this).Config.Bind<bool>("debug", "telemetry", false, "master switch for render_audit MISMATCH/STALL, miss files, [jp] tap and [identity] capture logs").Value;
+			}
+			catch
+			{
+			}
+			try
+			{
+				AppDomain.CurrentDomain.ProcessExit += delegate
+				{
+					FlushCorpus();
+				};
+			}
+			catch
+			{
+			}
+			Type type2 = AccessTools.TypeByName("ConversationUIRectXController");
+			if (type2 != null)
+			{
+				BindingFlags bindingAttr = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+				MethodInfo method = type2.GetMethod("SyncToCharacterWorldXR", bindingAttr);
+				if (method != null)
+				{
+					val.Patch((MethodBase)method, new HarmonyMethod(typeof(Plugin), "DialogXrPrefix", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+				}
+				MethodInfo method2 = type2.GetMethod("SyncToCharacterScreenX", bindingAttr);
+				if (method2 != null)
+				{
+					val.Patch((MethodBase)method2, new HarmonyMethod(typeof(Plugin), "DialogXrPrefix", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+				}
+				MethodInfo method3 = type2.GetMethod("Start", bindingAttr);
+				if (method3 != null)
+				{
+					val.Patch((MethodBase)method3, (HarmonyMethod)null, new HarmonyMethod(typeof(Plugin), "ConvStartPost", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+				}
+			}
+			try
+			{
+				Type type3 = AccessTools.TypeByName("SettingsElement");
+				if (type3 != null)
+				{
+					BindingFlags bindingAttr2 = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+					MethodInfo method4 = type3.GetMethod("OnPointerClick", bindingAttr2);
+					if (method4 != null)
+					{
+						val.Patch((MethodBase)method4, new HarmonyMethod(typeof(Plugin), "VrClickLog", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+					}
+					MethodInfo method5 = type3.GetMethod("OnPointerEnter", bindingAttr2);
+					if (method5 != null)
+					{
+						val.Patch((MethodBase)method5, new HarmonyMethod(typeof(Plugin), "VrEnterLog", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+					}
+				}
+			}
+			catch (Exception ex3)
+			{
+				Log.LogWarning((object)("[vrdbg] settings tap err " + ex3.Message));
+			}
+			try
+			{
+				Type type4 = AccessTools.TypeByName("AudioClipList");
+				if (type4 != null)
+				{
+					MethodInfo method6 = type4.GetMethod("AdvanceIndex", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+					if (method6 != null)
+					{
+						val.Patch((MethodBase)method6, new HarmonyMethod(typeof(Plugin), "VoiceAdvanceLog", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+					}
+				}
+			}
+			catch (Exception ex4)
+			{
+				Log.LogWarning((object)("[vrdbg] voice tap err " + ex4.Message));
+			}
+			try
+			{
+				MethodInfo method7 = typeof(Button).GetMethod("OnPointerClick", dflags2());
+				if (method7 != null)
+				{
+					val.Patch((MethodBase)method7, new HarmonyMethod(typeof(Plugin), "VrClickLog", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+				}
+			}
+			catch (Exception ex5)
+			{
+				Log.LogWarning((object)("[vrdbg] button tap err " + ex5.Message));
+			}
+			try
+			{
+				Type type5 = AccessTools.TypeByName("UnityEngine.EventSystems.IPointerClickHandler");
+				Type type6 = AccessTools.TypeByName("UnityEngine.EventSystems.IPointerEnterHandler");
+				if (type5 != null && type6 != null)
+				{
+					Type[] typesFromAssembly = AccessTools.GetTypesFromAssembly(typeof(MonoBehaviour).Assembly);
+					foreach (Type type7 in typesFromAssembly)
+					{
+						if (type7 == null || !type7.IsClass || type7.IsAbstract || !type5.IsAssignableFrom(type7))
+						{
+							continue;
+						}
+						MethodInfo method8 = type7.GetMethod("OnPointerClick", dflags2());
+						if (method8 != null)
+						{
+							val.Patch((MethodBase)method8, new HarmonyMethod(typeof(Plugin), "VrClickLog", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+						}
+						if (type6.IsAssignableFrom(type7))
+						{
+							MethodInfo method9 = type7.GetMethod("OnPointerEnter", dflags2());
+							if (method9 != null)
+							{
+								val.Patch((MethodBase)method9, new HarmonyMethod(typeof(Plugin), "VrEnterLog", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+							}
+						}
+					}
+				}
+			}
+			catch (Exception ex6)
+			{
+				Log.LogWarning((object)("[vrdbg] blanket tap err " + ex6.Message));
+			}
+			_harmony = val;
+			TryPatchIdentity();
+			TryPatchXrGate();
+			ManualLogSource log = Log;
+			bool flag = default(bool);
+			BepInExInfoLogInterpolatedStringHandler val2 = new BepInExInfoLogInterpolatedStringHandler(53, 2, out flag);
+			if (flag)
+			{
+				((BepInExLogInterpolatedStringHandler)val2).AppendLiteral("LunarI18n v3.0 loaded: ");
+				((BepInExLogInterpolatedStringHandler)val2).AppendFormatted<int>(Map.Count);
+				((BepInExLogInterpolatedStringHandler)val2).AppendLiteral(" pairs, identity-hook-patched=");
+				((BepInExLogInterpolatedStringHandler)val2).AppendFormatted<bool>(_identityHookPatched);
+			}
+			log.LogInfo(val2);
+			GameObject val3 = new GameObject("DialogFollowBinder");
+			Object.DontDestroyOnLoad((Object)val3);
+			val3.AddComponent<DialogFollowBinder>();
+		}
+
+		internal static void TryPatchIdentity()
+		{
+			//IL_012e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_013c: Expected O, but got Unknown
+			if (_identityHookPatched || _harmony == null)
+			{
+				return;
+			}
+			try
+			{
+				Type type = AccessTools.TypeByName("ScenarioController");
+				if (type == null)
+				{
+					if (!_identityFailureLogged)
+					{
+						_identityFailureLogged = true;
+						Log.LogWarning((object)"[identity] ScenarioController type not resolvable yet — retrying");
+					}
+					return;
+				}
+				BindingFlags bindingAttr = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+				MethodInfo methodInfo = type.GetMethod("OnEventEnter", bindingAttr);
+				if (methodInfo == null)
+				{
+					MethodInfo[] methods = type.GetMethods(bindingAttr);
+					foreach (MethodInfo methodInfo2 in methods)
+					{
+						if (methodInfo2.Name == "OnEventEnter")
+						{
+							methodInfo = methodInfo2;
+							break;
+						}
+					}
+				}
+				if (methodInfo == null)
+				{
+					if (!_identityFailureLogged)
+					{
+						_identityFailureLogged = true;
+						StringBuilder stringBuilder = new StringBuilder();
+						MethodInfo[] methods = type.GetMethods(bindingAttr);
+						foreach (MethodInfo methodInfo3 in methods)
+						{
+							stringBuilder.Append(methodInfo3.Name).Append(' ');
+						}
+						Log.LogWarning((object)("[identity] OnEventEnter missing on " + type.FullName + "; methods: " + stringBuilder));
+					}
+				}
+				else
+				{
+					_harmony.Patch((MethodBase)methodInfo, new HarmonyMethod(typeof(Plugin), "EventEnterPrefix", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+					_identityHookPatched = true;
+					Log.LogInfo((object)("[identity] OnEventEnter patched (deferred install ok) on " + methodInfo.DeclaringType.FullName + "::" + methodInfo.Name));
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[identity] patch retry err " + ex.Message));
+			}
+		}
+
+		private static void RefreshPairsIfChanged()
+		{
+			try
+			{
+				DateTime lastWriteTime = File.GetLastWriteTime("C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\catalog\\FINAL_pairs.txt");
+				if (_pairsLoaded == default(DateTime))
+				{
+					_pairsLoaded = lastWriteTime;
+				}
+				if (!(lastWriteTime == _pairsLoaded))
+				{
+					_pairsLoaded = lastWriteTime;
+					lock (Map)
+					{
+						Map.Clear();
+					}
+					LoadPairs();
+					Log.LogInfo((object)("[i18n] pairs reloaded: " + Map.Count + " entries"));
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[i18n] pairs reload err " + ex.Message));
+			}
+		}
+
+		private static void LoadPairs()
+		{
+			if (!File.Exists("C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\catalog\\FINAL_pairs.txt"))
+			{
+				Log.LogWarning((object)"pairs missing: C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\catalog\\FINAL_pairs.txt");
+				return;
+			}
+			string[] array = File.ReadAllLines("C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\catalog\\FINAL_pairs.txt", Encoding.UTF8);
+			foreach (string text in array)
+			{
+				if (string.IsNullOrWhiteSpace(text))
+				{
+					continue;
+				}
+				string[] array2 = text.Split('\t');
+				if (array2.Length < 2)
+				{
+					continue;
+				}
+				string text2 = array2[0].Replace("\\r", "").Replace("\\n", "\n").Replace("\r", "");
+				string text3 = array2[1].Replace("\\r", "").Replace("\\n", "\n").Replace("\r", "");
+				string text4 = text2.Replace("\r\n", "\n");
+				if (text4 != text2 && !Map.ContainsKey(text4))
+				{
+					Map[text4] = text3;
+				}
+				text3 = Regex.Replace(text3, "\\t[UDSE](?=\\n|$)", "");
+				if (!Map.ContainsKey(text2))
+				{
+					Map[text2] = text3;
+				}
+				if (text2.Contains("\n") && !Map.ContainsKey(text2.Replace("\n", "\r\n")))
+				{
+					Map[text2.Replace("\n", "\r\n")] = text3;
+				}
+				string text5 = Regex.Replace(text2, "\\s+", " ");
+				if (text5 != text2 && !Map.ContainsKey(text5))
+				{
+					Map[text5] = text3;
+				}
+				if (text2.StartsWith("…") || text2.StartsWith("…"))
+				{
+					string text6 = text2.TrimStart('…', '…');
+					if (text6.Length > 1 && !Map.ContainsKey(text6))
+					{
+						Map[text6] = text3;
+					}
+					if (text6.Contains("\n") && !Map.ContainsKey(text6.Replace("\n", "\r\n")))
+					{
+						Map[text6.Replace("\n", "\r\n")] = text3;
+					}
+				}
+			}
+		}
+
+		private static bool IsNumericText(string s)
+		{
+			if (string.IsNullOrEmpty(s))
+			{
+				return false;
+			}
+			foreach (char c in s)
+			{
+				if ((c < '0' || c > '9') && c != '.' && c != '%' && c != '/' && c != ' ' && c != '-')
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		private static bool IsKeyGlyph(string s)
+		{
+			if (string.IsNullOrEmpty(s) || s.Length > 4)
+			{
+				return false;
+			}
+			bool result = false;
+			foreach (char c in s)
+			{
+				if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
+				{
+					result = true;
+				}
+				else if ((c < '0' || c > '9') && c != ' ' && c != '-' && c != '+')
+				{
+					return false;
+				}
+			}
+			return result;
+		}
+
+		private static int InstId(object inst)
+		{
+			//IL_0001: Unknown result type (might be due to invalid IL or missing references)
+			try
+			{
+				return ((Object)inst).GetInstanceID();
+			}
+			catch
+			{
+				return 0;
+			}
+		}
+
+		private static void TranslateText(ref string __0, object __instance)
+		{
+			if (string.IsNullOrEmpty(__0))
+			{
+				return;
+			}
+			lock (CorpLock)
+			{
+				DumpCorpus(__0);
+			}
+			bool hadRotate = __0.IndexOf("<rotate=") >= 0 || __0.IndexOf("<voffset") >= 0;
+			string text = StripTags(__0);
+			if (IsNumericText(text))
+			{
+				__0 = text;
+				return;
+			}
+			if (IsKeyGlyph(text))
+			{
+				__0 = text;
+				return;
+			}
+			int num = InstId(__instance);
+			LastSet.TryGetValue(num, out var value);
+			LastJp.TryGetValue(num, out var value2);
+			LastKey.TryGetValue(num, out var value3);
+			string s = value ?? text;
+			string candidate = null;
+			try
+			{
+				if (value != null && value2 != null)
+				{
+					string text2 = StripTags(value);
+					if (text.Length >= text2.Length && text.StartsWith(text2))
+					{
+						string text3 = text.Substring(text2.Length);
+						if (value3 != null && ExpectedKey != null && value3 == ExpectedKey)
+						{
+							string text4 = value2 + text3;
+							if (text4.Length > ExpectedJp.Length)
+							{
+								text4 = ExpectedJp;
+							}
+							string text5 = ProportionalFromKey(ExpectedKey, text4);
+							s = ((text5 != null) ? Monotonic(StripTags(value), text5) : value);
+							value2 = text4;
+							hits++;
+						}
+						else
+						{
+							string text6 = (value2 + text3).Replace("\r", "");
+							if (!Map.ContainsKey(text6) && BestPrefixKey(text6) == null && (ExpectedJp == null || !ExpectedJp.StartsWith(text6)) && (ExpectedJpLove == null || !ExpectedJpLove.StartsWith(text6)) && text3.Length > 0 && (Map.ContainsKey(text3) || BestPrefixKey(text3) != null || (ExpectedJp != null && ExpectedJp.StartsWith(text3))))
+							{
+								text6 = text3;
+							}
+							candidate = text6;
+							string text7 = ((ExpectedJp != null && ExpectedJp.StartsWith(text6)) ? ExpectedJp : ((ExpectedJpLove != null && ExpectedJpLove.StartsWith(text6)) ? ExpectedJpLove : null));
+							if (text7 != null)
+							{
+								if (!Map.ContainsKey(text7))
+								{
+									s = ((IdentityTailKey != null) ? ProportionalFromKey(IdentityTailKey, text6) : null) ?? text6;
+									value2 = text6;
+									hits++;
+								}
+								else
+								{
+									string text8 = ExpectedKey ?? text7;
+									bool flag = value3 != null && text8 != null && value3 != text8;
+									value3 = text8;
+									LastKey[num] = text8;
+									string text9 = ProportionalFromKey(text8, text6);
+									s = ((text9 != null) ? (flag ? text9 : Monotonic(StripTags(value), text9)) : text6);
+									value2 = text6;
+									hits++;
+								}
+							}
+							else
+							{
+								string text10 = BestPrefixKey(text6);
+								bool flag2 = Map.ContainsKey(text6);
+								string text11 = null;
+								if (flag2)
+								{
+									if (PendingExact.TryGetValue(num, out var value4) && value4 == text6)
+									{
+										text11 = TranslateOne(text6);
+									}
+									else
+									{
+										PendingExact[num] = text6;
+									}
+								}
+								else
+								{
+									PendingExact.Remove(num);
+								}
+								if (text11 != null)
+								{
+									s = text11;
+									value2 = text6;
+									hits++;
+									value3 = text6;
+								}
+								else if (text10 != null)
+								{
+									bool num2 = value3 != null && text10 != value3;
+									value3 = text10;
+									LastKey[num] = text10;
+									string text12 = ProportionalFromKey(text10, text6);
+									s = (num2 ? text12 : Monotonic(StripTags(value), text12));
+									value2 = text6;
+									hits++;
+								}
+								else if (flag2)
+								{
+									s = TranslateOne(text6);
+									value2 = text6;
+									hits++;
+									value3 = text6;
+								}
+								else
+								{
+									bool num3 = value3 != null && text6.Length <= value3.Length && value3.StartsWith(text6);
+									string text13 = value3;
+									if (!num3)
+									{
+										value3 = BestPrefixKey(text6);
+										if (value3 != null)
+										{
+											LastKey[num] = value3;
+										}
+									}
+									if (value3 != null)
+									{
+										bool num4 = text13 != null && value3 != text13;
+										string text14 = ProportionalFromKey(value3, text6);
+										s = (num4 ? text14 : Monotonic(StripTags(value), text14));
+										value2 = text6;
+										hits++;
+									}
+									else
+									{
+										s = value;
+									}
+								}
+							}
+						}
+					}
+					else
+					{
+						s = FreshTranslate(text, ref value2, ref hadRotate, ref value3);
+					}
+				}
+				else
+				{
+					s = FreshTranslate(text, ref value2, ref hadRotate, ref value3);
+				}
+			}
+			catch
+			{
+			}
+			s = StripStrayCJK(s);
+			if (string.IsNullOrEmpty(s))
+			{
+				s = value ?? text;
+			}
+			__0 = s;
+			if (!_identityHookPatched && ++patchTryCounter % 10 == 0)
+			{
+				TryPatchIdentity();
+			}
+			if (!_convHooksPatched && ++_convTryCounter % 10 == 0)
+			{
+				TryPatchConvHooks();
+			}
+			if (!_xrGateDone)
+			{
+				EnsureXrFlag();
+			}
+			try
+			{
+				DialogFollowBinder.Poll();
+			}
+			catch (Exception e)
+			{
+				DiagErr("Poll", e);
+			}
+			try
+			{
+				DialogFollowBinder.PollMaintenance();
+			}
+			catch (Exception e2)
+			{
+				DiagErr("PollM", e2);
+			}
+			try
+			{
+				DialogHeadFollow.Pump(0.016f, "setter");
+			}
+			catch (Exception e3)
+			{
+				DiagErr("Pump", e3);
+			}
+			if (++scanCounter % 120 == 0)
+			{
+				ScanTexts();
+			}
+			if (++padCounter % 240 == 0)
+			{
+				EnsureVrPads();
+			}
+			if (++convCounter >= 600)
+			{
+				convCounter = 0;
+				LogConvState();
+			}
+			AuditRender(num, text, candidate, value, s);
+			LastSet[num] = s;
+			LastJp[num] = value2;
+			if (value3 != null)
+			{
+				LastKey[num] = value3;
+			}
+			else
+			{
+				LastKey.Remove(num);
+			}
+			if (hadRotate && s.IndexOf("<rotate=") < 0)
+			{
+				UnrotateAndWiden(__instance);
+			}
+			Diag(__instance, __0);
+		}
+
+		private static void AuditRender(int id, string inputJp, string candidate, string prevSet, string result)
+		{
+			if (!_debugOn)
+			{
+				return;
+			}
+			try
+			{
+				if (Map.TryGetValue(inputJp, out var value))
+				{
+					string item = "M|" + id + "|" + inputJp;
+					if (result != value && AuditedKeys.Add(item))
+					{
+						lock (CorpLock)
+						{
+							File.AppendAllText("C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\work\\render_audit.txt", "MISMATCH\tid=" + id + "\tin=" + inputJp.Replace("\n", "\\n").Replace("\r", "\\r") + "\twant=" + value.Replace("\n", "\\n").Replace("\r", "\\r") + "\tgot=" + (result ?? "").Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8);
+						}
+					}
+				}
+				if (candidate != null && prevSet != null && result == prevSet && candidate.Length > StripTags(prevSet).Length)
+				{
+					int value2;
+					int num = ((!StallCount.TryGetValue(id, out value2)) ? 1 : (value2 + 1));
+					StallCount[id] = num;
+					if (num != 10)
+					{
+						return;
+					}
+					string item2 = "S|" + id + "|" + candidate;
+					if (AuditedKeys.Add(item2))
+					{
+						lock (CorpLock)
+						{
+							File.AppendAllText("C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\work\\render_audit.txt", "STALL\tid=" + id + "\tcand=" + candidate.Replace("\n", "\\n").Replace("\r", "\\r") + "\theld=" + prevSet.Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8);
+							return;
+						}
+					}
+				}
+				else
+				{
+					StallCount[id] = 0;
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static string StripStrayCJK(string s)
+		{
+			if (s == null || s.Length < 2)
+			{
+				return s;
+			}
+			StringBuilder stringBuilder = new StringBuilder(s.Length);
+			for (int i = 0; i < s.Length; i++)
+			{
+				char c = s[i];
+				if (c >= '\u3040' && c <= '鿿')
+				{
+					char c2 = ((i > 0) ? s[i - 1] : '\0');
+					char c3 = ((i + 1 < s.Length) ? s[i + 1] : '\0');
+					bool num = c2 != 0 && c2 < '\u0080' && c2 != '\n' && c2 != '\r';
+					bool flag = c3 != 0 && c3 < '\u0080' && c3 != '\n' && c3 != '\r';
+					if (num && flag)
+					{
+						continue;
+					}
+				}
+				stringBuilder.Append(c);
+			}
+			return stringBuilder.ToString();
+		}
+
+		private static string BestPrefixKey(string s)
+		{
+			string text = null;
+			foreach (KeyValuePair<string, string> item in Map)
+			{
+				if ((item.Value == null || !item.Value.StartsWith("…")) && item.Key.Length > s.Length && item.Key.StartsWith(s) && (text == null || item.Key.Length < text.Length || (item.Key.Length == text.Length && string.CompareOrdinal(item.Key, text) < 0)))
+				{
+					text = item.Key;
+					_ = item.Value;
+				}
+			}
+			if (text != null)
+			{
+				return text;
+			}
+			foreach (KeyValuePair<string, string> item2 in Map)
+			{
+				if (item2.Key.Length > s.Length && item2.Key.StartsWith(s) && (text == null || item2.Key.Length < text.Length || (item2.Key.Length == text.Length && string.CompareOrdinal(item2.Key, text) < 0)))
+				{
+					text = item2.Key;
+				}
+			}
+			return text;
+		}
+
+		private static string Monotonic(string prev, string next)
+		{
+			if (string.IsNullOrEmpty(prev) || string.IsNullOrEmpty(next))
+			{
+				return next;
+			}
+			int i = 0;
+			for (int num = Math.Min(prev.Length, next.Length); i < num && prev[i] == next[i]; i++)
+			{
+			}
+			if (i >= prev.Length)
+			{
+				return next;
+			}
+			if (i < 2)
+			{
+				return prev;
+			}
+			if (i > 0 && i < next.Length && next[i - 1] != ' ')
+			{
+				int num2 = next.LastIndexOf(' ', Math.Min(i, next.Length - 1));
+				if (num2 > 2)
+				{
+					i = num2;
+				}
+			}
+			return next.Substring(0, Math.Min(i, next.Length));
+		}
+
+		private static string ProportionalFromKey(string key, string s)
+		{
+			string value;
+			string text = (Map.TryGetValue(key, out value) ? value : null);
+			if (text == null || string.IsNullOrEmpty(s))
+			{
+				return null;
+			}
+			int num = (int)Math.Round((double)s.Length * (double)text.Length / (double)key.Length);
+			if (num < 1)
+			{
+				num = 1;
+			}
+			if (num > text.Length)
+			{
+				num = text.Length;
+			}
+			if (num >= text.Length)
+			{
+				return text;
+			}
+			int num2 = -1;
+			for (int i = 0; i < 14; i++)
+			{
+				if (num2 >= 0)
+				{
+					break;
+				}
+				int[] array = new int[2]
+				{
+					num + i,
+					num - i
+				};
+				foreach (int num3 in array)
+				{
+					if (num3 > 0 && num3 <= text.Length && text[num3 - 1] == ' ')
+					{
+						num2 = num3;
+						break;
+					}
+				}
+			}
+			if (num2 < 0)
+			{
+				int num4 = -1;
+				int num5 = int.MaxValue;
+				for (int k = 1; k < text.Length; k++)
+				{
+					bool num6 = IsLetter(text[k - 1]);
+					bool flag = IsLetter(text[k]);
+					if (num6 != flag)
+					{
+						int num7 = Math.Abs(k - num);
+						if (num7 < num5)
+						{
+							num5 = num7;
+							num4 = k;
+						}
+					}
+				}
+				if (num4 < 0)
+				{
+					return text;
+				}
+				num = num4;
+			}
+			else
+			{
+				num = num2;
+			}
+			return text.Substring(0, num);
+		}
+
+		private static bool IsLetter(char c)
+		{
+			if (c < 'A' || c > 'Z')
+			{
+				if (c >= 'a')
+				{
+					return c <= 'z';
+				}
+				return false;
+			}
+			return true;
+		}
+
+		private static string FreshTranslate(string stripped, ref string lastJp, ref bool hadRotate, ref string lastKey)
+		{
+			if (ExpectedJp != null && !Map.ContainsKey(stripped) && ExpectedJp.Length > stripped.Length && ExpectedJp.StartsWith(stripped))
+			{
+				if (ExpectedKey == null)
+				{
+					if (IdentityTailKey != null)
+					{
+						string text = ProportionalFromKey(IdentityTailKey, stripped);
+						if (text != null)
+						{
+							lastJp = stripped;
+							lastKey = IdentityTailKey;
+							hits++;
+							return text;
+						}
+						lastJp = stripped;
+						return stripped;
+					}
+					lastJp = stripped;
+					return stripped;
+				}
+				string text2 = ProportionalFromKey(ExpectedKey, stripped);
+				if (text2 != null)
+				{
+					lastJp = stripped;
+					lastKey = ExpectedKey;
+					hits++;
+					return text2;
+				}
+			}
+			string text3 = TranslateOne(stripped);
+			if (text3 != null)
+			{
+				lastJp = stripped;
+				hits++;
+				lastKey = stripped;
+				return text3;
+			}
+			lastKey = BestPrefixKey(stripped);
+			string text4 = ((lastKey != null) ? ProportionalFromKey(lastKey, stripped) : null);
+			if (text4 != null)
+			{
+				lastJp = stripped;
+				hits++;
+				return text4;
+			}
+			string text5 = EnPrefixStrip(stripped);
+			if (text5 != null)
+			{
+				lastJp = stripped;
+				hits++;
+				return text5;
+			}
+			misses++;
+			LogMiss(stripped);
+			lastJp = stripped;
+			return stripped;
+		}
+
+		private static string EnPrefixStrip(string s)
+		{
+			string result = null;
+			int num = 0;
+			foreach (KeyValuePair<string, string> item in Map)
+			{
+				string value = item.Value;
+				if (value.Length >= 2)
+				{
+					int i = 0;
+					for (int num2 = Math.Min(s.Length, value.Length); i < num2 && s[i] == value[i]; i++)
+					{
+					}
+					if (i >= 2 && i < s.Length && HasJp(s.Substring(i)) && i > num)
+					{
+						num = i;
+						result = s.Substring(0, i);
+					}
+				}
+			}
+			return result;
+		}
+
+		private static bool HasJp(string s)
+		{
+			foreach (char c in s)
+			{
+				if (c >= '\u3040' && c <= 'ヿ')
+				{
+					return true;
+				}
+				if (c >= '一' && c <= '鿿')
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private static void DumpCorpus(string s)
+		{
+			if (!_corpusOn || string.IsNullOrEmpty(s))
+			{
+				return;
+			}
+			bool flag;
+			try
+			{
+				lock (CorpLock)
+				{
+					flag = _seenCorpus.Add(s);
+					if (flag)
+					{
+						_corpusPending.Add(s);
+						DateTime utcNow = DateTime.UtcNow;
+						if (_corpusPending.Count >= 64 || (utcNow - _corpusLastFlush).TotalSeconds >= 2.0)
+						{
+							FlushCorpusLocked();
+						}
+					}
+				}
+			}
+			catch
+			{
+				return;
+			}
+			if (!flag)
+			{
+				return;
+			}
+			string text = StripTags(s);
+			if (!_debugOn || text.Length <= 2 || !HasJp(text))
+			{
+				return;
+			}
+			try
+			{
+				Log.LogInfo((object)("[jp] " + text.Replace("\n", " | ").Replace("\r", "")));
+			}
+			catch
+			{
+			}
+		}
+
+		private static void FlushCorpus()
+		{
+			try
+			{
+				lock (CorpLock)
+				{
+					FlushCorpusLocked();
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static void FlushCorpusLocked()
+		{
+			if (_corpusPending.Count == 0)
+			{
+				return;
+			}
+			try
+			{
+				StringBuilder stringBuilder = new StringBuilder();
+				foreach (string item in _corpusPending)
+				{
+					stringBuilder.Append(item.Replace("\n", "\\n").Replace("\r", "\\r")).Append('\n');
+				}
+				File.AppendAllText("C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\work\\runtime_corpus.txt", stringBuilder.ToString(), Encoding.UTF8);
+			}
+			catch
+			{
+			}
+			_corpusPending.Clear();
+			_corpusLastFlush = DateTime.UtcNow;
+		}
+
+		private static void LogMatch(string a, string b)
+		{
+			_log.Append("IN: ").Append(a.Replace("\n", "\\n")).Append("\nOUT: ")
+				.Append(b.Replace("\n", "\\n"))
+				.Append("\n---\n");
+			if (++_logCount % 10 == 0)
+			{
+				FlushLog();
+			}
+		}
+
+		public static void FlushLog()
+		{
+			try
+			{
+				File.AppendAllText(_logPath, _log.ToString());
+				_log.Clear();
+			}
+			catch
+			{
+			}
+		}
+
+		internal static void TestFreeCamTick()
+		{
+			//IL_012d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0133: Invalid comparison between Unknown and I4
+			//IL_0076: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0086: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0144: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0149: Unknown result type (might be due to invalid IL or missing references)
+			//IL_014b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01e8: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01ed: Unknown result type (might be due to invalid IL or missing references)
+			//IL_016c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0184: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01b6: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0159: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01fc: Unknown result type (might be due to invalid IL or missing references)
+			//IL_01ff: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0204: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0209: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0218: Unknown result type (might be due to invalid IL or missing references)
+			//IL_021b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0220: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0225: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0234: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0237: Unknown result type (might be due to invalid IL or missing references)
+			//IL_023c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0241: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0250: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0253: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0258: Unknown result type (might be due to invalid IL or missing references)
+			//IL_025d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_026c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_026e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0273: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0278: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0287: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0289: Unknown result type (might be due to invalid IL or missing references)
+			//IL_028e: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0293: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02a5: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02ac: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02b3: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02ba: Unknown result type (might be due to invalid IL or missing references)
+			//IL_02bf: Unknown result type (might be due to invalid IL or missing references)
+			if (!DebugFreeCam)
+			{
+				return;
+			}
+			Camera main = Camera.main;
+			if ((Object)(object)main == (Object)null)
+			{
+				return;
+			}
+			Transform transform = ((Component)main).transform;
+			Keyboard current = Keyboard.current;
+			Mouse current2 = Mouse.current;
+			if (current != null && ((ButtonControl)current.backquoteKey).wasPressedThisFrame)
+			{
+				_camActive = !_camActive;
+				Cursor.lockState = (CursorLockMode)(_camActive ? 1 : 0);
+				Cursor.visible = !_camActive;
+				if (_camActive)
+				{
+					_camYaw = transform.eulerAngles.y;
+					_camPitch = transform.eulerAngles.x;
+					_camLastMs = DialogHeadFollow.Ms();
+					if (!_camInit)
+					{
+						_camInit = true;
+						Log.LogInfo((object)("[freecam] test cam ON: WASD+QE move, mouse look, Shift turbo, ` off (kb=" + (current != null) + " mouse=" + (current2 != null) + ")"));
+					}
+				}
+			}
+			if (!_camActive || current == null)
+			{
+				return;
+			}
+			long num = DialogHeadFollow.Ms();
+			float num2 = Mathf.Clamp((float)(num - _camLastMs) / 1000f, 0f, 0.1f);
+			_camLastMs = num;
+			if ((int)Cursor.lockState == 1 && current2 != null)
+			{
+				Vector2 val = ((InputControl<Vector2>)(object)((Pointer)current2).delta).ReadValue();
+				if (val.x != 0f || val.y != 0f)
+				{
+					_camYaw += val.x * 0.12f;
+					_camPitch = Mathf.Clamp(_camPitch - val.y * 0.12f, -85f, 85f);
+					transform.rotation = Quaternion.Euler(_camPitch, _camYaw, 0f);
+				}
+			}
+			float num3 = ((((ButtonControl)current.leftShiftKey).isPressed || ((ButtonControl)current.rightShiftKey).isPressed) ? 9f : 3.5f);
+			Vector3 val2 = Vector3.zero;
+			if (((ButtonControl)current.wKey).isPressed)
+			{
+				val2 += transform.forward;
+			}
+			if (((ButtonControl)current.sKey).isPressed)
+			{
+				val2 -= transform.forward;
+			}
+			if (((ButtonControl)current.dKey).isPressed)
+			{
+				val2 += transform.right;
+			}
+			if (((ButtonControl)current.aKey).isPressed)
+			{
+				val2 -= transform.right;
+			}
+			if (((ButtonControl)current.eKey).isPressed)
+			{
+				val2 += Vector3.up;
+			}
+			if (((ButtonControl)current.qKey).isPressed)
+			{
+				val2 -= Vector3.up;
+			}
+			if (val2.sqrMagnitude > 0.0001f)
+			{
+				transform.position += val2.normalized * num3 * num2;
+			}
+		}
+
+		private static void SweepTickPost()
+		{
+			try
+			{
+				TestFreeCamTick();
+				if (++_sweepTick % 60 == 0)
+				{
+					long num = DialogHeadFollow.Ms();
+					if (num - _lastSweepMs >= 5000)
+					{
+						_lastSweepMs = num;
+						ScanTexts();
+					}
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static void ScanTexts()
+		{
+			RefreshPairsIfChanged();
+			if (!_identityHookPatched)
+			{
+				TryPatchIdentity();
+			}
+			foreach (Text item in Resources.FindObjectsOfTypeAll<Text>())
+			{
+				string text = item.text;
+				if (!string.IsNullOrEmpty(text) && HasJp(text))
+				{
+					DumpCorpus(text);
+					string text2 = MapTranslate(text);
+					if (text2 != null && text2 != text)
+					{
+						item.text = text2;
+					}
+					else if (text.IndexOf('\n') < 0 && _seenText.Add(text))
+					{
+						LogMatch(text, text);
+					}
+				}
+			}
+			foreach (TMP_Text item2 in Resources.FindObjectsOfTypeAll<TMP_Text>())
+			{
+				string text3 = item2.text;
+				if (!string.IsNullOrEmpty(text3) && HasJp(text3))
+				{
+					DumpCorpus(text3);
+					string text4 = MapTranslate(text3);
+					if (text4 != null && text4 != text3)
+					{
+						item2.text = text4;
+					}
+					else if (text3.IndexOf('\n') < 0 && _seenText.Add(text3))
+					{
+						LogMatch(text3, text3);
+					}
+				}
+			}
+		}
+
+		private static string MapTranslate(string s)
+		{
+			if (Map.TryGetValue(s, out var value))
+			{
+				return value;
+			}
+			string text = StripTags(s);
+			if (text != s && Map.TryGetValue(text, out value))
+			{
+				return value;
+			}
+			if (s.IndexOf('\n') < 0)
+			{
+				return null;
+			}
+			string[] array = s.Split('\n');
+			StringBuilder stringBuilder = new StringBuilder();
+			bool flag = false;
+			for (int i = 0; i < array.Length; i++)
+			{
+				string text2 = array[i];
+				string text3 = MapTranslateLine(text2);
+				if (text3 != null)
+				{
+					flag = true;
+					text3 = text3;
+				}
+				else
+				{
+					text3 = text2;
+				}
+				if (i > 0)
+				{
+					stringBuilder.Append('\n');
+				}
+				stringBuilder.Append(text3);
+			}
+			if (!flag)
+			{
+				return null;
+			}
+			return stringBuilder.ToString();
+		}
+
+		private static string MapTranslateLine(string piece)
+		{
+			if (Map.TryGetValue(piece, out var value))
+			{
+				return value;
+			}
+			string text = StripTags(piece);
+			if (text != piece && Map.TryGetValue(text, out value))
+			{
+				return value;
+			}
+			return null;
+		}
+
+		private static BindingFlags dflags2()
+		{
+			return BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+		}
+
+		private static void VoiceAdvanceLog()
+		{
+			try
+			{
+				StackTrace stackTrace = new StackTrace(2, fNeedFileInfo: false);
+				if (stackTrace.FrameCount > 1)
+				{
+					MethodBase methodBase = stackTrace.GetFrame(1)?.GetMethod();
+					string text = ((methodBase != null) ? (((methodBase.DeclaringType != null) ? methodBase.DeclaringType.Name : "?") + "." + methodBase.Name) : "?");
+					if (_debugOn && _voiceCallers.Add(text))
+					{
+						Log.LogInfo((object)("[vrdbg] voiceAdvance caller=" + text));
+					}
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static void VrClickLog(object __0, object eventData)
+		{
+			try
+			{
+				Component val = (Component)((__0 is Component) ? __0 : null);
+				GameObject val2 = (((Object)(object)val != (Object)null) ? val.gameObject : null) ?? GetPointerEnter(eventData);
+				string text = (((Object)(object)val2 != (Object)null) ? FullPath(val2.transform) : "?");
+				string text2 = (((Object)(object)val2 != (Object)null && (Object)(object)val2.transform.Find("VRPad") != (Object)null) ? "pad=Y" : "pad=N");
+				if (_debugOn)
+				{
+					Log.LogInfo((object)("[vrdbg] CLICK " + text + " " + text2));
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[vrdbg] clicklog err " + ex.Message));
+			}
+		}
+
+		private static void VrEnterLog(object __0, object eventData)
+		{
+			try
+			{
+				Component val = (Component)((__0 is Component) ? __0 : null);
+				GameObject val2 = (((Object)(object)val != (Object)null) ? val.gameObject : GetPointerEnter(eventData));
+				if (_debugOn && (Object)(object)val2 != (Object)null)
+				{
+					Log.LogInfo((object)("[vrdbg] ENTER " + FullPath(val2.transform)));
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static GameObject GetPointerEnter(object pe)
+		{
+			try
+			{
+				PropertyInfo property = pe.GetType().GetProperty("pointerEnter");
+				return (property != null) ? (property.GetValue(pe) as GameObject) : null;
+			}
+			catch
+			{
+				return null;
+			}
+		}
+
+		private static string FullPath(Transform t)
+		{
+			string text = ((Object)t).name;
+			while ((Object)(object)t.parent != (Object)null)
+			{
+				t = t.parent;
+				text = ((Object)t).name + "/" + text;
+			}
+			return text;
+		}
+
+		private static bool CompatibleJp(string a, string b)
+		{
+			if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
+			{
+				return true;
+			}
+			if (a.StartsWith(b) || b.StartsWith(a))
+			{
+				return true;
+			}
+			int length = Math.Min(2, Math.Min(a.Length, b.Length));
+			return a.Substring(0, length) == b.Substring(0, length);
+		}
+
+		private static void PollRouteLove()
+		{
+			try
+			{
+				Type type = AccessTools.TypeByName("GameDataStore");
+				if (type == null)
+				{
+					return;
+				}
+				FieldInfo field = type.GetField("Route", BindingFlags.Static | BindingFlags.Public);
+				FieldInfo field2 = type.GetField("ScenarioName", BindingFlags.Static | BindingFlags.Public);
+				object obj = ((field != null) ? field.GetValue(null) : null);
+				string text = ((field2 != null) ? (field2.GetValue(null) as string) : "");
+				bool flag = false;
+				string text2 = "";
+				Type type2 = AccessTools.TypeByName("AnimatorManager");
+				if (type2 != null)
+				{
+					FieldInfo field3 = type2.GetField("Love", BindingFlags.Instance | BindingFlags.NonPublic);
+					bool flag2 = default(bool);
+					foreach (MonoBehaviour item in Resources.FindObjectsOfTypeAll<MonoBehaviour>())
+					{
+						if ((Object)(object)item == (Object)null || ((object)item).GetType() != type2)
+						{
+							continue;
+						}
+						FieldInfo field4 = type2.GetField("conv", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+						if (field4 != null)
+						{
+							object value = field4.GetValue(item);
+							int num;
+							if (field3 != null)
+							{
+								object value2 = field3.GetValue(item);
+								if (value2 is bool)
+								{
+									flag2 = (bool)value2;
+									num = 1;
+								}
+								else
+								{
+									num = 0;
+								}
+							}
+							else
+							{
+								num = 0;
+							}
+							bool flag3 = (byte)((uint)num & (flag2 ? 1u : 0u)) != 0;
+							if (flag3)
+							{
+								flag = true;
+							}
+							FieldInfo fieldInfo = value?.GetType().GetField(flag3 ? "WhatLove" : "What");
+							string[] array = ((fieldInfo != null) ? (fieldInfo.GetValue(value) as string[]) : null);
+							if (array != null && array.Length != 0 && !string.IsNullOrEmpty(array[0]))
+							{
+								_expectedWhat = array[0];
+								if (flag3)
+								{
+									text2 = array[0];
+								}
+							}
+						}
+						if (flag)
+						{
+							break;
+						}
+					}
+				}
+				string text3 = ((obj == null) ? "?" : obj.ToString()) + "|" + text + "|" + (flag ? "Y" : "N");
+				if (text3 != _lastRouteSig)
+				{
+					_lastRouteSig = text3;
+					string low = (((obj == null) ? "" : obj.ToString()) + "|" + text).ToLowerInvariant();
+					_routeSaysLove = low.Contains("love") || low.Contains("ラブ");
+					if (_debugOn)
+					{
+						Log.LogInfo((object)("[vrdbg] route=" + text3 + ((text2.Length > 0) ? (" loveNode=" + text2.Substring(0, Math.Min(12, text2.Length))) : "")));
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[vrdbg] route/love poll err " + ex.Message));
+			}
+		}
+
+		private static void LogConvState()
+		{
+			//IL_0127: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0138: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0149: Unknown result type (might be due to invalid IL or missing references)
+			//IL_017c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0188: Unknown result type (might be due to invalid IL or missing references)
+			RefreshPairsIfChanged();
+			PollRouteLove();
+			try
+			{
+				bool flag2 = default(bool);
+				foreach (MonoBehaviour item in Resources.FindObjectsOfTypeAll<MonoBehaviour>())
+				{
+					if ((Object)(object)item == (Object)null || ((object)item).GetType().Name != "ConversationUIRectXController")
+					{
+						continue;
+					}
+					Type type = ((object)item).GetType();
+					FieldInfo field = type.GetField("conversationRect", BindingFlags.Instance | BindingFlags.NonPublic);
+					FieldInfo field2 = type.GetField("xrCamera", BindingFlags.Instance | BindingFlags.NonPublic);
+					FieldInfo field3 = type.GetField("rootCanvas", BindingFlags.Instance | BindingFlags.NonPublic);
+					RectTransform val = (field != null) ? (field.GetValue(item) as RectTransform) : null;
+					Camera val2 = (field2 != null) ? (field2.GetValue(item) as Camera) : null;
+					object obj = ((field3 != null) ? field3.GetValue(item) : null);
+					bool flag = false;
+					if (obj != null)
+					{
+						PropertyInfo property = obj.GetType().GetProperty("enabled");
+						int num;
+						if (property != null)
+						{
+							object value = property.GetValue(obj);
+							if (value is bool)
+							{
+								flag2 = (bool)value;
+								num = 1;
+							}
+							else
+							{
+								num = 0;
+							}
+						}
+						else
+						{
+							num = 0;
+						}
+						flag = (byte)((uint)num & (flag2 ? 1u : 0u)) != 0;
+					}
+					string text = (((Object)(object)val != (Object)null) ? $"{((Transform)val).position.x:F1},{((Transform)val).position.y:F1},{((Transform)val).position.z:F1}" : "none");
+					float num2 = (((Object)(object)val != (Object)null && (Object)(object)val2 != (Object)null) ? Vector3.Distance(((Transform)val).position, ((Component)val2).transform.position) : (-1f));
+					if (_debugOn)
+					{
+						Log.LogInfo((object)string.Format("[vrdbg] conv active={0} rect={1} dist={2:F1} canvas={3} xrCam={4}", ((Component)item).gameObject.activeInHierarchy, text, num2, (obj == null) ? "none" : (flag ? "on" : "off"), ((Object)(object)val2 != (Object)null) ? "Y" : "N"));
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[vrdbg] convstate err " + ex.Message));
+			}
+		}
+
+		private static void EventEnterPrefix(object eventState)
+		{
+			try
+			{
+				bool num = ReadLoveFlag() || _routeSaysLove;
+				object obj = FindConvData(eventState, "Conv");
+				object obj2 = FindConvData(eventState, "ConvRoute2");
+				string text = ReadListField(obj, "What");
+				string text2 = ReadListField(obj, "WhatLove");
+				string text3 = ReadListField(obj2, "What");
+				string text4 = ReadListField(obj2, "WhatLove");
+				ExpectedJp = (num ? FirstNonEmpty(text2, text4, text) : FirstNonEmpty(text, text3));
+				ExpectedJpLove = FirstNonEmpty(text2, text4);
+				if (string.IsNullOrEmpty(ExpectedJp))
+				{
+					DumpOwnerFields(eventState, obj, obj2);
+					string text5 = "[identity] FAILED to retrieve full JP line (owner=" + ((eventState == null) ? "null" : eventState.GetType().Name) + ", conv=" + ((obj == null) ? "null" : obj.GetType().Name) + ", conv2=" + ((obj2 == null) ? "null" : obj2.GetType().Name) + ")";
+					if (text5 != _lastIdentityLog)
+					{
+						_lastIdentityLog = text5;
+						Log.LogWarning((object)text5);
+					}
+				}
+				ExpectedKey = ((!string.IsNullOrEmpty(ExpectedJp) && Map.ContainsKey(ExpectedJp)) ? ExpectedJp : null);
+				IdentityTailKey = null;
+				if (ExpectedKey == null && !string.IsNullOrEmpty(ExpectedJp))
+				{
+					string text6 = null;
+					foreach (KeyValuePair<string, string> item in Map)
+					{
+						string key = item.Key;
+						if (key.Length >= 2 && key.Length <= ExpectedJp.Length && ExpectedJp.StartsWith(key) && ExpectedJp.Length - key.Length <= 3 && (text6 == null || key.Length > text6.Length))
+						{
+							text6 = key;
+						}
+					}
+					IdentityTailKey = text6;
+				}
+				if (!string.IsNullOrEmpty(ExpectedJp) && _debugOn)
+				{
+					string text7 = ExpectedJp.Replace("\n", " | ");
+					string text8 = "[identity] captured " + ExpectedJp.Length + " chars, catalog-hit=" + (ExpectedKey != null) + ": " + text7.Substring(0, Math.Min(60, text7.Length));
+					if (text8 != _lastIdentityLog)
+					{
+						_lastIdentityLog = text8;
+						Log.LogInfo((object)text8);
+					}
+				}
+				foreach (int item2 in new List<int>(LastJp.Keys))
+				{
+					LastJp[item2] = "";
+				}
+				LastKey.Clear();
+				PendingExact.Clear();
+			}
+			catch (Exception ex)
+			{
+				if (!_prefixErrLogged)
+				{
+					_prefixErrLogged = true;
+					Log.LogWarning((object)("[identity] EventEnterPrefix threw: " + ex.GetType().Name + ": " + ex.Message + " | " + (ex.StackTrace ?? "").Split('\n')[0]));
+				}
+			}
+		}
+
+		private static string FirstNonEmpty(params string[] s)
+		{
+			foreach (string text in s)
+			{
+				if (!string.IsNullOrEmpty(text))
+				{
+					return text;
+				}
+			}
+			return null;
+		}
+
+		private static bool ReadLoveFlag()
+		{
+			try
+			{
+				bool flag = default(bool);
+				foreach (MonoBehaviour item in Resources.FindObjectsOfTypeAll<MonoBehaviour>())
+				{
+					if ((Object)(object)item == (Object)null || ((object)item).GetType().Name != "AnimatorManager")
+					{
+						continue;
+					}
+					FieldInfo field = ((object)item).GetType().GetField("Love", BindingFlags.Instance | BindingFlags.NonPublic);
+					if (!(field == null))
+					{
+						object value = field.GetValue(item);
+						int num;
+						if (value is bool)
+						{
+							flag = (bool)value;
+							num = 1;
+						}
+						else
+						{
+							num = 0;
+						}
+						if (((uint)num & (flag ? 1u : 0u)) != 0)
+						{
+							return true;
+						}
+					}
+				}
+			}
+			catch
+			{
+			}
+			return false;
+		}
+
+		private static string ReadWhatList(object owner, string fieldName, bool love)
+		{
+			if (owner == null)
+			{
+				return null;
+			}
+			FieldInfo field = owner.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+			if (field == null)
+			{
+				return null;
+			}
+			object value = field.GetValue(owner);
+			if (value == null)
+			{
+				return null;
+			}
+			FieldInfo field2 = value.GetType().GetField(love ? "WhatLove" : "What", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+			if (field2 == null)
+			{
+				return null;
+			}
+var whatArr = field2.GetValue(value) as string[];
+			if (whatArr != null && whatArr.Length > 0)
+			{
+				return whatArr[0];
+			}
+			return null;
+		}
+
+		private static object FindConvData(object owner, string fieldName)
+		{
+			if (owner == null)
+			{
+				return null;
+			}
+			try
+			{
+				PropertyInfo property = owner.GetType().GetProperty(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				if (property != null)
+				{
+					object obj;
+					try
+					{
+						obj = property.GetValue(owner, null);
+					}
+					catch
+					{
+						obj = null;
+					}
+					if (obj != null)
+					{
+						return obj;
+					}
+				}
+				FieldInfo field = owner.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				if (field != null)
+				{
+					object obj3;
+					try
+					{
+						obj3 = field.GetValue(owner);
+					}
+					catch
+					{
+						obj3 = null;
+					}
+					if (obj3 != null)
+					{
+						return obj3;
+					}
+				}
+				FieldInfo[] fields = owner.GetType().GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+				foreach (FieldInfo fieldInfo in fields)
+				{
+					object value;
+					try
+					{
+						value = fieldInfo.GetValue(owner);
+					}
+					catch
+					{
+						continue;
+					}
+					if (value != null && value.GetType().Name.Contains("ConvData"))
+					{
+						return value;
+					}
+				}
+				PropertyInfo[] properties = owner.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+				foreach (PropertyInfo propertyInfo in properties)
+				{
+					object value2;
+					try
+					{
+						value2 = propertyInfo.GetValue(owner, null);
+					}
+					catch
+					{
+						continue;
+					}
+					if (value2 != null && value2.GetType().Name.Contains("ConvData"))
+					{
+						return value2;
+					}
+				}
+			}
+			catch
+			{
+			}
+			return null;
+		}
+
+		private static string FirstListItem(object listObj)
+		{
+			if (listObj == null)
+			{
+				return null;
+			}
+var firstArr = listObj as string[];
+			if (firstArr != null && firstArr.Length > 0)
+			{
+				return firstArr[0];
+			}
+			try
+			{
+				Type type = listObj.GetType();
+				PropertyInfo property = type.GetProperty("Count", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				if (property == null)
+				{
+					return null;
+				}
+				object value = property.GetValue(listObj, null);
+				if (((value is int num) ? num : Convert.ToInt32(value)) <= 0)
+				{
+					return null;
+				}
+				PropertyInfo property2 = type.GetProperty("Item", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				if (property2 == null)
+				{
+					return null;
+				}
+				return property2.GetValue(listObj, new object[1] { 0 }) as string;
+			}
+			catch
+			{
+				return null;
+			}
+		}
+
+		private static string ReadListField(object conv, string listName)
+		{
+			if (conv == null)
+			{
+				return null;
+			}
+			try
+			{
+				PropertyInfo property = conv.GetType().GetProperty(listName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				if (property != null)
+				{
+					object listObj;
+					try
+					{
+						listObj = property.GetValue(conv, null);
+					}
+					catch
+					{
+						listObj = null;
+					}
+					string text = FirstListItem(listObj);
+					if (text != null)
+					{
+						return text;
+					}
+				}
+				FieldInfo field = conv.GetType().GetField(listName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+				if (field != null)
+				{
+					string text2 = FirstListItem(field.GetValue(conv));
+					if (text2 != null)
+					{
+						return text2;
+					}
+				}
+				FieldInfo[] fields = conv.GetType().GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+				foreach (FieldInfo fieldInfo in fields)
+				{
+					if (fieldInfo.Name.IndexOf(listName, StringComparison.OrdinalIgnoreCase) >= 0)
+					{
+						object value;
+						try
+						{
+							value = fieldInfo.GetValue(conv);
+						}
+						catch
+						{
+							continue;
+						}
+						string text3 = FirstListItem(value);
+						if (text3 != null)
+						{
+							return text3;
+						}
+					}
+				}
+			}
+			catch
+			{
+			}
+			return null;
+		}
+
+		private static void DumpOwnerFields(object owner, object conv, object conv2)
+		{
+			if (_fieldsDumped || owner == null)
+			{
+				return;
+			}
+			_fieldsDumped = true;
+			try
+			{
+				Type type = owner.GetType();
+				StringBuilder stringBuilder = new StringBuilder();
+				FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+				foreach (FieldInfo fieldInfo in fields)
+				{
+					stringBuilder.Append(fieldInfo.Name).Append(' ');
+				}
+				PropertyInfo[] properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+				foreach (PropertyInfo propertyInfo in properties)
+				{
+					stringBuilder.Append("prop:" + propertyInfo.Name).Append(' ');
+				}
+				Log.LogWarning((object)("[identity] " + type.Name + " members: " + stringBuilder));
+				if (conv != null)
+				{
+					StringBuilder stringBuilder2 = new StringBuilder();
+					fields = conv.GetType().GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+					foreach (FieldInfo fieldInfo2 in fields)
+					{
+						stringBuilder2.Append(fieldInfo2.Name).Append(' ');
+					}
+					Log.LogWarning((object)("[identity] conv members: " + stringBuilder2));
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[identity] field dump err " + ex.Message));
+			}
+		}
+
+		private static void EnsureVrPads()
+		{
+			//IL_0012: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0018: Invalid comparison between Unknown and I4
+			//IL_003d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0043: Invalid comparison between Unknown and I4
+			bool flag = false;
+			Camera main = Camera.main;
+			if ((Object)(object)main != (Object)null && (int)main.cameraType == 8)
+			{
+				flag = true;
+			}
+			if (!flag)
+			{
+				foreach (Camera item in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+				{
+					if ((Object)(object)item != (Object)null && (int)item.cameraType == 8)
+					{
+						flag = true;
+						break;
+					}
+				}
+			}
+			if (!flag)
+			{
+				return;
+			}
+			List<Button> list = new List<Button>();
+			list.AddRange((IEnumerable<Button>)Resources.FindObjectsOfTypeAll<Button>());
+			foreach (Button item2 in list)
+			{
+				Pad(((Component)item2).gameObject);
+			}
+			foreach (MonoBehaviour item3 in Resources.FindObjectsOfTypeAll<MonoBehaviour>())
+			{
+				if ((Object)(object)item3 == (Object)null || ((object)item3).GetType().GetInterfaces().Length == 0)
+				{
+					continue;
+				}
+				bool flag2 = false;
+				Type[] interfaces = ((object)item3).GetType().GetInterfaces();
+				for (int i = 0; i < interfaces.Length; i++)
+				{
+					if (interfaces[i].Name == "IPointerClickHandler")
+					{
+						flag2 = true;
+						break;
+					}
+				}
+				if (flag2)
+				{
+					Pad(((Component)item3).gameObject);
+				}
+			}
+		}
+
+		private static void Pad(GameObject go)
+		{
+			//IL_0037: Unknown result type (might be due to invalid IL or missing references)
+			//IL_003c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0049: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0064: Unknown result type (might be due to invalid IL or missing references)
+			//IL_007a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0085: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0095: Unknown result type (might be due to invalid IL or missing references)
+			//IL_009a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00b5: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00ba: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00d4: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00e0: Unknown result type (might be due to invalid IL or missing references)
+			Transform transform = go.transform;
+			if (!((Object)(object)transform.Find("VRPad") != (Object)null))
+			{
+				RectTransform val = go.GetComponent<RectTransform>();
+				if ((Object)(object)val == (Object)null)
+				{
+					val = go.AddComponent<RectTransform>();
+				}
+				GameObject val2 = new GameObject("VRPad");
+				val2.transform.SetParent(transform, false);
+				Image obj = val2.AddComponent<Image>();
+				((Graphic)obj).color = new Color(1f, 1f, 1f, 0f);
+				((Graphic)obj).raycastTarget = true;
+				RectTransform obj2 = val2.AddComponent<RectTransform>();
+				obj2.anchorMin = Vector2.zero;
+				obj2.anchorMax = Vector2.one;
+				Rect rect = val.rect;
+				float num = Mathf.Max(60f, rect.width * 0.45f);
+				rect = val.rect;
+				float num2 = Mathf.Max(60f, rect.height * 0.45f);
+				obj2.offsetMin = new Vector2(0f - num, 0f - num2);
+				obj2.offsetMax = new Vector2(num, num2);
+			}
+		}
+
+		private static void OnApplicationQuit()
+		{
+			FlushLog();
+		}
+
+		private static string TranslateOne(string s)
+		{
+			if (string.IsNullOrEmpty(s))
+			{
+				return null;
+			}
+			if (Map.TryGetValue(s, out var value))
+			{
+				LogMatch(s, value);
+				return value;
+			}
+			string text = StripTags(s);
+			if (text != s && Map.TryGetValue(text, out value))
+			{
+				LogMatch(s, value);
+				return value;
+			}
+			string text2 = s.Replace("\r\n", "\n").Replace("\r", "\n");
+			if (text2 != s && Map.TryGetValue(text2, out value))
+			{
+				LogMatch(s, value);
+				return value;
+			}
+			string text3 = text2.TrimEnd('\n');
+			if (text3 != text2 && Map.TryGetValue(text3, out value))
+			{
+				LogMatch(s, value);
+				return value;
+			}
+			if (text2 != s)
+			{
+				string text4 = StripTags(text2);
+				if (text4 != text2 && Map.TryGetValue(text4, out value))
+				{
+					LogMatch(s, value);
+					return value;
+				}
+			}
+			try
+			{
+				Encoding encoding = Encoding.GetEncoding(932);
+				string text5 = Encoding.UTF8.GetString(encoding.GetBytes(s));
+				if (text5 != s && Map.TryGetValue(text5, out value))
+				{
+					LogMatch(s, value);
+					return value;
+				}
+				string text6 = text5.Replace("\r\n", "\n");
+				if (text6 != text5 && Map.TryGetValue(text6, out value))
+				{
+					LogMatch(s, value);
+					return value;
+				}
+			}
+			catch
+			{
+			}
+			if (s.IndexOf('\n') >= 0)
+			{
+				string[] array = s.Split('\n');
+				List<string> list = new List<string>();
+				bool flag = false;
+				for (int i = 0; i < array.Length; i++)
+				{
+					string text7 = array[i].TrimEnd('\r');
+					string text8 = TranslateOne(text7);
+					if (text8 != null)
+					{
+						list.Add(text8);
+						flag = true;
+					}
+					else
+					{
+						list.Add(text7);
+					}
+				}
+				if (flag)
+				{
+					string text9 = string.Join("\n", list);
+					LogMatch(s, text9);
+					return text9;
+				}
+			}
+			LogMatch(s, s);
+			return null;
+		}
+
+		private static string PrefixEnFull(string s)
+		{
+			string text = null;
+			string result = null;
+			foreach (KeyValuePair<string, string> item in Map)
+			{
+				if (item.Key.Length > s.Length && item.Key.StartsWith(s) && (text == null || item.Key.Length > text.Length))
+				{
+					text = item.Key;
+					result = item.Value;
+				}
+			}
+			return result;
+		}
+
+		private static string PrefixEn(string s)
+		{
+			if (string.IsNullOrEmpty(s))
+			{
+				return null;
+			}
+			string text = null;
+			string text2 = null;
+			foreach (KeyValuePair<string, string> item in Map)
+			{
+				if (item.Key.Length > s.Length && item.Key.StartsWith(s) && (text == null || item.Key.Length > text.Length))
+				{
+					text = item.Key;
+					text2 = item.Value;
+				}
+			}
+			if (text == null)
+			{
+				return null;
+			}
+			int num = (int)Math.Round((double)s.Length * (double)text2.Length / (double)text.Length);
+			if (num < 1)
+			{
+				num = 1;
+			}
+			if (num > text2.Length)
+			{
+				num = text2.Length;
+			}
+			int num2 = -1;
+			for (int i = 0; i < 14; i++)
+			{
+				if (num2 >= 0)
+				{
+					break;
+				}
+				int[] array = new int[2]
+				{
+					num + i,
+					num - i
+				};
+				foreach (int num3 in array)
+				{
+					if (num3 > 0 && num3 <= text2.Length && text2[num3 - 1] == ' ')
+					{
+						num2 = num3;
+						break;
+					}
+				}
+			}
+			if (num2 > 0)
+			{
+				num = num2;
+			}
+			return text2.Substring(0, num);
+		}
+
+		private static void LogMiss(string s)
+		{
+			if (!_debugOn)
+			{
+				return;
+			}
+			try
+			{
+				lock (CorpLock)
+				{
+					File.AppendAllText("C:\\Users\\User\\Desktop\\Docker_Containers\\lunar_i18n\\work\\untranslated.txt", s.Replace("\n", "\\n").Replace("\r", "\\r") + "\n", Encoding.UTF8);
+				}
+			}
+			catch
+			{
+			}
+			Log.LogWarning((object)("MISS: " + s.Replace("\n", "\\n")));
+		}
+
+		private static void UnrotateAndWiden(object inst)
+		{
+			//IL_0066: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0077: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0081: Unknown result type (might be due to invalid IL or missing references)
+			//IL_008b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0090: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0092: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0097: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00a0: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00d9: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00de: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0132: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0137: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00e8: Unknown result type (might be due to invalid IL or missing references)
+			try
+			{
+				TMP_Text val = (TMP_Text)((inst is TMP_Text) ? inst : null);
+				if ((Object)(object)val == (Object)null)
+				{
+					return;
+				}
+				RectTransform rectTransform = val.rectTransform;
+				if ((Object)(object)rectTransform == (Object)null)
+				{
+					return;
+				}
+				int item = InstId(inst);
+				lock (Widened)
+				{
+					if (!Widened.Add(item))
+					{
+						return;
+					}
+				}
+				rectTransform.sizeDelta = new Vector2(rectTransform.sizeDelta.x * 2f, rectTransform.sizeDelta.y);
+				Quaternion identity = Quaternion.identity;
+				if (((Transform)rectTransform).localRotation != identity)
+				{
+					((Transform)rectTransform).localRotation = identity;
+					Log.LogInfo((object)("UNROTATE go=" + ((Object)((Component)val).gameObject).name));
+				}
+				Transform parent = ((Transform)rectTransform).parent;
+				if ((Object)(object)parent != (Object)null && parent.localRotation != identity)
+				{
+					parent.localRotation = identity;
+					if (_debugOn)
+					{
+						Log.LogInfo((object)("UNROTATE-PARENT go=" + ((Object)parent).name));
+					}
+				}
+				if (_debugOn)
+				{
+					ManualLogSource log = Log;
+					string name = ((Object)((Component)val).gameObject).name;
+					Rect rect = rectTransform.rect;
+					log.LogInfo((object)("FLATTEN go=" + name + " w=" + rect.width));
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		private static string StripTags(string s)
+		{
+			StringBuilder stringBuilder = new StringBuilder(s.Length);
+			for (int i = 0; i < s.Length; i++)
+			{
+				if (s[i] == '<')
+				{
+					int num = s.IndexOf('>', i);
+					if (num > i)
+					{
+						i = num;
+						continue;
+					}
+				}
+				if (s[i] == '\r')
+				{
+					continue;
+				}
+				if (s[i] == '\\' && i + 1 < s.Length && (s[i + 1] == 'n' || s[i + 1] == 'r'))
+				{
+					if (s[i + 1] == 'n')
+					{
+						stringBuilder.Append('\n');
+					}
+					i++;
+				}
+				else if (s[i] != '\u200b' && s[i] != '\u200c' && s[i] != '\u200d' && s[i] != '\ufeff' && s[i] != '\u2060')
+				{
+					stringBuilder.Append(s[i]);
+				}
+			}
+			return stringBuilder.ToString();
+		}
+
+		private ConfigEntry<float> Bind(string sect, string key, float def, string desc)
+		{
+			//IL_0011: Unknown result type (might be due to invalid IL or missing references)
+			//IL_001b: Expected O, but got Unknown
+			return ((BasePlugin)this).Config.Bind<float>(sect, key, def, new ConfigDescription(desc, (AcceptableValueBase)null, Array.Empty<object>()));
+		}
+
+		internal static void TryPatchXrGate()
+		{
+			//IL_008c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_009a: Expected O, but got Unknown
+			if (_harmony == null)
+			{
+				return;
+			}
+			try
+			{
+				Type type = AccessTools.TypeByName("GameDataStore");
+				if (type == null)
+				{
+					return;
+				}
+				BindingFlags bindingAttr = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+				bool flag = false;
+				string[] array = new string[4] { "AwakeBase", "Awake", "Start", "LateStart" };
+				foreach (string name in array)
+				{
+					MethodInfo method = type.GetMethod(name, bindingAttr, null, Type.EmptyTypes, null);
+					if (method != null)
+					{
+						_harmony.Patch((MethodBase)method, new HarmonyMethod(typeof(Plugin), "XrGatePrefix", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+						flag = true;
+					}
+				}
+				if (flag)
+				{
+					_xrGatePatched = true;
+					Log.LogInfo((object)"[xr] ExtraPatch_XR gate patched on GameDataStore lifecycle");
+				}
+				EnsureXrFlag();
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[xr] gate patch err: " + ex.Message));
+			}
+		}
+
+		private static void XrGatePrefix()
+		{
+			try
+			{
+				bool flag = default(bool);
+				int num;
+				if (_xrFlagF != null)
+				{
+					object value = _xrFlagF.GetValue(null);
+					if (value is bool)
+					{
+						flag = (bool)value;
+						num = 1;
+					}
+					else
+					{
+						num = 0;
+					}
+				}
+				else
+				{
+					num = 0;
+				}
+				if (((uint)num & (flag ? 1u : 0u)) == 0)
+				{
+					EnsureXrFlag();
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		internal static void EnsureXrFlag()
+		{
+			try
+			{
+				object value;
+				if (_xrFlagF == null)
+				{
+					Type type = AccessTools.TypeByName("GameDataStore");
+					if (type == null)
+					{
+						return;
+					}
+					BindingFlags bindingAttr = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+					_xrFlagF = type.GetField("ExtraPatch_XR", bindingAttr);
+					if (_xrFlagF == null)
+					{
+						_xrFlagF = AccessTools.Field(type, "ExtraPatch_XR");
+					}
+					if (_xrFlagF == null)
+					{
+						PropertyInfo propertyInfo = type.GetProperty("ExtraPatch_XR", bindingAttr) ?? AccessTools.Property(type, "ExtraPatch_XR");
+						if (propertyInfo != null)
+						{
+							value = propertyInfo.GetValue(null);
+							bool flag = default(bool);
+							int num;
+							if (value is bool)
+							{
+								flag = (bool)value;
+								num = 1;
+							}
+							else
+							{
+								num = 0;
+							}
+							if (((uint)num & (flag ? 1u : 0u)) == 0)
+							{
+								propertyInfo.SetValue(null, true);
+								Log.LogInfo((object)"[xr] ExtraPatch_XR (prop) forced true");
+							}
+							_xrGateDone = true;
+						}
+						else if (!_xrFlagLogged)
+						{
+							_xrFlagLogged = true;
+							Log.LogWarning((object)"[xr] ExtraPatch_XR field/prop not found on GameDataStore");
+						}
+						return;
+					}
+				}
+				value = _xrFlagF.GetValue(null);
+				bool flag2 = default(bool);
+				int num2;
+				if (value is bool)
+				{
+					flag2 = (bool)value;
+					num2 = 1;
+				}
+				else
+				{
+					num2 = 0;
+				}
+				if (((uint)num2 & (flag2 ? 1u : 0u)) == 0)
+				{
+					_xrFlagF.SetValue(null, true);
+					Log.LogInfo((object)"[xr] GameDataStore.ExtraPatch_XR forced true — game XR init unblocked");
+				}
+				else if (!_xrGateDone)
+				{
+					_xrGateDone = true;
+				}
+			}
+			catch (Exception ex)
+			{
+				if (!_xrFlagLogged)
+				{
+					_xrFlagLogged = true;
+					Log.LogWarning((object)("[xr] flag set err: " + ex.Message));
+				}
+			}
+		}
+
+		internal static bool IsXrActive()
+		{
+			//IL_0064: Unknown result type (might be due to invalid IL or missing references)
+			//IL_006a: Invalid comparison between Unknown and I4
+			if (ForceFollow)
+			{
+				return true;
+			}
+			foreach (Camera item in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+			{
+				if (DialogHeadFollow.SafeStereo(item))
+				{
+					return true;
+				}
+			}
+			foreach (Camera item2 in (Il2CppArrayBase<Camera>)(object)Camera.allCameras)
+			{
+				if ((Object)(object)item2 != (Object)null && ((Behaviour)item2).isActiveAndEnabled && (int)item2.cameraType == 8)
+				{
+					return true;
+				}
+			}
+			try
+			{
+				if (!_gdsXrTried)
+				{
+					_gdsXrTried = true;
+					Type type = AccessTools.TypeByName("GameDataStore");
+					if (type != null)
+					{
+						BindingFlags bindingAttr = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+						_gdsXrSubsProp = type.GetProperty("XRSubsystemsStarted", bindingAttr);
+						_gdsXrProp = type.GetProperty("XR", bindingAttr);
+						if (_gdsXrSubsProp == null && _gdsXrProp == null)
+						{
+							Log.LogWarning((object)"[xr] GameDataStore XR props not found (XRSubsystemsStarted/XR)");
+						}
+					}
+				}
+				bool flag = default(bool);
+				int num;
+				if (_gdsXrSubsProp != null)
+				{
+					object value = _gdsXrSubsProp.GetValue(null);
+					if (value is bool)
+					{
+						flag = (bool)value;
+						num = 1;
+					}
+					else
+					{
+						num = 0;
+					}
+				}
+				else
+				{
+					num = 0;
+				}
+				if (((uint)num & (flag ? 1u : 0u)) != 0)
+				{
+					return true;
+				}
+				bool flag2 = default(bool);
+				int num2;
+				if (_gdsXrProp != null)
+				{
+					object value = _gdsXrProp.GetValue(null);
+					if (value is bool)
+					{
+						flag2 = (bool)value;
+						num2 = 1;
+					}
+					else
+					{
+						num2 = 0;
+					}
+				}
+				else
+				{
+					num2 = 0;
+				}
+				if (((uint)num2 & (flag2 ? 1u : 0u)) != 0)
+				{
+					return true;
+				}
+			}
+			catch
+			{
+			}
+			try
+			{
+				if (!_vrPropTried)
+				{
+					_vrPropTried = true;
+					Type type2 = AccessTools.TypeByName("RuntimeUtilities");
+					if (type2 != null)
+					{
+						_vrProp = type2.GetProperty("isVREnabled");
+					}
+				}
+				if (_vrProp != null)
+				{
+					object value2 = _vrProp.GetValue(null);
+					bool flag3 = default(bool);
+					int num3;
+					if (value2 is bool)
+					{
+						flag3 = (bool)value2;
+						num3 = 1;
+					}
+					else
+					{
+						num3 = 0;
+					}
+					if (((uint)num3 & (flag3 ? 1u : 0u)) != 0)
+					{
+						return true;
+					}
+				}
+			}
+			catch
+			{
+			}
+			return false;
+		}
+
+		internal static object ResolveFieldOrProp(Type t, object inst, string name)
+		{
+			try
+			{
+				FieldInfo fieldInfo = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? AccessTools.Field(t, name);
+				if (fieldInfo != null)
+				{
+					return fieldInfo.GetValue(inst);
+				}
+				PropertyInfo propertyInfo = t.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ?? AccessTools.Property(t, name);
+				if (propertyInfo != null)
+				{
+					return propertyInfo.GetValue(inst);
+				}
+			}
+			catch
+			{
+			}
+			return null;
+		}
+
+		private static void XrPrefixRectLog(Component inst, object unused)
+		{
+			try
+			{
+				long num = DialogHeadFollow.Ms();
+				if (num - _xrRectLogT >= 5000)
+				{
+					_xrRectLogT = num;
+					Type type = (((Object)(object)inst != (Object)null) ? ((object)inst).GetType() : null);
+					string text = ((!(type != null)) ? "-" : ((type.GetField("conversationRect", BindingFlags.Instance | BindingFlags.NonPublic) != null) ? "field" : ((type.GetProperty("conversationRect", BindingFlags.Instance | BindingFlags.NonPublic) != null) ? "prop" : "NONE")));
+					string text2 = "?";
+					try
+					{
+						text2 = Convert.ToString(ResolveFieldOrProp(type, inst, "conversationRect")) ?? "null";
+					}
+					catch (Exception ex)
+					{
+						text2 = "err:" + ex.GetType().Name;
+					}
+					Log.LogInfo((object)string.Format("[dialog] sync prefix: inst={0} type={1} access={2} rectVal={3}", ((Object)(object)inst != (Object)null) ? ((Object)inst).name : "null", (type != null) ? type.FullName : "null", text, text2));
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		internal static void DiagErr(string where, Exception e)
+		{
+			long num = DialogHeadFollow.Ms();
+			if (num - _diagErrT < 10000)
+			{
+				_diagErrT = num;
+				Log.LogWarning((object)("[dialog] " + where + ": " + e.GetType().Name + ": " + e.Message));
+			}
+		}
+
+		private static string RootName(Transform t)
+		{
+			try
+			{
+				while ((Object)(object)t.parent != (Object)null)
+				{
+					t = t.parent;
+				}
+				return ((Object)t).name;
+			}
+			catch
+			{
+				return "?";
+			}
+		}
+
+		internal static void DumpCanvases(string tag)
+		{
+			//IL_00c8: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00cd: Unknown result type (might be due to invalid IL or missing references)
+			//IL_013a: Unknown result type (might be due to invalid IL or missing references)
+			//IL_013f: Unknown result type (might be due to invalid IL or missing references)
+			//IL_016c: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0171: Unknown result type (might be due to invalid IL or missing references)
+			try
+			{
+				foreach (Canvas item in Resources.FindObjectsOfTypeAll<Canvas>())
+				{
+					GameObject val = (((Object)(object)item == (Object)null) ? null : ((Component)item).gameObject);
+					if (!((Object)(object)val == (Object)null) && val.activeInHierarchy)
+					{
+						RectTransform component = ((Component)item).GetComponent<RectTransform>();
+						string text = ((Object)val).name;
+						Transform parent = val.transform.parent;
+						int num = 0;
+						while ((Object)(object)parent != (Object)null && num++ < 6)
+						{
+							text = ((Object)parent).name + "/" + text;
+							parent = parent.parent;
+						}
+						Log.LogInfo((object)("[canvas] " + tag + " name=" + ((Object)item).name + " mode=" + ((object)item.renderMode/*cast due to .constrained prefix*/).ToString() + " sort=" + item.sortingOrder + " root=" + RootName(val.transform) + " chain=" + text + " wpos=" + (((Object)(object)component != (Object)null) ? ((object)((Transform)component).position/*cast due to .constrained prefix*/).ToString() : "-") + " wscale=" + (((Object)(object)component != (Object)null) ? ((object)((Transform)component).lossyScale/*cast due to .constrained prefix*/).ToString() : "-")));
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[canvas] dump err: " + ex.Message));
+			}
+		}
+
+		internal static void HarmonizeCanvases(RectTransform rootRt)
+		{
+			//IL_00f8: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00fe: Invalid comparison between Unknown and I4
+			//IL_010b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_012b: Unknown result type (might be due to invalid IL or missing references)
+			//IL_013d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0149: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0154: Unknown result type (might be due to invalid IL or missing references)
+			if ((Object)(object)rootRt == (Object)null)
+			{
+				return;
+			}
+			try
+			{
+				foreach (Canvas item in Resources.FindObjectsOfTypeAll<Canvas>())
+				{
+					if ((Object)(object)item == (Object)null || (Object)(object)((Component)item).gameObject == (Object)null || !((Component)item).gameObject.activeInHierarchy)
+					{
+						continue;
+					}
+					Transform transform = ((Component)item).transform;
+					bool flag = (Object)(object)transform == (Object)(object)rootRt;
+					bool flag2 = false;
+					Transform parent = transform.parent;
+					while ((Object)(object)parent != (Object)null)
+					{
+						if ((Object)(object)parent == (Object)(object)rootRt)
+						{
+							flag2 = true;
+							break;
+						}
+						parent = parent.parent;
+					}
+					if (!flag && !flag2)
+					{
+						string text = (((Object)item).name + " " + RootName(transform)).ToLowerInvariant();
+						if (!text.Contains("conv") && !text.Contains("popup") && !text.Contains("notif") && !text.Contains("dialog"))
+						{
+							continue;
+						}
+						try
+						{
+							transform.SetParent((Transform)(object)rootRt, true);
+						}
+						catch
+						{
+							continue;
+						}
+					}
+					if ((int)item.renderMode != 2)
+					{
+						item.renderMode = (RenderMode)2;
+					}
+					if (!flag)
+					{
+						transform.localScale = Vector3.one;
+						continue;
+					}
+					RectTransform component = ((Component)item).GetComponent<RectTransform>();
+					if ((Object)(object)component != (Object)null && component.sizeDelta.x > 1f)
+					{
+						transform.localScale = Vector3.one * (0.7f / component.sizeDelta.x);
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[canvas] harmonize err: " + ex.Message));
+			}
+		}
+
+		internal static void ForceWorldCanvas(RectTransform rect)
+		{
+			//IL_0011: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0017: Invalid comparison between Unknown and I4
+			//IL_007d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0082: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0036: Unknown result type (might be due to invalid IL or missing references)
+			//IL_004d: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0058: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0063: Unknown result type (might be due to invalid IL or missing references)
+			try
+			{
+				Canvas componentInParent = ((Component)rect).GetComponentInParent<Canvas>();
+				if (!((Object)(object)componentInParent == (Object)null) && (int)componentInParent.renderMode != 2)
+				{
+					componentInParent.renderMode = (RenderMode)2;
+					RectTransform component = ((Component)componentInParent).GetComponent<RectTransform>();
+					if ((Object)(object)component != (Object)null && component.sizeDelta.x > 1f)
+					{
+						((Component)componentInParent).transform.localScale = Vector3.one * (0.7f / component.sizeDelta.x);
+					}
+					Log.LogInfo((object)("[dialog] canvas forced WorldSpace for desktop test (scale=" + ((Component)componentInParent).transform.localScale.x.ToString("F4") + ")"));
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning((object)("[dialog] ForceWorldCanvas err: " + ex.Message));
+			}
+		}
+
+		internal static DialogHeadFollow AttachDialogFollower(RectTransform rect)
+		{
+			if ((Object)(object)rect == (Object)null)
+			{
+				return null;
+			}
+			if (!((Component)rect).gameObject.activeInHierarchy)
+			{
+				return null;
+			}
+			if (_attachLogged.Add(((Object)((Component)rect).gameObject).GetInstanceID()))
+			{
+				Log.LogInfo((object)("[dialog] attach inst=" + ((Object)((Component)rect).gameObject).GetInstanceID() + " rect=" + ((Object)rect).name));
+			}
+			DialogHeadFollow dialogHeadFollow = ((Component)rect).GetComponent<DialogHeadFollow>();
+			if ((Object)(object)dialogHeadFollow == (Object)null)
+			{
+				dialogHeadFollow = ((Component)rect).gameObject.AddComponent<DialogHeadFollow>();
+			}
+			dialogHeadFollow.Target = rect;
+			if (ForceWorldSpace)
+			{
+				ForceWorldCanvas(rect);
+			}
+			if (ForceWorldSpace)
+			{
+				Canvas componentInParent = ((Component)rect).GetComponentInParent<Canvas>();
+				RectTransform val = (componentInParent is RectTransform ? (RectTransform)(object)componentInParent : null);
+				if ((Object)(object)val != (Object)null && (Object)(object)val != (Object)(object)rect)
+				{
+					dialogHeadFollow.Target = val;
+					dialogHeadFollow.RigidRoot = true;
+					HarmonizeCanvases(val);
+					if (DialogHeadFollow.DebugOn)
+					{
+						Log.LogInfo((object)("[dialog] driving root canvas " + ((Object)val).name + " (rigid box+text)"));
+						DumpCanvases("attach");
+					}
+				}
+			}
+			if (!DialogHeadFollow.Active.Contains(dialogHeadFollow))
+			{
+				DialogHeadFollow.Active.Add(dialogHeadFollow);
+			}
+			dialogHeadFollow.InitializeAndSnap();
+			return dialogHeadFollow;
+		}
+
+		internal static void TryPatchConvHooks()
+		{
+			//IL_0055: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0063: Expected O, but got Unknown
+			//IL_0095: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00a3: Expected O, but got Unknown
+			//IL_00d6: Unknown result type (might be due to invalid IL or missing references)
+			//IL_00e3: Expected O, but got Unknown
+			if (_convHooksPatched || _harmony == null)
+			{
+				return;
+			}
+			Type type = AccessTools.TypeByName("ConversationUIRectXController");
+			if (!(type == null))
+			{
+				BindingFlags bindingAttr = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+				bool flag = false;
+				MethodInfo method = type.GetMethod("SyncToCharacterWorldXR", bindingAttr);
+				if (method != null)
+				{
+					_harmony.Patch((MethodBase)method, new HarmonyMethod(typeof(Plugin), "DialogXrPrefix", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+					flag = true;
+				}
+				MethodInfo method2 = type.GetMethod("SyncToCharacterScreenX", bindingAttr);
+				if (method2 != null)
+				{
+					_harmony.Patch((MethodBase)method2, new HarmonyMethod(typeof(Plugin), "DialogXrPrefix", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+					flag = true;
+				}
+				MethodInfo method3 = type.GetMethod("Start", bindingAttr);
+				if (method3 != null)
+				{
+					_harmony.Patch((MethodBase)method3, (HarmonyMethod)null, new HarmonyMethod(typeof(Plugin), "ConvStartPost", (Type[])null), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
+					flag = true;
+				}
+				if (flag)
+				{
+					_convHooksPatched = true;
+					Log.LogInfo((object)("[dialog] conv hooks installed via lazy retry (xr=" + (method != null) + ", screen=" + (method2 != null) + ", start=" + (method3 != null) + ")"));
+				}
+			}
+		}
+
+		private static void ConvStartPost(Component __instance)
+		{
+			if ((Object)(object)__instance != (Object)null && !ConvInstances.Contains(__instance))
+			{
+				ConvInstances.Add(__instance);
+				if (DialogHeadFollow.DebugOn)
+				{
+					Log.LogInfo((object)"[dialog] controller instance registered");
+				}
+			}
+		}
+
+		private static bool DialogXrPrefix(Component __instance)
+		{
+			if (DialogHeadFollow.Ms() - _syncHbT > 2000)
+			{
+				_syncHbT = DialogHeadFollow.Ms();
+				Log.LogInfo((object)string.Format("[dialog] sync hook fired inst={0} xr={1}", ((Object)(object)__instance != (Object)null) ? ((Object)__instance).name : "null", IsXrActive()));
+			}
+			if ((Object)(object)__instance == (Object)null)
+			{
+				return true;
+			}
+			if (!IsXrActive())
+			{
+				return true;
+			}
+			DialogHeadFollow.SuppressVanilla = true;
+			try
+			{
+				DialogHeadFollow.Pump(0.016f, "syncXR");
+			}
+			catch (Exception e)
+			{
+				DiagErr("syncPump", e);
+			}
+			try
+			{
+				DialogFollowBinder.Poll();
+			}
+			catch (Exception e2)
+			{
+				DiagErr("syncPoll", e2);
+			}
+			DialogHeadFollow.SuppressVanilla = false;
+			object obj = ResolveFieldOrProp(((object)__instance).GetType(), __instance, "conversationRect");
+			RectTransform val = (RectTransform)((obj is RectTransform) ? obj : null);
+			if ((Object)(object)val == (Object)null)
+			{
+				XrPrefixRectLog(__instance, null);
+				return true;
+			}
+			DialogHeadFollow dialogHeadFollow = AttachDialogFollower(val);
+			Log.LogInfo((object)("[dialog] head-follow attached -> conversationRect " + ((Object)val).name));
+			if ((Object)(object)dialogHeadFollow != (Object)null)
+			{
+				dialogHeadFollow.InitializeAndSnap();
+			}
+			return false;
+		}
+
+		private static void Diag(object inst, string after)
+		{
+			try
+			{
+				if (_debugOn)
+				{
+					int num = Interlocked.Increment(ref diagCount);
+					if (inst != null && num <= 200)
+					{
+						string text = "DIAG #" + num + " out=[" + (after ?? "NULL").Replace("\n", "\\n").Replace("\r", "\\r") + "]";
+						Log.LogInfo((object)text);
+					}
+				}
+			}
+			catch
+			{
+			}
+		}
+	}
 }
