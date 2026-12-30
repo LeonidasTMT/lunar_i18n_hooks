@@ -173,8 +173,14 @@ namespace LunarI18n
         {
             if (own == null) return;
             var ident = Quaternion.identity;
-            foreach (Transform ch in own)
+            // SOLE DEVIATION from locked baseline (2026-12-30): the foreach-over-
+            // Transform enumerator yields boxed Il2CppSystem.Object under interop
+            // and hard-cast crashes (InvalidCastException, 17:15 run). Index loop is
+            // behavior-identical and was verified in vivo at 17:44 (zero throws).
+            for (int i = 0; i < own.childCount; i++)
             {
+                Transform ch = own.GetChild(i);
+                if (ch == null) continue;
                 if (ch.name.StartsWith("Conv") || ch.name.StartsWith("Popup"))
                     if (ch.localRotation != ident) ch.localRotation = ident;
             }

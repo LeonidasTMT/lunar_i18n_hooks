@@ -215,3 +215,9 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   loop count 2, ValidatePostfix, _mfCache/_mfMiss, _forceRoute2, TryLazyIdentity).
 - Rebuilt dll md5 $MD (source byte-identical to lock snapshot; toolchain delta
   vs original ec766463 dll).
+
+## 2026-12-30 (restore+hardening) — enumerator fix on locked baseline; MD5 $MD
+- Sole deviation from snapshot_lock_ec766463 source: NeutralizeInnerRot
+  foreach-over-Transform -> GetChild index loop. Behavior-identical; the foreach
+  is the Il2CppInterop crash site (17:15 InvalidCastException); index loop
+  verified in vivo 17:44 (zero throws). Everything else byte-identical to lock.
