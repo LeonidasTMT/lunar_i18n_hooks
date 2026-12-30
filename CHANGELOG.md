@@ -51,3 +51,10 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   prefix no longer duplicates the binder's 300 ms Poll; attach log once per
   instance; InitializeAndSnap gated on !_snapped. Pump stays per-frame
   (follow carrier, cheap). Locked VR mechanisms untouched.
+
+## 2026-12-30 (vr weld) — triad + CLAMP WELD re-ported; MD5 1a80b203…
+- Post-lock refactor had dropped AlignFacing/NeutralizeInnerRot/ApplyMoves/
+  _tmpMoveIds and the Validate last-writer postfix; raw foreach move loops
+  froze TMP rotation → split authorities → weld read as broken.
+- Ported verbatim from snapshot_94_opt: triad methods, TMP-ness cache,
+  ReapplyPose, ValidatePostfix + patch site. Perf fixes from e779dc6 kept.

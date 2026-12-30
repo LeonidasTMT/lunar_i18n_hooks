@@ -100,6 +100,76 @@ namespace LunarI18n
         private bool _keepAliveStarted;
         internal bool _snapped;
 
+        // TMP-ness cache (perf): instance ids of welded visuals that are TMP text —
+        // they take the unified AlignFacing authority instead of frozen local rot.
+        private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
+            new System.Collections.Generic.HashSet<int>();
+
+        // KNOWN-GOOD WELD TRIAD (ported verbatim from locked snapshot_94_opt; the
+        // post-lock refactor dropped it and the split rotation authorities returned):
+        // unified text rotation authority + inner-rotation neutralise + single-unit moves.
+        private static void AlignFacing(Transform ttT, Transform alignTo, Camera cam)
+        {
+            if (ttT == null || alignTo == null || cam == null) return;
+            Vector3 toCam = cam.transform.position - ttT.position;
+            if (toCam.sqrMagnitude < 1e-6f) return;
+            toCam.Normalize();
+            Vector3 yawT = Vector3.ProjectOnPlane(toCam, Vector3.up);
+            if (yawT.sqrMagnitude < 1e-6f) yawT = Vector3.forward;
+            Quaternion rot = Quaternion.LookRotation(yawT.normalized, Vector3.up);
+            float det = ScaleDetSign(ttT, alignTo);
+            if (det > 0f)
+                rot = rot * Quaternion.Euler(0f, 180f, 0f);
+            if (Quaternion.Angle(ttT.rotation, rot) > 5f)
+                ttT.rotation = rot;
+        }
+
+        private static float ScaleDetSign(Transform t, Transform stop)
+        {
+            float s = 1f;
+            for (Transform x = t; x != null && x != stop; x = x.parent)
+                s *= x.localScale.x * x.localScale.y * x.localScale.z;
+            return s;
+        }
+
+        // zero vanilla-baked LOCAL rotations on inner Conv/Popup nodes (positions
+        // survive) so the root drive composites one clean rotation - the
+        // bed-lying parallelogram fix.
+        private static void NeutralizeInnerRot(Transform own)
+        {
+            if (own == null) return;
+            var ident = Quaternion.identity;
+            foreach (Transform ch in own)
+            {
+                if (ch.name.StartsWith("Conv") || ch.name.StartsWith("Popup"))
+                    if (ch.localRotation != ident) ch.localRotation = ident;
+            }
+        }
+
+        // single-unit rigid writes: non-TMP visuals ride frozen local rot,
+        // TMP text takes the unified AlignFacing authority.
+        private void ApplyMoves(Transform own2, Camera cam)
+        {
+            foreach (var mv in _moves)
+            {
+                var t = mv.Item1;
+                if (t == null) continue;
+                t.position = own2.TransformPoint(mv.Item2);
+                if (_tmpMoveIds.Contains(t.GetInstanceID())) AlignFacing(t, own2, cam);
+                else t.rotation = own2.rotation * mv.Item3;
+            }
+        }
+
+        // CLAMP WELD: last-writer re-assert; box and every welded visual are
+        // written from the SAME world pose in the same tick (text can never lag
+        // or diverge from the pink frame).
+        public void ReapplyPose()
+        {
+            var own2 = Owned;
+            if (own2 == null) return;
+            ApplyMoves(own2, ResolveCam());
+        }
+
         // Immediate initial placement, separate from continuous damping (expert P3).
         public void InitializeAndSnap()
         {
@@ -121,14 +191,9 @@ namespace LunarI18n
             Quaternion rot = Quaternion.Slerp(flat, full, PitchBlend);
             Vector3 from = own.position;
             if (!_collected) CollectMoves();
+            NeutralizeInnerRot(own);
             own.SetPositionAndRotation(target, rot);
-            foreach (var mv in _moves)
-            {
-                var t = mv.Item1;
-                if (t == null) continue;
-                t.position = own.TransformPoint(mv.Item2);
-                t.rotation = own.rotation * mv.Item3;
-            }
+            ApplyMoves(own, cam);
             _snapped = true;
             var xcam = XrActiveCam();
             _log.LogInfo(string.Format(
@@ -229,6 +294,7 @@ namespace LunarI18n
             if (vis == null || vis == own || seen.Add(vis) == false) return;
             if (vis.GetComponent<Renderer>() == null && vis.GetComponent<TMPro.TMP_Text>() == null) return;
             if (vis.IsChildOf(own)) return;  // children follow the rect rigidly already
+            if (vis.GetComponent<TMPro.TMP_Text>() != null) _tmpMoveIds.Add(vis.GetInstanceID());
             _moves.Add(System.Tuple.Create(vis,
                 own.InverseTransformPoint(vis.position),
                 Quaternion.Inverse(own.rotation) * vis.rotation));
@@ -270,6 +336,7 @@ namespace LunarI18n
                 var vr = vis.GetComponent<Renderer>();
                 if (vr != null && IsSceneProp(vr)) continue;  // bed/wall-scale scene prop
                 if (vr == null && vis.GetComponent<TMPro.TMP_Text>() == null) continue;
+                if (vis.GetComponent<TMPro.TMP_Text>() != null) _tmpMoveIds.Add(vis.GetInstanceID());
                 _moves.Add(System.Tuple.Create(vis,
                     own.InverseTransformPoint(vis.position),
                     Quaternion.Inverse(own.rotation) * vis.rotation));
@@ -440,13 +507,7 @@ namespace LunarI18n
             }
 
             if (!_collected) CollectMoves();
-            foreach (var mv in _moves)
-            {
-                var t = mv.Item1;
-                if (t == null) continue;
-                t.position = own2.TransformPoint(mv.Item2);
-                t.rotation = own2.rotation * mv.Item3;
-            }
+            ApplyMoves(own2, cam);
         }
     }
     // Runtime binder: the vanilla one-shot placement may run from a coroutine

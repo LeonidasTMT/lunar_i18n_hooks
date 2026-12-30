@@ -141,6 +141,11 @@ namespace LunarI18n
                 var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
                 if (syncScreen != null)
                     h.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
+                // CLAMP WELD: Validate re-pins the rect every frame; our postfix
+                // re-asserts box+text as one rigid unit as the last writer.
+                var valM = convType.GetMethod("Validate", flags);
+                if (valM != null)
+                    h.Patch(valM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ValidatePostfix)));
                 // register every controller instance at Start so the binder can find
                 // the rect without FindObjectOfType (IL2CPP Type interop friction)
                 var startM = convType.GetMethod("Start", flags);
@@ -922,6 +927,45 @@ namespace LunarI18n
         private static int patchTryCounter = 0;
         internal static bool ForceFollow;
         internal static bool ForceWorldSpace;
+
+        // CLAMP WELD last-writer hook (ported verbatim from locked snapshot_94_opt):
+        // the game's Validate re-pins the rect every frame; re-assert box+text as
+        // one rigid unit AFTER it so welded visuals can never lag the frame.
+        private static System.Reflection.MemberInfo _vfRectM;
+        private static readonly System.Collections.Generic.Dictionary<int, DialogHeadFollow> _vfCache =
+            new System.Collections.Generic.Dictionary<int, DialogHeadFollow>();
+        private static void ValidatePostfix(Component __instance)
+        {
+            try
+            {
+                if (__instance == null) return;
+                if (_vfRectM == null)
+                {
+                    var ty = __instance.GetType();
+                    var fl = ty.GetField("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                    if (fl != null) _vfRectM = fl;
+                    else
+                    {
+                        var pr = ty.GetProperty("conversationRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                        if (pr != null) _vfRectM = pr;
+                    }
+                }
+                object val = null;
+                if (_vfRectM is System.Reflection.FieldInfo fi) val = fi.GetValue(__instance);
+                else if (_vfRectM is System.Reflection.PropertyInfo pi) val = pi.GetValue(__instance);
+                var rt = val as RectTransform;
+                if (rt == null) return;
+                DialogHeadFollow f;
+                int id = rt.gameObject.GetInstanceID();
+                if (!_vfCache.TryGetValue(id, out f) || f == null)
+                {
+                    f = rt.GetComponent<DialogHeadFollow>();
+                    if (f != null) _vfCache[id] = f;
+                }
+                if (f != null) f.ReapplyPose();
+            }
+            catch { }
+        }
         internal static bool DebugFreeCam;
         private static bool _camInit;
         private static bool _camActive;   // opt-in: cursor stays free until ` is pressed
