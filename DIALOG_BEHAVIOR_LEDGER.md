@@ -107,6 +107,31 @@ LunarI18n_30f11853_original.dll`); decompiled-source reconstruction pinned
 counts match; NOT byte-identical — impossible across compilers). The
 front-avoidance version builds on the reconstruction.
 
+## 8. Why 3.3–3.5 lost body push-out (guarded front-park, IL-verified)
+
+The colliders were never un-seen. What was lost is the UNCONDITIONAL push-out
+response (IL diff 3.2.0 `single.cs:4086-4094` vs 3.3.0 `vr330dec.cs:4123-4146`):
+
+- **3.2.0:** every SphereCast hit sets the park point unconditionally
+  (`val5 = hit.point - _anchorFwd * 0.24f`), then the 2-pass OverlapSphere
+  push-out always runs → box stays out of bodies.
+- **3.3.0 (a66a275, MinCamClear):** the park point is gated by two minima —
+  `Distance(park, current) >= 0.6f` AND `magnitude >= bounds.extents + 0.22 + 0.1`.
+  When the box is inside/near a body the gates fail, `val5` never updates, the
+  push-out is skipped → embedding. The guard added to stop nose-bubble clipping
+  disabled body push-out.
+- **3.4 / 3.5:** inherit the same guarded code (3.5 base = a66a275 restore),
+  so the loss persisted across both.
+- Underlying factor: the girl's collider is a TRIGGER; default physics queries
+  ignore triggers (chars=0; fixed only in candidate10 via
+  QueryTriggerInteraction.Collide). 3.2.0's unconditional radial push masked
+  the partial probe visibility; the guarded variants unmasked it.
+- Corroboration: candidate6 later restored "exact 94d3923 dodge (per-tick
+  probe, unconditional front-park, radial push)" — independent confirmation
+  that the guarded park was the regression.
+- Rule for future versions: keep push-out UNCONDITIONAL; add front-avoidance as
+  a bias on top, never as a gate on the push-out.
+
 ## Weld triad + isolation + anti-clip (locked 2026-12-28 ~23:5x, base 94d3923)
 
 Do not re-troubleshoot; these are the locked mechanisms (verbatim from the 913e300-era known-good):
