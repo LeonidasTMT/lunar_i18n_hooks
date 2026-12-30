@@ -75,11 +75,25 @@ derived and owner-directed.
   head position exactly, but the text box is not welded to the pink box."
   Provenance note: the binary under test was the candidate-13-era build
   (predates the restore source); the 3.6.0 source tree is untested in VR.
+- **3.5.0 — passable, not ideal.** Owner: "doesnt follow on the vertical axis
+  looking up and down doesnt keep it within FOV, clips through the body of the
+  object, weld is correct in this version, a bit floaty."
+  Mechanism map (why the gaps are structural here): vertical FOV hold-in-cone
+  (2156edb / 7542c1c, candidate 1–2 era) and character-unit avoidance
+  (speaker identity c8, one-unit lateral yield c11/c12) both POSTDATE this
+  lock, so neither can act in it; floaty = follow application-layer smoothing.
+  Weld correct ⇒ weld triad (3.1.0+) intact in this lineage.
 - **Rollback deployed: 3.5.0** (lock dll `ec766463b7d315647c1952cee32f2502`,
   byte-identical from `archive/snapshot_lock_ec766463/`; bin mirrored so the
-  lineage gate stays consistent). Retest verdict pending. Gate note: rollback
-  deploys a frozen tag-verified binary and are gate-exempt by design; the gate
-  guards stamped builds.
+  lineage gate stays consistent). Gate note: rollback deploys a frozen
+  tag-verified binary and is gate-exempt by design; the gate guards stamped
+  builds.
+- **Next deployed: 3.3.0** (dll `5625e66a072ca94829e4492aba4b38fc`,
+  byte-identical from `archive/LunarI18n_5625e66a_1243AM_verified.dll`; bin
+  mirrored). Expected: same vertical-FOV and body-clip gaps as 3.5.0 (both
+  predate those mechanisms); weld expected correct; collision physics was the
+  verdict this build earned ("12:43 AM verified", "still correct behavior for
+  collision physics"). Verdict pending.
 
 Supersession: the earlier verdict-order aliases (3.0.1–3.0.7, TL "3.1.0",
 3.1.1, mirror-side 3.2.0) are void; tags were deleted and re-cut change-derived
