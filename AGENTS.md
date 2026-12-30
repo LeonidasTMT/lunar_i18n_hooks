@@ -39,11 +39,12 @@ v3.2.0 mechanism set (verified against the decompiled original, not prose):
   directional 0.32/0.47 split, character-unit avoidance, FOV hold-in-cone
   model, perf de-churn.
 
-Deployed slot = true original `30f11853…` (pinned
-`vr_dialog_patch_dump/archive/LunarI18n_30f11853_original.dll`, git-extracted
-at its deploy commit). Reconstruction `bd1a0551…` (decompiled v3.2.0 source,
-equivalence-audited) pinned at `archive/snapshot_recon_320_bd1a0551/` —
-NOT deployed; base for the front-avoidance version. Lock is `lock-f2e0f7f9` (v3.7.0,
+Deployed slot = current CANDIDATE v3.8.2 `ad080357…` (tight side-hug
+iteration, unverified). VR behavior reference = true original `30f11853…`
+(pinned `vr_dialog_patch_dump/archive/LunarI18n_30f11853_original.dll`,
+git-extracted at its deploy commit). Reconstruction `bd1a0551…` (decompiled
+v3.2.0 source, equivalence-audited) pinned at
+`archive/snapshot_recon_320_bd1a0551/`. Lock is `lock-f2e0f7f9` (v3.7.0,
 owner-verified 30 Dec "best of both worlds": 3.2.0 VR + working love/hate route).
 Front-avoidance became the tight side-hug line (3.7.1-3.8.x, characterAnchor-based,
 margin only in front/reverse facing cones) - still candidate, unverified.
