@@ -39,7 +39,7 @@ keeps the experimental candidate loop out of the release line.
 
 | SemVer | git sha1 (lunar_i18n) | dll md5 | date (local UTC+8) | changes | verdict |
 |---|---|---|---|---|---|
-| 3.6.0 | 6f845e4fe7187bd8cf304a20d0905197efcd8dcd | acb0ef09e289856cdff4731c6104b980 | 2026-12-30 | verbatim restore of locked baseline (519c9ef) + lock-era gate guards (6f845e4) | in test loop — left-pinning fix awaiting owner verdict |
+| 3.6.0 | 6f845e4fe7187bd8cf304a20d0905197efcd8dcd | acb0ef09e289856cdff4731c6104b980 | 2026-12-30 | verbatim restore of locked baseline (519c9ef) + lock-era gate guards (6f845e4) | **FAIL** (owner 30 Dec): horizontal lock — box never moves unless camera moves vertically; follows head exactly; text box not welded to pink box. Provenance: binary under test was the candidate-13-era build (predates restore source); the 3.6.0 source tree itself is untested in VR |
 
 Provenance note for the 3.6.0 row: the deployed binary `acb0ef09…` is the
 candidate-13-era build (zero-telemetry run); it predates the restore commits.
@@ -65,8 +65,21 @@ derived and owner-directed.
 | 3.2.2 | e9095bcb436d… | `H@5c563a3` | 5c563a3 tune directional split 0.32 side / 0.47 front | PATCH (parameter) | tested: still fronts when no space | "minimum front-on clearance… pushed right to my face" |
 | 3.3.0 | 5625e66a072ca94829e4492aba4b38fc | `H@a66a275` + `H:archive/LunarI18n_5625e66a_1243AM_verified.dll` | a66a275 fix→mechanism MinCamClear 0.60 + guarded front-park | MINOR (mechanism) | "12:43 AM verified" + 29 Dec 13:36 "still correct collision physics" | "box should be fixed-or-follow depending on FOV exit" |
 | 3.4.0 | 3905ceeddb06809f0e99f809be0654de | `L@6f3e233` | TL identity rebuild: feat evidence route detection + Il2Cpp list reads | MINOR (feat) | "great fully fixed lets save this as a good version" — 30 Dec 00:48; supersedes ad-hoc label "v3.1 love_fixed" | evidence flips kept missing → unique-key route |
-| 3.5.0 | ec766463b7d315647c1952cee32f2502 | tag `lock-ec766463` + `H:archive/snapshot_lock_ec766463/` | e779dc6 perf de-churn · f5324ad feat weld re-port · 02ad4f4 verbatim restore · 5a98da7 test gate | MINOR (feat restore) | owner-verified working lock — 30 Dec 13:25 | candidate loop: speaker identity + avoidance feel |
+| 3.5.0 | ec766463b7d315647c1952cee32f2502 | tag `lock-ec766463` + `H:archive/snapshot_lock_ec766463/` | e779dc6 perf de-churn · f5324ad feat weld re-port · 02ad4f4 verbatim restore · 5a98da7 test gate | MINOR (feat restore) | owner-verified working lock — 30 Dec 13:25; **rolled back + deployed 30 Dec as retest after 3.6.0 FAIL** (bin mirrored to lock dll) | verdict pending |
 | 3.6.0 | acb0ef09e289856cdff4731c6104b980 | tag `v3.6.0` + `L@6f845e4` + `H:vr_dialog_patch_dump/next_candidate/` | 519c9ef feat verbatim restore · b125ba0/5962acc/01143c4/6f845e4 gate+chore+fix | MINOR (feat restore) | restored baseline; stamped release line — 30 Dec | left-pinning clearance fix awaiting verdict |
+
+## Owner walkthrough log (30 Dec — verdict per locked version)
+
+- **3.6.0 — FAIL.** Owner: "very basic, it is fixed on the horizontal layer
+  (i.e. does not move at all unless you move the camera vertically), follows
+  head position exactly, but the text box is not welded to the pink box."
+  Provenance note: the binary under test was the candidate-13-era build
+  (predates the restore source); the 3.6.0 source tree is untested in VR.
+- **Rollback deployed: 3.5.0** (lock dll `ec766463b7d315647c1952cee32f2502`,
+  byte-identical from `archive/snapshot_lock_ec766463/`; bin mirrored so the
+  lineage gate stays consistent). Retest verdict pending. Gate note: rollback
+  deploys a frozen tag-verified binary and are gate-exempt by design; the gate
+  guards stamped builds.
 
 Supersession: the earlier verdict-order aliases (3.0.1–3.0.7, TL "3.1.0",
 3.1.1, mirror-side 3.2.0) are void; tags were deleted and re-cut change-derived
