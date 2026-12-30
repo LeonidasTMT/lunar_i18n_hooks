@@ -42,3 +42,4 @@ f9c1664409119b8cabd17ea00fdcd64e  LunarI18n.dll (candidate6 exact-dodge restore 
 628e233fe005d72b3b71a0b62c4d3f53  LunarI18n.dll (candidate8 identity speaker clearance 2026-12-30)
 bda7a342246deae0bf3bfdc10b0a9dac  LunarI18n.dll (candidate9 unconditional mode-aware dodge 2026-12-30)
 918bc09d1a40c96987dd292703c57e85  LunarI18n.dll (candidate10 trigger-visible probes 2026-12-30)
+27ff649f093c867cf9c2546f4f62cbc2  LunarI18n.dll (candidate11 character-one-unit yield 2026-12-30)

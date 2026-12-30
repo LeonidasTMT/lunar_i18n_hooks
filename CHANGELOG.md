@@ -154,3 +154,13 @@ Each line = deployed build (dll mtime) + the defect it targeted. Log excerpts in
   her no matter the filters. All four probe calls now pass
   QueryTriggerInteraction.Collide (follow cast, push sphere, parked NPC
   sphere, occlusion scan). Strictly increases sight; nothing removed.
+
+## 2026-12-30 (vr candidate11) — characters as one unit; MD5 $MD
+- cand10 log: hit=Head/Chest/UpperArm_L/Hand_L, deltas to 1.79 m — the
+  unconditional dodge reacted PER LIMB: every arm swing flipped the push,
+  front-park aimed at head hits => "box has a mind of its own".
+- Now: character roots (GetComponentInChildren<Animator>) aggregate part
+  colliders to ONE center; yield = one-shot lateral drift (0.02/tick, 0.8 cap,
+  encounter-latched, glides home 2 s after clear). Push loop skips character
+  roots (they are yield-latched, not per-limb pushed). Props/walls keep exact
+  front-park + radial push. Parked NPC yield untouched.

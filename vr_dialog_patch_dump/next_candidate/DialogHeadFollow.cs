@@ -83,6 +83,8 @@ namespace LunarI18n
         private Vector3 _occAvoid; private Vector3 _occTarget; private long _lastOccMs;  // npc occlusion dodge
         private int _occChars; private int _parkHits;  // diagnostics: what the scans actually see
         private float _spkDist = -1f;  // speaker distance this tick (-1 = none)
+        private Vector3 _charAvoid;    // one-shot lateral yield around a character (latched)
+        private long _lastCharMs;      // last tick a character blocked us (encounter decay)
         private string _lastHitName = "-"; private long _lastProbeLogMs;
         internal static bool DebugLog;
         private static readonly System.Collections.Generic.HashSet<int> _tmpMoveIds =
@@ -535,12 +537,53 @@ namespace LunarI18n
                         !(hit.collider != null && (hit.collider.transform == ownE ||
                           hit.collider.transform.IsChildOf(ownE) ||
                           hit.collider.transform.IsChildOf(cam.transform)));
+                // CHARACTERS ARE ONE UNIT, NOT PER-LIMB BLOCKERS: per-part front-park
+                // made the box dance around moving limbs (log: hit=Head/Chest/Hand,
+                // 1.79 m jumps). Aggregate her part colliders to ONE center and yield
+                // laterally once per encounter (the parked-mode yield philosophy).
+                // Props/walls keep the exact front-park + radial push.
+                bool charBlocked = false;
+                Vector3 charCenter = Vector3.zero;
                 if (blockedHit)
                 {
-                    // unconditional front-park: sit just in front of the blocker
-                    adjPos = hit.point - probeDir * (Radius + 0.02f);
-                    parkFired = true;
+                    var croot = hit.collider.transform.root;
+                    charBlocked = croot != null && croot.GetComponentInChildren<Animator>() != null;
+                    if (charBlocked)
+                    {
+                        Self(false);
+                        var ch = Physics.OverlapSphereNonAlloc(hit.point, 0.7f, HitBuffer,
+                            ~0, QueryTriggerInteraction.Collide);
+                        Self(true);
+                        Vector3 sum = Vector3.zero; int cnt = 0;
+                        for (int i = 0; i < ch; i++)
+                        {
+                            var col = HitBuffer[i];
+                            if (col == null || col.transform.root != croot) continue;
+                            sum += col.bounds.center; cnt++;
+                        }
+                        charCenter = cnt > 0 ? sum / cnt : hit.collider.transform.position;
+                    }
+                    else
+                    {
+                        // unconditional front-park: sit just in front of the blocker
+                        adjPos = hit.point - probeDir * (Radius + 0.02f);
+                        parkFired = true;
+                    }
                 }
+                if (charBlocked)
+                {
+                    Vector3 away = adjPos - charCenter; away.y = 0f;
+                    if (away.sqrMagnitude > 1e-6f && _charAvoid.magnitude < 0.8f)
+                    {
+                        Vector3 lat = cam.transform.right * Vector3.Dot(away, cam.transform.right);
+                        float s = lat.magnitude > 1e-4f ? Mathf.Sign(Vector3.Dot(lat, cam.transform.right)) : 1f;
+                        _charAvoid += cam.transform.right * (s * 0.02f);
+                        pushFired = true;
+                        _lastCharMs = Ms();
+                    }
+                }
+                else if (Ms() - _lastCharMs > 2000 && _charAvoid.sqrMagnitude > 1e-8f)
+                { _charAvoid = Vector3.Lerp(_charAvoid, Vector3.zero, k); }  // encounter over: glide home
                 for (int pass = 0; pass < 2; pass++)
                 {
                     var hits = Physics.OverlapSphereNonAlloc(adjPos, Radius, HitBuffer, ~0, QueryTriggerInteraction.Collide);
@@ -554,6 +597,8 @@ namespace LunarI18n
                         if (col.transform.IsChildOf(cam.transform)
                             || col.transform.root == cam.transform.root) continue;
                         if (col.transform == ownE || col.transform.IsChildOf(ownE)) continue;
+                        var croot2 = col.transform.root;
+                        if (croot2 != null && croot2.GetComponentInChildren<Animator>() != null) continue;  // characters yield-latched above
                         Vector3 push = adjPos - col.bounds.center;
                         if (push.sqrMagnitude < 1e-6f) push = _anchorFwd;
                         adjPos += push.normalized * (Radius + 0.05f);
@@ -705,7 +750,7 @@ namespace LunarI18n
                 _occTarget = desired;
             }
             _occAvoid = Vector3.Lerp(_occAvoid, _occTarget, k);
-            targetPos += _occAvoid;
+            targetPos += _occAvoid + _charAvoid;
 
             var own2 = Owned;
             Vector3 pos = Vector3.Lerp(own2.position, targetPos, k);
