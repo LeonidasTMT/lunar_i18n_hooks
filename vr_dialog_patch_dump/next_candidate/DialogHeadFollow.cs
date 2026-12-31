@@ -40,6 +40,9 @@ namespace LunarI18n
 		public static float FrontConeDeg = 60f;
 		private int _escapeSide;
 		internal Transform CharAnchor;
+		private bool _canvasOk;
+		private string _lastOccDiag;
+		public static bool OccEnabled = true;
 
 		public static float HeightBias = 0.05f;
 
@@ -75,27 +78,83 @@ namespace LunarI18n
 			Vector3 side = Vector3.Cross(Vector3.up, fwd);
 			if (side.sqrMagnitude < 1E-06f) return camForwardTarget;
 			side.Normalize();
-			// deterministic side: toward the camera, committed with deadband so the
-			// box never springs between her sides frame-to-frame
+			// deterministic side: toward camera, committed with deadband (no springing)
 			float toward = Vector3.Dot(side, camPos - head);
 			int want = toward >= 0f ? 1 : -1;
 			if (_escapeSide == 0) _escapeSide = want;
 			else if (toward * _escapeSide < -0.15f) _escapeSide = want;
-			Vector3 target = head + side * (_escapeSide * TightShift);
-			// margin ONLY in her front/reverse facing cones: push further aside
-			// until out of cone; side sector stays tight
-			int guard = 0;
-			while (guard++ < 8)
+			Vector3 Place(int sign)
 			{
-				float ang = Vector3.Angle(Vector3.ProjectOnPlane(target - head, Vector3.up), fwd);
-				if (ang >= FrontConeDeg && ang <= 180f - FrontConeDeg) break;
-				target += side * (_escapeSide * StepShift);
+				Vector3 t = head + side * (sign * TightShift);
+				int g = 0;
+				while (g++ < 8)
+				{
+					float ang = Vector3.Angle(Vector3.ProjectOnPlane(t - head, Vector3.up), fwd);
+					if (ang >= FrontConeDeg && ang <= 180f - FrontConeDeg) break;
+					t += side * (sign * StepShift);
+				}
+				while (Vector3.Distance(t, camPos) < CamMinDist && g++ < 12)
+					t += side * (sign * StepShift);
+				return t;
 			}
-			// min distance from the camera/head
-			while (Vector3.Distance(target, camPos) < CamMinDist && guard++ < 12)
-				target += side * (_escapeSide * StepShift);
+			Vector3 target = Place(_escapeSide);
+			// v3.9.0 occlusion acceptance, FOLDED into the existing side commit
+			// (owner priority: build on current impl, minimal regression surface):
+			// same committed side, same deadband, same gated eval; analytic ray-vs-
+			// rect over whole-body samples; bias applied BEFORE the unconditional
+			// push-out (ledger S8/S9). Fallback = current behavior on any failure.
+			if (OccEnabled && _canvasOk && Owned != null)
+			{
+				float sc = BodyOcclusion(target, camPos, side, head);
+				if (sc > 0f)
+				{
+					Vector3 alt = Place(-_escapeSide);
+					float scAlt = BodyOcclusion(alt, camPos, side, head);
+					string tmsg = "[occ] sc=" + sc.ToString("0.##") + " alt=" + scAlt.ToString("0.##")
+						+ " side=" + _escapeSide + " -> " + (scAlt == 0f ? "FLIP" : "keep");
+					if (tmsg != _lastOccDiag) { _lastOccDiag = tmsg; _log.LogInfo(tmsg); }
+					if (scAlt == 0f) { _escapeSide = -_escapeSide; target = alt; }
+				}
+			}
 			return target;
 		}
+		private float BodyOcclusion(Vector3 panelPos, Vector3 camPos, Vector3 side, Vector3 head)
+		{
+			RectTransform rr = Owned as RectTransform;
+			if (rr == null || CharAnchor == null) return 0f;
+			float h = CharAnchor.lossyScale.y > 0.1f ? CharAnchor.lossyScale.y : 1.7f;
+			Vector3 n = Owned.forward;
+			float width = rr.rect.width;
+			float height = rr.rect.height;
+			Vector2 pivot = rr.pivot;
+			int occ = 0;
+			int tot = 0;
+			for (int i = 0; i < OccSamples.Length; i++)
+			{
+				Vector3 off = OccSamples[i];
+				Vector3 samp = head + side * (off.x * h) + Vector3.up * (off.y * h);
+				Vector3 ray = samp - camPos;
+				float dist = ray.magnitude;
+				if (dist < 0.05f) continue;
+				tot++;
+				ray /= dist;
+				float denom = Vector3.Dot(ray, n);
+				if (Mathf.Abs(denom) < 1E-04f) continue;
+				float t = Vector3.Dot(panelPos - camPos, n) / denom;
+				if (t <= 0.0001f || t >= dist) continue;
+				Vector3 v = camPos + ray * t - panelPos;
+				float lx = Vector3.Dot(v, Owned.right);
+				float ly = Vector3.Dot(v, Owned.up);
+				if (lx >= -pivot.x * width && lx <= (1f - pivot.x) * width
+					&& ly >= -pivot.y * height && ly <= (1f - pivot.y) * height) occ++;
+			}
+			return tot == 0 ? 0f : (float)occ / (float)tot;
+		}
+		private static readonly Vector3[] OccSamples = new Vector3[]
+		{
+			new Vector3(0f, 0.98f), new Vector3(-0.05f, 0.92f), new Vector3(0.05f, 0.92f),
+			new Vector3(0f, 0.72f), new Vector3(-0.16f, 0.8f), new Vector3(0.16f, 0.8f)
+		};
 
 
 		private bool _hasAnchor;
@@ -302,6 +361,8 @@ namespace LunarI18n
 			_hasAnchor = true;
 			Vector3 val2 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
 			_escapeSide = 0;
+			var occCanvas = GetComponentInParent<Canvas>();
+			_canvasOk = occCanvas != null && occCanvas.renderMode == RenderMode.WorldSpace;
 			Quaternion val3 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
 			Quaternion val4 = Quaternion.Slerp(Quaternion.LookRotation(_anchorFwd, Vector3.up), val3, PitchBlend);
 			_ = owned.position;

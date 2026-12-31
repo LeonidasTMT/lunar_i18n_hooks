@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.8.2")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.0")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -101,6 +101,7 @@ namespace LunarI18n
             DialogHeadFollow.PitchBlend = Bind("dialog", "dialogPitchBlend", 0.15f, "0=yaw-only billboard").Value;
             DialogHeadFollow.TightShift = Bind("dialog", "dialogTightShift", 0.22f, "tight side-hug offset: box right next to the NPC").Value;
             DialogHeadFollow.FrontConeDeg = Bind("dialog", "dialogFrontConeDeg", 60f, "front/reverse facing cone that gets the lateral margin").Value;
+            DialogHeadFollow.OccEnabled = Config.Bind("dialog", "dialogOcc", true, "headset-to-body occlusion acceptance for the side-hug (analytic ray-vs-rect)").Value;
             DialogHeadFollow.DebugOn = Config.Bind("dialog", "dialogDebug", true,
                 "verbose VR follow logging: attach events + 1Hz rect/cam/cone state").Value;
             ForceFollow = Config.Bind("dialog", "dialogForceFollow", false,
