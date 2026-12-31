@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.7")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.8")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -128,10 +128,10 @@ namespace LunarI18n
                           | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
                 var syncXR = convType.GetMethod("SyncToCharacterWorldXR", flags);
                 if (syncXR != null)
-                    h.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
+                    h.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefixXR)), postfix: null);
                 var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
                 if (syncScreen != null)
-                    h.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
+                    h.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefixScreen)), postfix: null);
                 // register every controller instance at Start so the binder can find
                 // the rect without FindObjectOfType (IL2CPP Type interop friction)
                 var startM = convType.GetMethod("Start", flags);
@@ -2036,7 +2036,7 @@ namespace LunarI18n
             try
             {
                 var m = AccessTools.Property(ctrl.GetType(), "characterAnchor");
-                var f = ctrl.GetType().GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                var f = ctrl.GetType().GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                 object v = m != null ? m.GetValue(ctrl, null) : (f != null ? f.GetValue(ctrl) : null);
                 Log.LogInfo("[dialog] charAnchor probe ctrl=" + ctrl.GetType().FullName + " prop=" + (m != null ? "y" : "n") + " field=" + (f != null ? "y" : "n") + " val=" + (v == null ? "null" : v.GetType().Name));
                 return v as Transform;
@@ -2056,7 +2056,7 @@ namespace LunarI18n
                 {
                     foreach (var c in t.GetComponents<Component>())
                     {
-                        if (c == null || c.GetType() != ctrlType) continue;
+                        if (c == null || !ctrlType.IsAssignableFrom(c.GetType())) continue;
                         return ReadCharAnchor(c);
                     }
                     t = t.parent;
@@ -2124,9 +2124,9 @@ namespace LunarI18n
                       | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
             bool any = false;
             var syncXR = convType.GetMethod("SyncToCharacterWorldXR", flags);
-            if (syncXR != null) { _harmony.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
+            if (syncXR != null) { _harmony.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefixScreen)), postfix: null); any = true; }
             var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
-            if (syncScreen != null) { _harmony.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
+            if (syncScreen != null) { _harmony.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefixScreen)), postfix: null); any = true; }
             var startM = convType.GetMethod("Start", flags);
             if (startM != null) { _harmony.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost))); any = true; }
             if (any)
@@ -2149,7 +2149,10 @@ namespace LunarI18n
         }
 
         private static long _syncHbT;
-        private static bool DialogXrPrefix(Component __instance)
+        private static bool DialogXrPrefixXR(Component __instance) { return DialogXrPrefixCore(__instance, "XR"); }
+        private static bool DialogXrPrefixScreen(Component __instance) { return DialogXrPrefixCore(__instance, "SCREEN"); }
+        private static long _syncWhichT;
+        private static bool DialogXrPrefixCore(Component __instance, string which)
         {
             if (DialogHeadFollow.Ms() - _syncHbT > 2000)
             {
@@ -2159,6 +2162,20 @@ namespace LunarI18n
             }
             if (__instance == null) return true;
             if (!IsXrActive()) return true; // flat display: vanilla screen-projection owns placement
+            if (DialogHeadFollow.Ms() - _syncWhichT > 2000)
+            {
+                _syncWhichT = DialogHeadFollow.Ms();
+                bool vv = false, uu = false;
+                try
+                {
+                    var vm = AccessTools.Method(__instance.GetType(), "Validate");
+                    if (vm != null) vv = (bool)vm.Invoke(__instance, null);
+                    var um = AccessTools.Method(__instance.GetType(), "UsesXrCameraForPlacement");
+                    if (um != null) uu = (bool)um.Invoke(__instance, null);
+                }
+                catch { }
+                Log.LogInfo("[dialog] sync fired which=" + which + " validate=" + vv + " usesXr=" + uu);
+            }
             // proven per-frame carrier while the dialog rect is alive: pump the
             // follower + un-throttled attach poll from the sync hooks themselves (P6).
             // SuppressVanilla guards recursion: the ORIGINAL SyncToCharacterWorldXR

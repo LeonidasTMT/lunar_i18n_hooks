@@ -212,6 +212,7 @@ namespace LunarI18n
 
 		private bool _lastBlocked;
 		private bool _gateDiagDone;
+		private bool _anchorDiagDone;
 		internal Component LastCtrl;
 
 		private Vector3 _lastAdjPos;
@@ -403,6 +404,7 @@ namespace LunarI18n
 			var occCanvas = GetComponentInParent<Canvas>();
 			_canvasOk = occCanvas != null && occCanvas.renderMode == RenderMode.WorldSpace;
 			_gateDiagDone = false;
+			_anchorDiagDone = false;
 			Quaternion val3 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
 			Quaternion val4 = Quaternion.Slerp(Quaternion.LookRotation(_anchorFwd, Vector3.up), val3, PitchBlend);
 			_ = owned.position;
@@ -1088,6 +1090,16 @@ namespace LunarI18n
 			// gate exclusion and SideHug read it.
 			if (CharAnchor == null && LastCtrl != null) CharAnchor = Plugin.ReadCharAnchor(LastCtrl); // retry-before-gate
 			Self(on: false);
+			if (CharAnchor != null && !_anchorDiagDone)
+			{
+				_anchorDiagDone = true;
+				string aPath = CharAnchor.name;
+				for (var at = CharAnchor.parent; at != null; at = at.parent) aPath = at.name + "/" + aPath;
+				var aCols = CharAnchor.root.GetComponentsInChildren<Collider>(true);
+				string aNames = "";
+				foreach (var ac in aCols) if (aNames.Length < 140) aNames += ((Object)ac).name + ",";
+				_log.LogInfo("[dialog] anchor probe2 name=" + CharAnchor.name + " path=" + aPath + " collidersUnderRoot=" + aCols.Length + " [" + aNames + "]");
+			}
 			RaycastHit val6 = default(RaycastHit);
 			bool flag = Physics.SphereCast(((Component)val).transform.position + Vector3.up * HeightBias, 0.22f, _anchorFwd, out val6, Distance, -1) && (!((Object)(object)val6.collider != (Object)null) || (!((Object)(object)((Component)val6.collider).transform == (Object)(object)owned) && !((Component)val6.collider).transform.IsChildOf(owned) && !((Component)val6.collider).transform.IsChildOf(((Component)val).transform)));
 			if (flag && CharAnchor != null && val6.collider != null)

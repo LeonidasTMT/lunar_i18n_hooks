@@ -5,12 +5,17 @@
 # directive 2026-12-30.
 
 AnimatorManager.cs
-  - instance field Love (nonpublic), conv (public) — identity reader reads
-    Love / What / WhatLove off the runtime instance type (dynamic owner).
+  - public property Love (wrapper over native field). NO `conv` member exists in
+    the dumped file — INDEX error corrected 2026-12-31 per RE audit (Q4: zero
+    conv/rect/dialog/transform references in AnimatorManager.cs; the per-animator
+    placement belief is refuted). Identity reader reads Love / What / WhatLove off
+    the runtime instance type (dynamic owner).
 ConversationUIRectXController.cs
   - SyncToCharacterWorldXR + SyncToCharacterScreenX: both Harmony-patched by
     DialogXrPrefix (vanilla placement suppression while a follower attaches).
-  - fields conversationRect (field+property), xrCamera, rootCanvas, conv.
+  - fields conversationRect (field+property), characterAnchor (Transform),
+    xrCamera, rootCanvas, xrPlacementParent. NO `conv` member — INDEX error
+    corrected 2026-12-31 per RE audit (Q7 inventory).
   - hierarchy name contracts: Conv / ConvData / ConvRoute2 / ConvStartPost / Popup.
 GameDataStore.cs
   - static Route, ScenarioName (identity/route resolution).

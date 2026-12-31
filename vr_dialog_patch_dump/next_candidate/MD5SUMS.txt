@@ -35,3 +35,4 @@ a796432f2f1a57dad78a7ae491ed684e  LunarI18n.dll (v3.9.4 occlusion lateral sweep 
 a9a0213d1631000e2bef0317919efdd5  LunarI18n.dll (v3.9.5 width-proportional step - 31 Dec, verdict pending)
 814301df9e84bb1ef3128eb63cc821c2  LunarI18n.dll (v3.9.6 full-body samples - 31 Dec, verdict pending)
 246416f736d3b28c6a467abaecfcbcbd  LunarI18n.dll (v3.9.7 retry-before-gate + target source + banner - 31 Dec, verdict pending)
+b408979fe23b7d2247a8c7a299a4a7be  LunarI18n.dll (v3.9.8 telemetry+hardening - 31 Dec, verdict pending)
