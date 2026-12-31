@@ -264,3 +264,43 @@ Full report: `vr_dialog_patch_dump/REVIEW_sidehug_occlusion_2026-12-31.md`.
   evidence Collide alone is bad under 3.2.0's radial unconditional push model -
   only that Collide + that era's dodge model felt wrong. Re-applying Collide is
   therefore an unverified feel change to the verified baseline, not a restore.
+
+### 10.1 Game-code check + hitbox-extension assessment (owner ask, 2026-12-31)
+
+Game-code facts (acsharp managed decompile + Lunar_VR_Work/dump_full/dump.cs
+il2cpp metadata, 713k lines):
+- ZERO managed code sets `isTrigger` or adds colliders anywhere in acsharp
+  (0 grep hits for `isTrigger =`, 0 for AddComponent<*Collider>). The girl's
+  trigger flag and all collider setup are native/prefab-side: NOT verifiable
+  from any decompile (consistent with review C2). Runtime evidence remains the
+  only proof of trigger status (§8 chars=0 logs) plus the game's own
+  xrIncludeTriggerColliders policy knob as corroboration.
+- The penetration resolver (HasBlockingOverlapAt / TryFindEscapeDistance /
+  ResolveXrPenetrationPosition / GetConversationHalfExtentsWorld) has ZERO
+  external managed callers - defined only inside ConversationUIRectXController,
+  called from native (CallerCount(5) internal). Combined with DialogXrPrefix
+  suppressing SyncToCharacterWorldXR/ScreenX, the mod-side probes are the ONLY
+  collision handling in the VR path. Owner's earlier collision-boundary
+  explanation re-confirmed against code, not prose.
+- dump.cs metadata carries types/fields/methods and knob TYPES (xrCollisionLayers
+  LayerMask etc.) but no runtime VALUES (trigger flags, knob defaults).
+
+Hitbox-extension options for occlusion (owner: "extend the collider hitbox
+further until occlusion stops as well"):
+- A) Collider on the dialog panel + Collide raycast (headset -> body samples):
+  WORKS mechanically but adds a physical object to the world and REQUIRES a
+  layer-mask change on the verified SphereCast park (panel would otherwise be
+  hit by the park cast and drag the box toward the camera - runaway). New
+  collider also enters every other physics surface (game probes, player
+  lasers). Broadest blast radius.
+- B) Extended mod-side trigger volume on the NPC (head+torso): reuses
+  trigger-aware Collide + verified radial push-out, BUT radial push from the
+  volume centre ejects a front-zone panel FURTHER FRONT, not sideways - does
+  not produce side placement; directional logic still needed.
+- C) Analytical ray-vs-rectangle (review C6): the panel's own rect IS the
+  hitbox, evaluated analytically against whole-body sample rays; no new
+  colliders, no verified probe touched, no game-side side effects; occlusion
+  score drives the committed side; push-out stays the physical safety net.
+RECOMMENDATION: C. It is the hitbox extension the owner asked for, expressed
+without putting a new collider into the world. A remains viable as a separate
+VR-tested candidate if the owner prefers collider machinery.
