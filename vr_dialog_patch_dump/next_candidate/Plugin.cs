@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.9")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.10")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2078,11 +2078,16 @@ namespace LunarI18n
             follower.Target = rect;
             follower.LastCtrl = ctrl; // v3.9.9: binder + prefix attaches both carry ctrl for anchor retry
             follower.CharAnchor = ctrl != null ? ReadCharAnchor(ctrl) : (follower.CharAnchor ?? ResolveCharAnchor(rect));
-            if (ForceWorldSpace) ForceWorldCanvas(rect);
-            // Rigid-body drive: the conversation TEXT may live outside the driven rect
-            // (several Popup Notification instances share one "Canvas - Conv" root).
-            // Driving the root canvas transform moves box+text+popups as one body.
-            if (ForceWorldSpace)
+            // v3.9.10: canvas conversion + rigid-root drive are UNCONDITIONAL.
+            // 3.9.9 regression: these were gated on ForceWorldSpace (default false),
+            // so popup instances attached to a fresh "Popup Notification N" rect kept
+            // their overlay-space transform; the follower then Lerped the box toward
+            // the far-field popup world position (dist froze at ~74.6 m = invisible)
+            // while the weld died on the NeutralizeInnerRot cast. The game's own
+            // canvas is already WorldSpace (dossier log), so ForceWorldCanvas is a
+            // no-op guard here; the root-canvas drive is what keeps box+text+popup
+            // one rigid body in world space.
+            ForceWorldCanvas(rect);
             {
                 var cvT = rect.GetComponentInParent<Canvas>();
                 var rootRt = cvT != null ? cvT.transform as RectTransform : null;

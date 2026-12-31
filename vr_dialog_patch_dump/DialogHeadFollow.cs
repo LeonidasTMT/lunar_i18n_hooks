@@ -500,23 +500,17 @@ namespace LunarI18n
 				return;
 			}
 			Quaternion identity = Quaternion.identity;
-			IEnumerator enumerator = own.GetEnumerator();
-			try
+			// v3.9.10: index-based walk. The decompiled foreach (GetEnumerator + cast to
+			// Transform) throws InvalidCastException under IL2CPP-to-Managed marshalling
+			// (3127 trampoline exceptions per session killed the weld tail of StepBodyReal
+			// -> box unrotated/invisible). childCount/GetChild avoid the boxed cast.
+			int childCount = own.childCount;
+			for (int ci = 0; ci < childCount; ci++)
 			{
-				while (enumerator.MoveNext())
+				Transform val = own.GetChild(ci);
+				if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
 				{
-					Transform val = (Transform)enumerator.Current;
-					if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
-					{
-						val.localRotation = identity;
-					}
-				}
-			}
-			finally
-			{
-				if (enumerator is IDisposable disposable)
-				{
-					disposable.Dispose();
+					val.localRotation = identity;
 				}
 			}
 		}
