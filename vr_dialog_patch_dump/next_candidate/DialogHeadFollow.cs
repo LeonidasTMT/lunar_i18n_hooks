@@ -96,9 +96,9 @@ namespace LunarI18n
 			int want = toward >= 0f ? 1 : -1;
 			if (_escapeSide == 0) _escapeSide = want;
 			else if (toward * _escapeSide < -0.15f) _escapeSide = want;
-			Vector3 Place(int sign)
+			Vector3 Place(int sign, float extra = 0f)
 			{
-				Vector3 t = head + side * (sign * TightShift);
+				Vector3 t = head + side * (sign * (TightShift + extra));
 				int g = 0;
 				while (g++ < 8)
 				{
@@ -119,14 +119,30 @@ namespace LunarI18n
 			if (OccEnabled && _canvasOk && Owned != null)
 			{
 				float sc = BodyOcclusion(target, camPos, side, head);
-				if (sc > 0f)
+				float best = sc;
+				Vector3 bestT = target;
+				int bestSign = _escapeSide;
+				int bestTries = 0;
+				// v3.9.4: while still covered, step laterally (both sides, bounded)
+				// until a candidate fully clears; commit the least-occluded one.
+				for (int tries = 1; tries <= 4 && best > 0f; tries++)
 				{
-					Vector3 alt = Place(-_escapeSide);
-					float scAlt = BodyOcclusion(alt, camPos, side, head);
-					string tmsg = "[occ] sc=" + sc.ToString("0.##") + " alt=" + scAlt.ToString("0.##")
-						+ " side=" + _escapeSide + " -> " + (scAlt == 0f ? "FLIP" : "keep");
+					for (int sgn = 0; sgn < 2; sgn++)
+					{
+						int sign = sgn == 0 ? _escapeSide : -_escapeSide;
+						Vector3 cand = Place(sign, 0.18f * tries);
+						float c = BodyOcclusion(cand, camPos, side, head);
+						bool better = c < best || (c == best && sign == _escapeSide && bestSign != _escapeSide);
+						if (better) { best = c; bestT = cand; bestSign = sign; bestTries = tries; }
+					}
+				}
+				if (bestTries > 0)
+				{
+					string tmsg = "[occ] sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##")
+						+ " tries=" + bestTries + " side=" + bestSign;
 					if (tmsg != _lastOccDiag) { _lastOccDiag = tmsg; _log.LogInfo(tmsg); }
-					if (scAlt == 0f) { _escapeSide = -_escapeSide; target = alt; }
+					_escapeSide = bestSign;
+					target = bestT;
 				}
 			}
 			return target;
