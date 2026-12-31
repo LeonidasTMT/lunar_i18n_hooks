@@ -15,7 +15,7 @@ what it changed, and what to touch next time. Cross-ref: `CHANGELOG.md` (timelin
 | `PitchBlend` | 0.15 | `:20`, cfg `dialogPitchBlend` | 0 = yaw-only billboard, 1 = full look-at. Rotation = Slerp(flat, full, this). |
 | `Radius` | 0.22 m | EvalCollision | SphereCast/Overlap probe radius. |
 | park margin | `Radius+0.02` | EvalCollision | Park depth at cast hit surface. |
-| push-out margin | `Radius+0.05`, 2 passes | EvalCollision | Snapshot iterative push-out from collider centres (never embeds). |
+| push-out margin | `Radius+0.10`, 2 passes | EvalCollision; code DHF:1016 `magnitude + 0.22f + 0.1f`, DLL:4577 | Snapshot iterative push-out from collider centres (never embeds). NOTE 2026-12-31 RE review: this row previously said Radius+0.05 - stale doc, code and DLL both carry +0.10 (matches §8 anti-clip). |
 | collision gate | 100 ms or >15° anchor swing | PumpFromGameUpdate | One eval per gate; offset rides moving base between evals (10 Hz ceiling). |
 
 ## 2. Execution architecture
@@ -214,3 +214,39 @@ Not luck alone — it was the first build where ALL THREE layers were simultaneo
 - **Isolation/clip**: whitelist + rig-NPC push + latched re-probe matched the physical failure modes instead of parameter guesses.
 
 Earlier audits failed because they compared DOCS/telemetry, not bytes: the working DLLs were never archived beside their sources (mirror lag), so each round re-derived one layer verbatim and left the others approximated. The bed's brute-force probe had masked approximations until whitelisting exposed them. Luck contributed only the name/hierarchy alignments above; the completeness did not.
+
+## 10. RE review findings + occlusion-test plan (2026-12-31, read-only review)
+
+Full report: `vr_dialog_patch_dump/REVIEW_sidehug_occlusion_2026-12-31.md`.
+
+- **Trigger-blindness status (C5):** the candidate10 `QueryTriggerInteraction.Collide`
+  fix (commit 0bcbf71) was dropped by the 3.7.0 verbatim-baseline restore and never
+  re-applied. Shipping v3.8.2 (ad080357) has ZERO Collide args at all three physics
+  sites (scan DHF:632, SphereCast DHF:988, push-out DHF:997) and never sets
+  Physics.queriesHitTriggers - verified in the DEPLOYED dll decompile, not just mirror.
+  This equals 3.2.0-original behaviour: trigger-blind probes MASKED by the
+  unconditional radial push (§8). §9's "MUST be trigger-aware" line therefore
+  contradicts the shipping binary; the contradiction is recorded here, the
+  amendment/decision is the OWNER's (re-apply Collide = behaviour change to the
+  verified baseline, needs its own VR-verified candidate; or amend §9 to
+  "trigger-aware probes required for any NEW mechanism; push-out stays
+  3.2.0-equivalent unless owner approves").
+- **vr_gate.py gap:** no Collide token guard exists, so the gate could not catch the
+  restore dropping it. Adding one now would FAIL the verified-shipping baseline, so
+  it waits for the owner decision above.
+- **§1 stale margin fixed** (Radius+0.05 -> Radius+0.10, doc-only).
+- **C6 occlusion test ADOPTED AS PLAN (pending owner go-ahead, no code yet):**
+  analytical ray-vs-rect (local-space containment: rotation/scale/negative-scale
+  safe; gate on canvas renderMode == WorldSpace - owner's own dossier log already
+  prints renderMode=WorldSpace); 5-9 whole-body sample points -> occlusion score;
+  committed side with deadband in a THIRD committed state (separate from
+  _escapeSide/_commitDir, one writer per quantity); hooked after SideHug (DHF:993)
+  and before the unconditional push-out (DHF:995), inside the existing 100 ms gate;
+  push-out always last and never gated (§8); global queriesHitTriggers NOT
+  recommended (mutates game-wide state; per-call Collide is the surgical pattern if
+  ever needed).
+- Owner open questions answered from evidence: canvas renderMode = WorldSpace
+  (dossier log line); 3.8.x line remains VR-unverified (lock is f2e0f7f9/v3.7.0);
+  xrIncludeTriggerColliders default unknowable from wrapper dump (runtime probe
+  candidate); Collide drop was ACCIDENTAL collateral of the verbatim restore, not a
+  design decision.
