@@ -186,7 +186,11 @@ namespace LunarI18n
 		private static readonly Vector3[] OccSamples = new Vector3[]
 		{
 			new Vector3(0f, 0.98f), new Vector3(-0.05f, 0.92f), new Vector3(0.05f, 0.92f),
-			new Vector3(0f, 0.72f), new Vector3(-0.16f, 0.8f), new Vector3(0.16f, 0.8f)
+			new Vector3(0f, 0.72f), new Vector3(-0.16f, 0.8f), new Vector3(0.16f, 0.8f),
+			// v3.9.6: full-body span - hips/knees/feet + wider shoulders, so
+			// "fully clears" means off the whole silhouette, not just the face.
+			new Vector3(-0.1f, 0.5f), new Vector3(0.1f, 0.5f), new Vector3(0f, 0.5f),
+			new Vector3(-0.08f, 0.3f), new Vector3(0.08f, 0.3f), new Vector3(0f, 0.1f)
 		};
 
 
