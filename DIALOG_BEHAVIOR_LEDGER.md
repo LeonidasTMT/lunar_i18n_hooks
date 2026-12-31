@@ -248,5 +248,19 @@ Full report: `vr_dialog_patch_dump/REVIEW_sidehug_occlusion_2026-12-31.md`.
 - Owner open questions answered from evidence: canvas renderMode = WorldSpace
   (dossier log line); 3.8.x line remains VR-unverified (lock is f2e0f7f9/v3.7.0);
   xrIncludeTriggerColliders default unknowable from wrapper dump (runtime probe
-  candidate); Collide drop was ACCIDENTAL collateral of the verbatim restore, not a
-  design decision.
+  candidate).
+- **Archaeology of the Collide drop (2026-12-31, complete):** no Collide-specific
+  justification exists anywhere in either repo. The drop was collateral of the
+  ERA-LEVEL rejection: candidate10 (0bcbf71, "strictly increases sight; nothing
+  removed") lived in the candidate 10-15 lineage whose binaries (3.5/3.6-era)
+  took your FAIL walk verdict; candidates 11-15 then patched that era's feel
+  (per-limb dodge flips, left-pinning, inverted feel, interop kill, hijack
+  regression). The verbatim restore (519c9ef! / 7177bce / 8efb86e, owner
+  directive "stop straying from working impl") replaced the DHF wholesale with
+  the 3.2.0 decompile, and Collide left with the era. NOTE: the era is not
+  innocent of Collide - the candidate11 row records cand10 logs (WITH Collide)
+  showing the unconditional dodge reacting PER LIMB (hits Head/Chest/UpperArm_L/
+  Hand_L, deltas to 1.79 m, "every arm swing flipped the push"). There is NO
+  evidence Collide alone is bad under 3.2.0's radial unconditional push model -
+  only that Collide + that era's dodge model felt wrong. Re-applying Collide is
+  therefore an unverified feel change to the verified baseline, not a restore.
