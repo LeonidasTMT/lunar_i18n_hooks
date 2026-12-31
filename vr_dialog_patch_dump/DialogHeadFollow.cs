@@ -1084,6 +1084,9 @@ namespace LunarI18n
 			_lastProbePos = ((Component)val).transform.position;
 			_lastProbeRot = ((Component)val).transform.rotation;
 			Vector3 val5 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+			// v3.9.7 retry-before-gate: anchor must resolve BEFORE the
+			// gate exclusion and SideHug read it.
+			if (CharAnchor == null && LastCtrl != null) CharAnchor = Plugin.ReadCharAnchor(LastCtrl); // retry-before-gate
 			Self(on: false);
 			RaycastHit val6 = default(RaycastHit);
 			bool flag = Physics.SphereCast(((Component)val).transform.position + Vector3.up * HeightBias, 0.22f, _anchorFwd, out val6, Distance, -1) && (!((Object)(object)val6.collider != (Object)null) || (!((Object)(object)((Component)val6.collider).transform == (Object)(object)owned) && !((Component)val6.collider).transform.IsChildOf(owned) && !((Component)val6.collider).transform.IsChildOf(((Component)val).transform)));
@@ -1163,10 +1166,10 @@ namespace LunarI18n
 			}
 			goto IL_04bc;
 			IL_04bc:
-			if (_lastBlocked)
-			{
-				val3 = _lastAdjPos;
-			}
+			// v3.9.7: SideHug/occlusion output is THE target every eval; the
+			// unblocked path previously fell back to the raw park point, which
+			// discarded the sweep at distance and bounced front<->side on gate flips.
+			val3 = _lastAdjPos;
 			bool lastBlocked = _lastBlocked;
 			Transform owned2 = Owned;
 			Vector3 val14 = Vector3.Lerp(owned2.position, val3, num);

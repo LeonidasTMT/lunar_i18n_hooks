@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.6")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.7")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -206,6 +206,7 @@ namespace LunarI18n
             // runner installs the identity hook the instant the type resolves so even
             // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
             Log.LogInfo($"LunarI18n v3.0 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
+            Log.LogInfo("[i18nmod] loaded v3.9.7 (stale-process guard: banner proves running build)");
             // head-follow binder: attaches the follower straight onto conversationRect
             // regardless of which vanilla path performs the one-shot placement
             var binderGo = new GameObject("DialogFollowBinder");
