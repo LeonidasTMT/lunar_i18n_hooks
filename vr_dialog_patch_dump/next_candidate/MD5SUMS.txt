@@ -28,3 +28,4 @@ ed17f50ef64122c53045c7cceb732dc8  LunarI18n.dll (v3.8.0 tight side-hug - 30 Dec,
 9e2075f63880b5ddf6d962bdd77a07dd  LunarI18n.dll (v3.8.1 characterAnchor from prefix instance - 30 Dec, verdict pending)
 ad080357c45905034ea3ed76e96f7ef9  LunarI18n.dll (v3.8.2 preserve CharAnchor across late attach - 30 Dec, verdict pending)
 39e39afa9a7a021b2803849320624a51  LunarI18n.dll (v3.9.0 occlusion acceptance - 31 Dec, verdict pending)
+d3ec6a877e1e9eef1fea57bf6a7d1d13  LunarI18n.dll (v3.9.1 gate diagnostics - 31 Dec, verdict pending)

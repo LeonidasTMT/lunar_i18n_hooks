@@ -174,6 +174,7 @@ namespace LunarI18n
 		private Quaternion _lastProbeRot;
 
 		private bool _lastBlocked;
+		private bool _gateDiagDone;
 
 		private Vector3 _lastAdjPos;
 
@@ -363,6 +364,7 @@ namespace LunarI18n
 			_escapeSide = 0;
 			var occCanvas = GetComponentInParent<Canvas>();
 			_canvasOk = occCanvas != null && occCanvas.renderMode == RenderMode.WorldSpace;
+			_gateDiagDone = false;
 			Quaternion val3 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
 			Quaternion val4 = Quaternion.Slerp(Quaternion.LookRotation(_anchorFwd, Vector3.up), val3, PitchBlend);
 			_ = owned.position;
@@ -1110,6 +1112,12 @@ namespace LunarI18n
 			_lastBlocked = flag;
 			_lastAdjPos = val5;
 			_lastHitName = ((flag && (Object)(object)val6.collider != (Object)null) ? ((Object)val6.collider).name : "-");
+			if (flag && !_gateDiagDone)
+			{
+				_gateDiagDone = true;
+				var gc = val6.collider;
+				_log.LogInfo("[gate] blocked by " + ((Object)gc).name + " layer=" + gc.gameObject.layer + " parent=" + ((Object)gc.transform.parent).name + " dist=" + val6.distance + " null=" + (gc == null));
+			}
 			goto IL_04bc;
 			IL_04bc:
 			if (_lastBlocked)
@@ -1127,7 +1135,7 @@ namespace LunarI18n
 			if (DebugOn && Ms() - _dbgMs > 1000)
 			{
 				_dbgMs = Ms();
-				_log.LogInfo((object)$"[dialog] follow rect={((Object)owned2).name} carrier={_carrier} rectPos={owned2.position} camPos={((Component)val).transform.position} dist={Vector3.Distance(owned2.position, ((Component)val).transform.position):F2} cone={Vector3.Angle(_anchorFwd, val2):F1} blocked={(lastBlocked ? 1 : 0)}");
+				_log.LogInfo((object)$"[dialog] follow rect={((Object)owned2).name} carrier={_carrier} rectPos={owned2.position} camPos={((Component)val).transform.position} dist={Vector3.Distance(owned2.position, ((Component)val).transform.position):F2} cone={Vector3.Angle(_anchorFwd, val2):F1} blocked={(lastBlocked ? 1 : 0)} hit={_lastHitName}");
 			}
 			if (!_collected)
 			{
