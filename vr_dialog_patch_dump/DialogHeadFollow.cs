@@ -70,10 +70,22 @@ namespace LunarI18n
 		private Vector3 SideHug(Vector3 camForwardTarget, Vector3 camPos)
 		{
 			if (CharAnchor == null && LastCtrl != null) CharAnchor = Plugin.ReadCharAnchor(LastCtrl);
-			if (CharAnchor == null) return camForwardTarget;
-			Vector3 head = CharAnchor.position + Vector3.up * HeightBias;
-			Vector3 fwd = Vector3.ProjectOnPlane(CharAnchor.forward, Vector3.up);
-			if (fwd.sqrMagnitude < 1E-06f) fwd = Vector3.ProjectOnPlane(_anchorFwd, Vector3.up);
+			Vector3 head;
+			Vector3 fwd;
+			if (CharAnchor != null)
+			{
+				head = CharAnchor.position + Vector3.up * HeightBias;
+				fwd = Vector3.ProjectOnPlane(CharAnchor.forward, Vector3.up);
+				if (fwd.sqrMagnitude < 1E-06f) fwd = Vector3.ProjectOnPlane(_anchorFwd, Vector3.up);
+				if (fwd.sqrMagnitude < 1E-06f) fwd = Vector3.ProjectOnPlane(camForwardTarget - camPos, Vector3.up);
+			}
+			else
+			{
+				// v3.9.3: anchor unresolved yet - hug sideways relative to the
+				// view instead of freezing at the camera-forward park point.
+				head = camForwardTarget + Vector3.up * HeightBias;
+				fwd = Vector3.ProjectOnPlane(camForwardTarget - camPos, Vector3.up);
+			}
 			if (fwd.sqrMagnitude < 1E-06f) return camForwardTarget;
 			fwd.Normalize();
 			Vector3 side = Vector3.Cross(Vector3.up, fwd);

@@ -30,3 +30,4 @@ ad080357c45905034ea3ed76e96f7ef9  LunarI18n.dll (v3.8.2 preserve CharAnchor acro
 39e39afa9a7a021b2803849320624a51  LunarI18n.dll (v3.9.0 occlusion acceptance - 31 Dec, verdict pending)
 d3ec6a877e1e9eef1fea57bf6a7d1d13  LunarI18n.dll (v3.9.1 gate diagnostics - 31 Dec, verdict pending)
 3d4bd508cb5cba7dd9321b225a4c44ec  LunarI18n.dll (v3.9.2 arming fixes - 31 Dec, verdict pending)
+7323db5ec78dececeebc19a3bcfa34a7  LunarI18n.dll (v3.9.3 anchor-free side fallback - 31 Dec, verdict pending)
