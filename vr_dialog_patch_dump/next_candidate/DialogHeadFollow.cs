@@ -1387,7 +1387,7 @@ namespace LunarI18n
 				}
 				if ((Object)(object)((Component)val).GetComponent<DialogHeadFollow>() == (Object)null)
 				{
-					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val);
+					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val, convInstance);
 					if ((Object)(object)dialogHeadFollow != (Object)null)
 					{
 						dialogHeadFollow.ConvController = convInstance;
@@ -1493,7 +1493,7 @@ namespace LunarI18n
 				}
 				if ((Object)(object)((Component)val).GetComponent<DialogHeadFollow>() == (Object)null)
 				{
-					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val);
+					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val, convInstance);
 					if ((Object)(object)dialogHeadFollow != (Object)null)
 					{
 						dialogHeadFollow.ConvController = convInstance;
