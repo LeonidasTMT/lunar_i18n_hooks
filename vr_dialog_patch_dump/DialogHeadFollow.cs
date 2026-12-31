@@ -123,14 +123,18 @@ namespace LunarI18n
 				Vector3 bestT = target;
 				int bestSign = _escapeSide;
 				int bestTries = 0;
-				// v3.9.4: while still covered, step laterally (both sides, bounded)
-				// until a candidate fully clears; commit the least-occluded one.
-				for (int tries = 1; tries <= 4 && best > 0f; tries++)
+				// v3.9.5: clearance is a property of the PANEL's own extent: a wide
+				// panel parked 0.2-0.9 m sideways still spans the straight-on view
+				// axis, so the lateral step scales with half-width (max 0.18 m floor)
+				// and the bound rises to 8 steps to reach W/2 + margin.
+				RectTransform rrOcc = Owned as RectTransform;
+				float occStep = rrOcc != null ? Mathf.Max(0.18f, rrOcc.rect.width * 0.15f) : 0.18f;
+				for (int tries = 1; tries <= 8 && best > 0f; tries++)
 				{
 					for (int sgn = 0; sgn < 2; sgn++)
 					{
 						int sign = sgn == 0 ? _escapeSide : -_escapeSide;
-						Vector3 cand = Place(sign, 0.18f * tries);
+						Vector3 cand = Place(sign, occStep * tries);
 						float c = BodyOcclusion(cand, camPos, side, head);
 						bool better = c < best || (c == best && sign == _escapeSide && bestSign != _escapeSide);
 						if (better) { best = c; bestT = cand; bestSign = sign; bestTries = tries; }
@@ -138,7 +142,7 @@ namespace LunarI18n
 				}
 				if (bestTries > 0)
 				{
-					string tmsg = "[occ] sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##")
+					string tmsg = "[occ] sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##") + " step=" + occStep.ToString("0.##")
 						+ " tries=" + bestTries + " side=" + bestSign;
 					if (tmsg != _lastOccDiag) { _lastOccDiag = tmsg; _log.LogInfo(tmsg); }
 					_escapeSide = bestSign;
