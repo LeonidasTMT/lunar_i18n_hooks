@@ -69,6 +69,7 @@ namespace LunarI18n
 		private Vector3 _anchorFwd;
 		private Vector3 SideHug(Vector3 camForwardTarget, Vector3 camPos)
 		{
+			if (CharAnchor == null && LastCtrl != null) CharAnchor = Plugin.ReadCharAnchor(LastCtrl);
 			if (CharAnchor == null) return camForwardTarget;
 			Vector3 head = CharAnchor.position + Vector3.up * HeightBias;
 			Vector3 fwd = Vector3.ProjectOnPlane(CharAnchor.forward, Vector3.up);
@@ -175,6 +176,7 @@ namespace LunarI18n
 
 		private bool _lastBlocked;
 		private bool _gateDiagDone;
+		internal Component LastCtrl;
 
 		private Vector3 _lastAdjPos;
 
@@ -1049,6 +1051,11 @@ namespace LunarI18n
 			Self(on: false);
 			RaycastHit val6 = default(RaycastHit);
 			bool flag = Physics.SphereCast(((Component)val).transform.position + Vector3.up * HeightBias, 0.22f, _anchorFwd, out val6, Distance, -1) && (!((Object)(object)val6.collider != (Object)null) || (!((Object)(object)((Component)val6.collider).transform == (Object)(object)owned) && !((Component)val6.collider).transform.IsChildOf(owned) && !((Component)val6.collider).transform.IsChildOf(((Component)val).transform)));
+			if (flag && CharAnchor != null && val6.collider != null)
+			{
+				var ct = val6.collider.transform;
+				if (ct == CharAnchor.root || ct.IsChildOf(CharAnchor.root)) flag = false;
+			}
 			if (flag)
 			{
 				val5 = val6.point - _anchorFwd * 0.24f;

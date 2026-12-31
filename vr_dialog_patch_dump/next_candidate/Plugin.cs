@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.1")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.2")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2170,6 +2170,7 @@ namespace LunarI18n
             var rt = ResolveFieldOrProp(__instance.GetType(), __instance, "conversationRect") as RectTransform;
             if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
             var comp = AttachDialogFollower(rt, __instance);
+            if (comp != null) comp.LastCtrl = __instance;
             Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name + " anchor=" + (comp != null && comp.CharAnchor != null ? comp.CharAnchor.name : "NULL"));
             if (comp != null) comp.InitializeAndSnap();
             return false; // skip vanilla anchor placement; follower owns the rect
