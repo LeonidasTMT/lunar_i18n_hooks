@@ -1175,10 +1175,16 @@ namespace LunarI18n
 			{
 				val5 = val6.point - _anchorFwd * 0.24f;
 			}
-			// v3.9.15: hand the SphereCast-found collider to SideHug as the occlusion
-			// reference (works even when CharAnchor is unresolved); null when the view
-			// ray hits nothing, so SideHug clears the committed push and recenters.
-			NpcCollider = (flag && ((Object)val6.collider != (Object)null)) ? val6.collider : null;
+			// v3.9.16: STICKY latch - capture the SphereCast-found NPC collider on the
+			// first hit and HOLD it for the dialog (InitializeAndSnap resets per attach).
+			// The park cast intermittently misses the small Head/Chest target at the
+			// 0.9 m range edge (VR head motion); nulling on every miss reset _pushExtra
+			// and re-committed the side each frame, so the box jittered aside<->center
+			// and flip-flopped sides (3.9.15 log: side 1/-1 flip, extra 0.16..0.96 jump).
+			// Latching lets the STABLE NpcCoverage (not the flaky cast) drive avoidance,
+			// so the box settles beside the NPC and stays. A destroyed collider yields 0
+			// via the Unity null-checks in OccScore/NpcCoverage - safe.
+			if (flag && ((Object)val6.collider != (Object)null)) NpcCollider = val6.collider;
 			val5 = SideHug(val5, ((Component)val).transform.position);
 			Vector3 val7 = val5;
 			for (int i = 0; i < 2; i++)

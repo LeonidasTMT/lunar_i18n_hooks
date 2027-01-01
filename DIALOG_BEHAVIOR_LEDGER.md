@@ -336,3 +336,20 @@ case = no-op, cannot regress the verified baseline).
 
 Verdict pending owner VR test: [occ] ref=collider lines fire when covered; box
 steps fully to her side and holds (no snap-back); NPC not in view => == 3.9.14.
+
+## 12. Sticky NPC-collider latch — 3.9.16 oscillation fix (2027-01-01)
+
+3.9.15 owner test: the box jittered aside<->center and flip-flopped sides
+([occ] side 1/-1 flip, extra 0.16..0.96 jump; _pushExtra cycling
+0->0.48->0->0.64). Root cause: the park SphereCast intermittently MISSES the
+small Head/Chest collider at the 0.9 m range edge (VR head motion), and 3.9.15
+nulled NpcCollider on every miss -> hasOccRef false -> _pushExtra reset -> box
+re-centered -> re-push (often the opposite side).
+
+Fix (one line in StepBodyReal): NpcCollider is now a STICKY latch - captured on
+the first hit and HELD for the dialog (InitializeAndSnap still resets it per
+attach). The stable NpcCoverage (samples the latched collider's bounds; does not
+depend on the flaky per-frame cast) now drives the avoidance, so the box settles
+beside the NPC once and stays. A destroyed collider yields 0 via the Unity
+null-checks in OccScore/NpcCoverage. No placement / reference-frame / constant
+change vs 3.9.15 - latch semantics only.

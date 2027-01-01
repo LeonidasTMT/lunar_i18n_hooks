@@ -70,3 +70,4 @@ a9a0213d1631000e2bef0317919efdd5  LunarI18n.dll (v3.9.5 width-proportional step 
 b408979fe23b7d2247a8c7a299a4a7be  LunarI18n.dll (v3.9.8 telemetry+hardening - 31 Dec, verdict pending)
 cd8fb68f1a17640f31967fd60f782fd5  LunarI18n.dll (v3.9.9 binder ctrl wiring - 31 Dec, verdict pending)
 e807b704e569ba706ba6f24cbfe39402  LunarI18n.dll (v3.9.15 collider-driven occlusion avoidance - 2027-01-01, verdict pending)
+4d8c63c30a2d7e5d83b33dc29ccfdb97  LunarI18n.dll (v3.9.16 sticky NPC-collider latch / oscillation fix - 2027-01-01, verdict pending)
