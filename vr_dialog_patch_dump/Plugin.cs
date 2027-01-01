@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.10")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.4")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -128,10 +128,10 @@ namespace LunarI18n
                           | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
                 var syncXR = convType.GetMethod("SyncToCharacterWorldXR", flags);
                 if (syncXR != null)
-                    h.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefixXR)), postfix: null);
+                    h.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
                 var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
                 if (syncScreen != null)
-                    h.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefixScreen)), postfix: null);
+                    h.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null);
                 // register every controller instance at Start so the binder can find
                 // the rect without FindObjectOfType (IL2CPP Type interop friction)
                 var startM = convType.GetMethod("Start", flags);
@@ -206,7 +206,6 @@ namespace LunarI18n
             // runner installs the identity hook the instant the type resolves so even
             // the FIRST dialog line gets call-time identity (ScanTexts cadence was too slow).
             Log.LogInfo($"LunarI18n v3.0 loaded: {Map.Count} pairs, identity-hook-patched={_identityHookPatched}");
-            Log.LogInfo("[i18nmod] loaded v" + BuildInfo.Version + " (stale-process guard: banner proves running build)");
             // head-follow binder: attaches the follower straight onto conversationRect
             // regardless of which vanilla path performs the one-shot placement
             var binderGo = new GameObject("DialogFollowBinder");
@@ -2036,7 +2035,7 @@ namespace LunarI18n
             try
             {
                 var m = AccessTools.Property(ctrl.GetType(), "characterAnchor");
-                var f = ctrl.GetType().GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var f = ctrl.GetType().GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
                 object v = m != null ? m.GetValue(ctrl, null) : (f != null ? f.GetValue(ctrl) : null);
                 Log.LogInfo("[dialog] charAnchor probe ctrl=" + ctrl.GetType().FullName + " prop=" + (m != null ? "y" : "n") + " field=" + (f != null ? "y" : "n") + " val=" + (v == null ? "null" : v.GetType().Name));
                 return v as Transform;
@@ -2056,7 +2055,7 @@ namespace LunarI18n
                 {
                     foreach (var c in t.GetComponents<Component>())
                     {
-                        if (c == null || !ctrlType.IsAssignableFrom(c.GetType())) continue;
+                        if (c == null || c.GetType() != ctrlType) continue;
                         return ReadCharAnchor(c);
                     }
                     t = t.parent;
@@ -2076,18 +2075,12 @@ namespace LunarI18n
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
-            follower.LastCtrl = ctrl; // v3.9.9: binder + prefix attaches both carry ctrl for anchor retry
             follower.CharAnchor = ctrl != null ? ReadCharAnchor(ctrl) : (follower.CharAnchor ?? ResolveCharAnchor(rect));
-            // v3.9.10: canvas conversion + rigid-root drive are UNCONDITIONAL.
-            // 3.9.9 regression: these were gated on ForceWorldSpace (default false),
-            // so popup instances attached to a fresh "Popup Notification N" rect kept
-            // their overlay-space transform; the follower then Lerped the box toward
-            // the far-field popup world position (dist froze at ~74.6 m = invisible)
-            // while the weld died on the NeutralizeInnerRot cast. The game's own
-            // canvas is already WorldSpace (dossier log), so ForceWorldCanvas is a
-            // no-op guard here; the root-canvas drive is what keeps box+text+popup
-            // one rigid body in world space.
-            ForceWorldCanvas(rect);
+            if (ForceWorldSpace) ForceWorldCanvas(rect);
+            // Rigid-body drive: the conversation TEXT may live outside the driven rect
+            // (several Popup Notification instances share one "Canvas - Conv" root).
+            // Driving the root canvas transform moves box+text+popups as one body.
+            if (ForceWorldSpace)
             {
                 var cvT = rect.GetComponentInParent<Canvas>();
                 var rootRt = cvT != null ? cvT.transform as RectTransform : null;
@@ -2130,9 +2123,9 @@ namespace LunarI18n
                       | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
             bool any = false;
             var syncXR = convType.GetMethod("SyncToCharacterWorldXR", flags);
-            if (syncXR != null) { _harmony.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefixScreen)), postfix: null); any = true; }
+            if (syncXR != null) { _harmony.Patch(syncXR, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
             var syncScreen = convType.GetMethod("SyncToCharacterScreenX", flags);
-            if (syncScreen != null) { _harmony.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefixScreen)), postfix: null); any = true; }
+            if (syncScreen != null) { _harmony.Patch(syncScreen, prefix: new HarmonyMethod(typeof(Plugin), nameof(DialogXrPrefix)), postfix: null); any = true; }
             var startM = convType.GetMethod("Start", flags);
             if (startM != null) { _harmony.Patch(startM, postfix: new HarmonyMethod(typeof(Plugin), nameof(ConvStartPost))); any = true; }
             if (any)
@@ -2155,10 +2148,7 @@ namespace LunarI18n
         }
 
         private static long _syncHbT;
-        private static bool DialogXrPrefixXR(Component __instance) { return DialogXrPrefixCore(__instance, "XR"); }
-        private static bool DialogXrPrefixScreen(Component __instance) { return DialogXrPrefixCore(__instance, "SCREEN"); }
-        private static long _syncWhichT;
-        private static bool DialogXrPrefixCore(Component __instance, string which)
+        private static bool DialogXrPrefix(Component __instance)
         {
             if (DialogHeadFollow.Ms() - _syncHbT > 2000)
             {
@@ -2168,20 +2158,6 @@ namespace LunarI18n
             }
             if (__instance == null) return true;
             if (!IsXrActive()) return true; // flat display: vanilla screen-projection owns placement
-            if (DialogHeadFollow.Ms() - _syncWhichT > 2000)
-            {
-                _syncWhichT = DialogHeadFollow.Ms();
-                bool vv = false, uu = false;
-                try
-                {
-                    var vm = AccessTools.Method(__instance.GetType(), "Validate");
-                    if (vm != null) vv = (bool)vm.Invoke(__instance, null);
-                    var um = AccessTools.Method(__instance.GetType(), "UsesXrCameraForPlacement");
-                    if (um != null) uu = (bool)um.Invoke(__instance, null);
-                }
-                catch { }
-                Log.LogInfo("[dialog] sync fired which=" + which + " validate=" + vv + " usesXr=" + uu);
-            }
             // proven per-frame carrier while the dialog rect is alive: pump the
             // follower + un-throttled attach poll from the sync hooks themselves (P6).
             // SuppressVanilla guards recursion: the ORIGINAL SyncToCharacterWorldXR

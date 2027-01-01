@@ -123,18 +123,14 @@ namespace LunarI18n
 				Vector3 bestT = target;
 				int bestSign = _escapeSide;
 				int bestTries = 0;
-				// v3.9.5: clearance is a property of the PANEL's own extent: a wide
-				// panel parked 0.2-0.9 m sideways still spans the straight-on view
-				// axis, so the lateral step scales with half-width (max 0.18 m floor)
-				// and the bound rises to 8 steps to reach W/2 + margin.
-				RectTransform rrOcc = Owned as RectTransform;
-				float occStep = rrOcc != null ? Mathf.Max(0.18f, rrOcc.rect.width * 0.15f) : 0.18f;
-				for (int tries = 1; tries <= 8 && best > 0f; tries++)
+				// v3.9.4: while still covered, step laterally (both sides, bounded)
+				// until a candidate fully clears; commit the least-occluded one.
+				for (int tries = 1; tries <= 4 && best > 0f; tries++)
 				{
 					for (int sgn = 0; sgn < 2; sgn++)
 					{
 						int sign = sgn == 0 ? _escapeSide : -_escapeSide;
-						Vector3 cand = Place(sign, occStep * tries);
+						Vector3 cand = Place(sign, 0.18f * tries);
 						float c = BodyOcclusion(cand, camPos, side, head);
 						bool better = c < best || (c == best && sign == _escapeSide && bestSign != _escapeSide);
 						if (better) { best = c; bestT = cand; bestSign = sign; bestTries = tries; }
@@ -142,7 +138,7 @@ namespace LunarI18n
 				}
 				if (bestTries > 0)
 				{
-					string tmsg = "[occ] sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##") + " step=" + occStep.ToString("0.##")
+					string tmsg = "[occ] sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##")
 						+ " tries=" + bestTries + " side=" + bestSign;
 					if (tmsg != _lastOccDiag) { _lastOccDiag = tmsg; _log.LogInfo(tmsg); }
 					_escapeSide = bestSign;
@@ -186,11 +182,7 @@ namespace LunarI18n
 		private static readonly Vector3[] OccSamples = new Vector3[]
 		{
 			new Vector3(0f, 0.98f), new Vector3(-0.05f, 0.92f), new Vector3(0.05f, 0.92f),
-			new Vector3(0f, 0.72f), new Vector3(-0.16f, 0.8f), new Vector3(0.16f, 0.8f),
-			// v3.9.6: full-body span - hips/knees/feet + wider shoulders, so
-			// "fully clears" means off the whole silhouette, not just the face.
-			new Vector3(-0.1f, 0.5f), new Vector3(0.1f, 0.5f), new Vector3(0f, 0.5f),
-			new Vector3(-0.08f, 0.3f), new Vector3(0.08f, 0.3f), new Vector3(0f, 0.1f)
+			new Vector3(0f, 0.72f), new Vector3(-0.16f, 0.8f), new Vector3(0.16f, 0.8f)
 		};
 
 
@@ -212,7 +204,6 @@ namespace LunarI18n
 
 		private bool _lastBlocked;
 		private bool _gateDiagDone;
-		private bool _anchorDiagDone;
 		internal Component LastCtrl;
 
 		private Vector3 _lastAdjPos;
@@ -404,7 +395,6 @@ namespace LunarI18n
 			var occCanvas = GetComponentInParent<Canvas>();
 			_canvasOk = occCanvas != null && occCanvas.renderMode == RenderMode.WorldSpace;
 			_gateDiagDone = false;
-			_anchorDiagDone = false;
 			Quaternion val3 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
 			Quaternion val4 = Quaternion.Slerp(Quaternion.LookRotation(_anchorFwd, Vector3.up), val3, PitchBlend);
 			_ = owned.position;
@@ -500,17 +490,23 @@ namespace LunarI18n
 				return;
 			}
 			Quaternion identity = Quaternion.identity;
-			// v3.9.10: index-based walk. The decompiled foreach (GetEnumerator + cast to
-			// Transform) throws InvalidCastException under IL2CPP-to-Managed marshalling
-			// (3127 trampoline exceptions per session killed the weld tail of StepBodyReal
-			// -> box unrotated/invisible). childCount/GetChild avoid the boxed cast.
-			int childCount = own.childCount;
-			for (int ci = 0; ci < childCount; ci++)
+			IEnumerator enumerator = own.GetEnumerator();
+			try
 			{
-				Transform val = own.GetChild(ci);
-				if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
+				while (enumerator.MoveNext())
 				{
-					val.localRotation = identity;
+					Transform val = (Transform)enumerator.Current;
+					if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
+					{
+						val.localRotation = identity;
+					}
+				}
+			}
+			finally
+			{
+				if (enumerator is IDisposable disposable)
+				{
+					disposable.Dispose();
 				}
 			}
 		}
@@ -1080,20 +1076,7 @@ namespace LunarI18n
 			_lastProbePos = ((Component)val).transform.position;
 			_lastProbeRot = ((Component)val).transform.rotation;
 			Vector3 val5 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
-			// v3.9.7 retry-before-gate: anchor must resolve BEFORE the
-			// gate exclusion and SideHug read it.
-			if (CharAnchor == null && LastCtrl != null) CharAnchor = Plugin.ReadCharAnchor(LastCtrl); // retry-before-gate
 			Self(on: false);
-			if (CharAnchor != null && !_anchorDiagDone)
-			{
-				_anchorDiagDone = true;
-				string aPath = CharAnchor.name;
-				for (var at = CharAnchor.parent; at != null; at = at.parent) aPath = at.name + "/" + aPath;
-				var aCols = CharAnchor.root.GetComponentsInChildren<Collider>(true);
-				string aNames = "";
-				foreach (var ac in aCols) if (aNames.Length < 140) aNames += ((Object)ac).name + ",";
-				_log.LogInfo("[dialog] anchor probe2 name=" + CharAnchor.name + " path=" + aPath + " collidersUnderRoot=" + aCols.Length + " [" + aNames + "]");
-			}
 			RaycastHit val6 = default(RaycastHit);
 			bool flag = Physics.SphereCast(((Component)val).transform.position + Vector3.up * HeightBias, 0.22f, _anchorFwd, out val6, Distance, -1) && (!((Object)(object)val6.collider != (Object)null) || (!((Object)(object)((Component)val6.collider).transform == (Object)(object)owned) && !((Component)val6.collider).transform.IsChildOf(owned) && !((Component)val6.collider).transform.IsChildOf(((Component)val).transform)));
 			if (flag && CharAnchor != null && val6.collider != null)
@@ -1172,10 +1155,10 @@ namespace LunarI18n
 			}
 			goto IL_04bc;
 			IL_04bc:
-			// v3.9.7: SideHug/occlusion output is THE target every eval; the
-			// unblocked path previously fell back to the raw park point, which
-			// discarded the sweep at distance and bounced front<->side on gate flips.
-			val3 = _lastAdjPos;
+			if (_lastBlocked)
+			{
+				val3 = _lastAdjPos;
+			}
 			bool lastBlocked = _lastBlocked;
 			Transform owned2 = Owned;
 			Vector3 val14 = Vector3.Lerp(owned2.position, val3, num);
@@ -1381,7 +1364,7 @@ namespace LunarI18n
 				}
 				if ((Object)(object)((Component)val).GetComponent<DialogHeadFollow>() == (Object)null)
 				{
-					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val, convInstance);
+					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val);
 					if ((Object)(object)dialogHeadFollow != (Object)null)
 					{
 						dialogHeadFollow.ConvController = convInstance;
@@ -1487,7 +1470,7 @@ namespace LunarI18n
 				}
 				if ((Object)(object)((Component)val).GetComponent<DialogHeadFollow>() == (Object)null)
 				{
-					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val, convInstance);
+					DialogHeadFollow dialogHeadFollow = Plugin.AttachDialogFollower(val);
 					if ((Object)(object)dialogHeadFollow != (Object)null)
 					{
 						dialogHeadFollow.ConvController = convInstance;
