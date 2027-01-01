@@ -371,3 +371,36 @@ past the NPC near silhouette. Sticky committed side (no left-right flip) + 0.02
 deadband hysteresis (no boundary judder). CharAnchor screen-space sweep preserved
 in else branch. 0.22 push-out untouched. New constant HugGap=0.22. [occ] hug
 telemetry logs npcRel/npcReach/nearEdge/gap for verification.
+## 14. De-gate + charAnchor reliability + world units - 3.9.18 (2027-01-01)
+
+Owner test of 3.9.17 failed at conversation range: the box still parked head-on
+and occluded the NPC. Log diagnosis (blocked=0 lines -> dist~0.9, the front park
+point) pinpointed two compounding defects plus a latent third.
+
+(1) GATE. The SideHug lateral sidestep was committed only `if (_lastBlocked)` -
+the 0.9 m park SphereCast. At 1-3 m the cast cannot reach the NPC, so the
+sidestep was computed into _lastAdjPos then discarded and val3 stayed the front
+park. This inverts Ledger S8 ("front-avoidance may only ever be a bias on top,
+never a gate on it"). Fix: commit _lastAdjPos unconditionally (de-gate); the
+0.9 m cast now serves ONLY the very-near push-out, exactly as the owner
+specified (occlusion at far AND near, push-out for very-near).
+
+(2) UNITS. The 3.9.17 hug computed nearEdge from rr.rect.width/height (canvas
+units, ~250) and mixed them with world-metre npcRel/npcReach/HugGap, so
+rawExtra ~+/-250 pinned Clamp(0,1) to extra=1 on 1182/1182 lines - a constant
+1.22 m shove, not the intended minimum hug. BodyOcclusion and NpcCoverage
+carried the same bug (world lx/ly projections tested against a canvas-unit rect
+-> the test never rejects -> OccScore pinned ~1 -> the CharAnchor sweep was
+inert). Fix: scale rect.width/height by lossyScale (world metres) in all three.
+
+(3) CHARANCHOR. The binder attaches via the 1-arg overload (ctrl=null) and
+assigns ConvController only afterwards, while the sync-prefix 2-arg path bails
+on the inactive-rect guard before ReadCharAnchor - so CharAnchor resolved null
+all session (zero probe lines). Fix: SideHug resolves CharAnchor from
+LastCtrl ?? ConvController, making ReadCharAnchor reachable; the probe line
+returns to LogOutput.log so resolution is verifiable.
+
+InitializeAndSnap now resets _lastProbeMs/_lastBlocked so the de-gated val3
+reads a freshly computed _lastAdjPos on the first post-attach frame (no snap to
+the previous dialog's position). Push-out (0.22 OverlapSphere) and Distance=0.9
+retained unchanged as the very-near safety net.

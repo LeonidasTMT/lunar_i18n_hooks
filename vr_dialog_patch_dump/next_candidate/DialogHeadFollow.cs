@@ -78,7 +78,15 @@ namespace LunarI18n
 		private Vector3 _anchorFwd;
 		private Vector3 SideHug(Vector3 camForwardTarget, Vector3 camPos)
 		{
-			if (CharAnchor == null && LastCtrl != null) CharAnchor = Plugin.ReadCharAnchor(LastCtrl);
+			// v3.9.18: charAnchor reliability (owner directive). The binder attaches via the
+			// 1-arg overload (ctrl=null) and only sets ConvController afterwards, so the old
+			// LastCtrl-only retry never fired when DialogXrPrefix bailed on the inactive-rect
+			// guard. Resolve from whichever controller the session actually holds.
+			if (CharAnchor == null)
+			{
+				Component anchorCtrl = LastCtrl != null ? LastCtrl : ConvController;
+				if (anchorCtrl != null) CharAnchor = Plugin.ReadCharAnchor(anchorCtrl);
+			}
 			Vector3 head;
 			Vector3 fwd;
 			if (CharAnchor != null)
@@ -153,8 +161,11 @@ namespace LunarI18n
 					float npcReach = Mathf.Abs(side.x) * nb.extents.x + Mathf.Abs(side.y) * nb.extents.y + Mathf.Abs(side.z) * nb.extents.z;
 					int sign = _escapeSide;
 					float npcNear = npcRel + sign * npcReach;
-					float W = rr.rect.width;
-					float H = rr.rect.height;
+					// v3.9.18: WORLD units. rect.width/height are canvas units; mixing them with
+					// world-meter npcRel/npcReach/HugGap made nearEdge ~+/-250, so Clamp(0,1)
+					// pinned extra=1 on every line (3.9.17 log: 1182/1182). Scale to metres.
+					float W = rr.rect.width * rr.lossyScale.x;
+					float H = rr.rect.height * rr.lossyScale.y;
 					Vector2 pv = rr.pivot;
 					float rx = Vector3.Dot(rr.right, side);
 					float ry = Vector3.Dot(rr.up, side);
@@ -227,8 +238,11 @@ namespace LunarI18n
 			if (rr == null || CharAnchor == null) return 0f;
 			float h = CharAnchor.lossyScale.y > 0.1f ? CharAnchor.lossyScale.y : 1.7f;
 			Vector3 n = Owned.forward;
-			float width = rr.rect.width;
-			float height = rr.rect.height;
+			// v3.9.18: world units (canvas rect x lossyScale). lx/ly below are world
+			// projections, so the rect test must be in metres or it never rejects and
+			// OccScore stays pinned ~1 (the sweep can never find clearance).
+			float width = rr.rect.width * rr.lossyScale.x;
+			float height = rr.rect.height * rr.lossyScale.y;
 			Vector2 pivot = rr.pivot;
 			int occ = 0;
 			int tot = 0;
@@ -286,8 +300,9 @@ namespace LunarI18n
 			if (rr == null || npc == null) return 0f;
 			Bounds b = npc.bounds;
 			Vector3 n = rr.forward;
-			float width = rr.rect.width;
-			float height = rr.rect.height;
+			// v3.9.18: world units (canvas rect x lossyScale) - same fix as BodyOcclusion.
+			float width = rr.rect.width * rr.lossyScale.x;
+			float height = rr.rect.height * rr.lossyScale.y;
 			Vector2 pivot = rr.pivot;
 			Vector3 c = b.center;
 			Vector3 e = b.extents;
@@ -530,6 +545,11 @@ namespace LunarI18n
 			_escapeSide = 0;
 			_pushExtra = 0f;
 			NpcCollider = null;
+			// v3.9.18: force the first post-attach frame through the park path so _lastAdjPos
+			// is recomputed fresh - the de-gated val3 reads it unconditionally, and a stale
+			// _lastProbeMs would early-out and snap the box to the previous dialog's pos.
+			_lastProbeMs = 0;
+			_lastBlocked = false;
 			var occCanvas = GetComponentInParent<Canvas>();
 			_canvasOk = occCanvas != null && occCanvas.renderMode == RenderMode.WorldSpace;
 			_gateDiagDone = false;
@@ -1303,10 +1323,13 @@ namespace LunarI18n
 			}
 			goto IL_04bc;
 			IL_04bc:
-			if (_lastBlocked)
-			{
-				val3 = _lastAdjPos;
-			}
+			// v3.9.18: DE-GATE (owner directive + Ledger S8: front-avoidance is a bias on top,
+			// never a gate on it). The old `if (_lastBlocked)` fired the SideHug sidestep
+			// only when the 0.9 m park cast hit; at conversation range (1-3 m) the cast can't
+			// reach the NPC, so the sidestep was discarded and the box parked head-on,
+			// occluding the NPC (3.9.17 log: blocked=0 -> dist~0.9). Commit _lastAdjPos
+			// unconditionally so the lateral side-park applies at ANY range.
+			val3 = _lastAdjPos;
 			bool lastBlocked = _lastBlocked;
 			Transform owned2 = Owned;
 			Vector3 val14 = Vector3.Lerp(owned2.position, val3, num);
