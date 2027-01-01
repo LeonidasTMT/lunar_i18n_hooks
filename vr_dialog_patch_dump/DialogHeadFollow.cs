@@ -36,6 +36,7 @@ namespace LunarI18n
 		public static float Distance = 0.9f;
 		public static float CamMinDist = 0.45f;
 		public static float TightShift = 0.22f;
+		public static float HugGap = 0.22f;
 		public static float StepShift = 0.12f;
 		public static float FrontConeDeg = 60f;
 		private int _escapeSide;
@@ -135,37 +136,87 @@ namespace LunarI18n
 			// from the base every frame (the snap-back that oscillated 3.9.13).
 			if (OccEnabled && _canvasOk && Owned != null && hasOccRef)
 			{
-				float sc = OccScore(target, camPos, side, head);
-				float best = sc;
-				Vector3 bestT = target;
-				int bestSign = _escapeSide;
-				float bestExtra = _pushExtra;
-				int bestTries = 0;
-				// while still covered, step laterally (both sides, bounded) until the
-				// panel clears the NPC; commit the side that clears (tie → committed
-				// side) and persist its offset.
-				for (int tries = 1; tries <= 6 && best > 0f; tries++)
+				RectTransform rr = Owned as RectTransform;
+				if (NpcCollider != null && rr != null)
 				{
-					float extra = _pushExtra + 0.16f * tries;
-					if (extra > 1.0f) break;
-					for (int sgn = 0; sgn < 2; sgn++)
-					{
-						int sign = sgn == 0 ? _escapeSide : -_escapeSide;
-						Vector3 cand = Place(sign, extra);
-						float c = OccScore(cand, camPos, side, head);
-						bool better = c < best - 1E-04f || (c == best && sign == _escapeSide && bestSign != _escapeSide);
-						if (better) { best = c; bestT = cand; bestSign = sign; bestExtra = extra; bestTries = tries; }
-					}
-				}
-				if (bestTries > 0)
-				{
-					string tmsg = "[occ] ref=" + (CharAnchor != null ? "anchor" : "collider")
-						+ " sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##")
-						+ " tries=" + bestTries + " side=" + bestSign + " extra=" + bestExtra.ToString("0.##");
+					// v3.9.17: GEOMETRIC HUG (owner spec 2027-01-01). The 3.9.15 sweep
+					// demanded OccScore==0 — zero coverage of all 7 collider-BOUND sample
+					// points — a conservative proxy that over-reached to ~1.2 m lateral even
+					// when the NPC was clearly visible much nearer. Instead: place the panel's
+					// inner PLANE EDGE a fixed HugGap (0.22) past the NPC's near-side silhouette
+					// so the WHOLE npc (face/body/hands/legs) stays visible, at the minimum such
+					// offset. Sticky committed side + a small hysteresis deadband keep it
+					// dead-stable: no left<->right bounce, no boundary judder. The 0.22 push-out
+					// (OverlapSphere, 3.9.11-stable) is left untouched as the 3D safety net.
+					Bounds nb = NpcCollider.bounds;
+					float npcRel = Vector3.Dot(nb.center - head, side);
+					float npcReach = Mathf.Abs(side.x) * nb.extents.x + Mathf.Abs(side.y) * nb.extents.y + Mathf.Abs(side.z) * nb.extents.z;
+					int sign = _escapeSide;
+					float npcNear = npcRel + sign * npcReach;
+					float W = rr.rect.width;
+					float H = rr.rect.height;
+					Vector2 pv = rr.pivot;
+					float rx = Vector3.Dot(rr.right, side);
+					float ry = Vector3.Dot(rr.up, side);
+					float x0 = -pv.x * W;
+					float x1 = (1f - pv.x) * W;
+					float y0 = -pv.y * H;
+					float y1 = (1f - pv.y) * H;
+					float c00 = x0 * rx + y0 * ry;
+					float c01 = x0 * rx + y1 * ry;
+					float c10 = x1 * rx + y0 * ry;
+					float c11 = x1 * rx + y1 * ry;
+					float nearEdge = sign > 0
+						? Mathf.Min(Mathf.Min(c00, c01), Mathf.Min(c10, c11))
+						: Mathf.Max(Mathf.Max(c00, c01), Mathf.Max(c10, c11));
+					float centreSide = npcNear + sign * HugGap - nearEdge;
+					float rawExtra = sign * centreSide - TightShift;
+					float extra = Mathf.Clamp(rawExtra, 0f, 1.0f);
+					if (extra <= 0f) _pushExtra = 0f;
+					else if (Mathf.Abs(extra - _pushExtra) > 0.02f) _pushExtra = extra;
+					target = Place(sign, _pushExtra);
+					string tmsg = "[occ] hug sign=" + sign
+						+ " extra=" + _pushExtra.ToString("0.##")
+						+ " npcRel=" + npcRel.ToString("0.##")
+						+ " npcReach=" + npcReach.ToString("0.##")
+						+ " nearEdge=" + nearEdge.ToString("0.##")
+						+ " gap=" + HugGap.ToString("0.##");
 					if (tmsg != _lastOccDiag) { _lastOccDiag = tmsg; _log.LogInfo(tmsg); }
-					_escapeSide = bestSign;
-					_pushExtra = bestExtra;
-					target = bestT;
+				}
+				else
+				{
+					// CharAnchor path (binder armed): keep the proven 3.9.15 screen-space
+					// sweep — BodyOcclusion already models the anchor body. Rare in the owner
+					// setup (binder disarmed); preserved so no gated token is removed silently.
+					float sc = OccScore(target, camPos, side, head);
+					float best = sc;
+					Vector3 bestT = target;
+					int bestSign = _escapeSide;
+					float bestExtra = _pushExtra;
+					int bestTries = 0;
+					for (int tries = 1; tries <= 6 && best > 0f; tries++)
+					{
+						float extra = _pushExtra + 0.16f * tries;
+						if (extra > 1.0f) break;
+						for (int sgn = 0; sgn < 2; sgn++)
+						{
+							int sign = sgn == 0 ? _escapeSide : -_escapeSide;
+							Vector3 cand = Place(sign, extra);
+							float c = OccScore(cand, camPos, side, head);
+							bool better = c < best - 1E-04f || (c == best && sign == _escapeSide && bestSign != _escapeSide);
+							if (better) { best = c; bestT = cand; bestSign = sign; bestExtra = extra; bestTries = tries; }
+						}
+					}
+					if (bestTries > 0)
+					{
+						string tmsg = "[occ] ref=" + (CharAnchor != null ? "anchor" : "collider")
+							+ " sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##")
+							+ " tries=" + bestTries + " side=" + bestSign + " extra=" + bestExtra.ToString("0.##");
+						if (tmsg != _lastOccDiag) { _lastOccDiag = tmsg; _log.LogInfo(tmsg); }
+						_escapeSide = bestSign;
+						_pushExtra = bestExtra;
+						target = bestT;
+					}
 				}
 			}
 			return target;

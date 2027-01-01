@@ -353,3 +353,21 @@ depend on the flaky per-frame cast) now drives the avoidance, so the box settles
 beside the NPC once and stays. A destroyed collider yields 0 via the Unity
 null-checks in OccScore/NpcCoverage. No placement / reference-frame / constant
 change vs 3.9.15 - latch semantics only.
+
+## 13. Geometric hug - 3.9.17 minimum-distance side-hug (2027-01-01)
+
+Owner spec after 3.9.16: the side-hug must use the MINIMUM distance from the
+NPC (0.22 gap from the panel inner PLANE EDGE, not centre), keep the WHOLE npc
+visible (face/body/hands/legs), and be dead-stable - no too-close judder, no
+left-right bounce. The "large distance" complaint traced to the 3.9.15/3.9.16
+sweep demanding OccScore==0 (zero coverage of all 7 collider-BOUND sample
+points) - a conservative proxy that over-reached to ~1.2 m lateral even when
+the NPC was clearly visible much nearer.
+
+Fix: replace the sweep stop-test with a geometric hug. Project the NPC collider
+AABB extent (npcReach) and the panel rect 4 corners (nearEdge) onto the camera
+side axis; commit the smallest extra putting the panel inner edge HugGap (0.22)
+past the NPC near silhouette. Sticky committed side (no left-right flip) + 0.02
+deadband hysteresis (no boundary judder). CharAnchor screen-space sweep preserved
+in else branch. 0.22 push-out untouched. New constant HugGap=0.22. [occ] hug
+telemetry logs npcRel/npcReach/nearEdge/gap for verification.
