@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.12")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.13")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2089,6 +2089,11 @@ namespace LunarI18n
             var follower = rect.GetComponent<DialogHeadFollow>();
             if (follower == null) follower = rect.gameObject.AddComponent<DialogHeadFollow>();
             follower.Target = rect;
+            // v3.9.13 (re-apply 3.9.9/2d9003e, lost in the 3.9.4 baseline revert): set
+            // LastCtrl inside the overload so ANY 2-arg attach arms the SideHug anchor
+            // retry (DHF:72) — binder-attached followers previously never carried ctrl,
+            // so ReadCharAnchor stayed unreachable and occlusion never armed.
+            if (ctrl != null) follower.LastCtrl = ctrl;
             follower.CharAnchor = ctrl != null ? ReadCharAnchor(ctrl) : (follower.CharAnchor ?? ResolveCharAnchor(rect));
             if (ForceWorldSpace) ForceWorldCanvas(rect);
             // Rigid-body drive: the conversation TEXT may live outside the driven rect
