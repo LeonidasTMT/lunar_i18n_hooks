@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.14")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.15")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;

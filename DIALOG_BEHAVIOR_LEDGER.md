@@ -304,3 +304,35 @@ further until occlusion stops as well"):
 RECOMMENDATION: C. It is the hitbox extension the owner asked for, expressed
 without putting a new collider into the world. A remains viable as a separate
 VR-tested candidate if the owner prefers collider machinery.
+
+## 11. Collider-driven occlusion avoidance - SHIPPED (3.9.15, 2027-01-01)
+
+Implements the section-10 recommendation-C hitbox extension, collider variant.
+The 3.9.14 log proved the anchor-gated occlusion was INERT (blocked=1 hit=Head/
+Chest but zero [occ]/charAnchor/SideHug lines: BodyOcclusion early-returns 0 when
+CharAnchor==null, so the 3.9.4 lateral sweep never committed -> box stayed
+sandwiched camera<->NPC). 3.9.13 had already shown the naive sweep oscillates
+(commits a side but not its 0.18*tries offset -> snaps back to the occluded base).
+
+Mechanism (DialogHeadFollow.cs):
+- Step hands the centre-SphereCast's collider to SideHug as NpcCollider (the cast
+  already found the NPC; no new physics object - section-10 option C, nothing
+  added to the world).
+- NpcCoverage(panelPos, camPos): samples the collider's world bounds (centre + 6
+  face offsets) and runs the SAME analytic ray-vs-rect test as BodyOcclusion;
+  returns the fraction of the NPC footprint the panel covers (0 = clear).
+- OccScore: CharAnchor body samples when the anchor resolves (3.9.0 path), else
+  NpcCoverage; 0 when neither reference exists.
+- Persisted offset + hysteresis: the winning lateral offset is committed to
+  _pushExtra (not recomputed from base); both-sides bounded sweep
+  (extra = _pushExtra + 0.16*tries, <=6 tries, cap 1.0 m); committed-side
+  tie-break. The box settles beside the NPC and STAYS.
+
+New constants: step 0.16 m/try, max 6 tries, cap 1.0 m (vs 3.9.4's 0.18*tries,
+4 tries, no persistence). Placement stays CAMERA-RELATIVE - the 3.9.13
+reference-frame flip is NOT repeated. Gating: with no NPC collider in view the
+committed push clears and behaviour is byte-identical to 3.9.4/3.9.14 (worst
+case = no-op, cannot regress the verified baseline).
+
+Verdict pending owner VR test: [occ] ref=collider lines fire when covered; box
+steps fully to her side and holds (no snap-back); NPC not in view => == 3.9.14.

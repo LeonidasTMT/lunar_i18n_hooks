@@ -40,6 +40,14 @@ namespace LunarI18n
 		public static float FrontConeDeg = 60f;
 		private int _escapeSide;
 		internal Transform CharAnchor;
+		// v3.9.15: NPC collider found by the centre SphereCast — the occlusion
+		// reference when CharAnchor is unresolved (anchor=NULL). NpcCoverage samples
+		// its bounds, so the lateral push works while STAYING camera-relative.
+		internal Collider NpcCollider;
+		// v3.9.15: committed lateral push offset. Persisted across frames so the box
+		// settles beside the NPC instead of recomputing from the base every frame
+		// (the snap-back that oscillated 3.9.13).
+		private float _pushExtra;
 		private bool _canvasOk;
 		private string _lastOccDiag;
 		public static bool OccEnabled = true;
@@ -110,38 +118,53 @@ namespace LunarI18n
 					t += side * (sign * StepShift);
 				return t;
 			}
-			Vector3 target = Place(_escapeSide);
+			// v3.9.15: no occlusion reference at all (neither anchor nor NPC collider)
+			// → clear any committed push and fall through to the pure side-hug
+			// (== 3.9.4/3.9.14 behaviour). hasOccRef also gates the sweep below.
+			bool hasOccRef = CharAnchor != null || NpcCollider != null;
+			if (!hasOccRef) _pushExtra = 0f;
+			Vector3 target = Place(_escapeSide, _pushExtra);
 			// v3.9.0 occlusion acceptance, FOLDED into the existing side commit
 			// (owner priority: build on current impl, minimal regression surface):
-			// same committed side, same deadband, same gated eval; analytic ray-vs-
-			// rect over whole-body samples; bias applied BEFORE the unconditional
-			// push-out (ledger S8/S9). Fallback = current behavior on any failure.
-			if (OccEnabled && _canvasOk && Owned != null)
+			// same committed side, same deadband, same gated eval; bias applied
+			// BEFORE the unconditional push-out (ledger S8/S9). Fallback = current
+			// behavior on any failure. v3.9.15: the occlusion source is CharAnchor
+			// body samples when the anchor resolves, else the SphereCast-found NPC
+			// collider (NpcCoverage) — and the winning lateral offset is PERSISTED
+			// (_pushExtra) so the box settles beside the NPC instead of recomputing
+			// from the base every frame (the snap-back that oscillated 3.9.13).
+			if (OccEnabled && _canvasOk && Owned != null && hasOccRef)
 			{
-				float sc = BodyOcclusion(target, camPos, side, head);
+				float sc = OccScore(target, camPos, side, head);
 				float best = sc;
 				Vector3 bestT = target;
 				int bestSign = _escapeSide;
+				float bestExtra = _pushExtra;
 				int bestTries = 0;
-				// v3.9.4: while still covered, step laterally (both sides, bounded)
-				// until a candidate fully clears; commit the least-occluded one.
-				for (int tries = 1; tries <= 4 && best > 0f; tries++)
+				// while still covered, step laterally (both sides, bounded) until the
+				// panel clears the NPC; commit the side that clears (tie → committed
+				// side) and persist its offset.
+				for (int tries = 1; tries <= 6 && best > 0f; tries++)
 				{
+					float extra = _pushExtra + 0.16f * tries;
+					if (extra > 1.0f) break;
 					for (int sgn = 0; sgn < 2; sgn++)
 					{
 						int sign = sgn == 0 ? _escapeSide : -_escapeSide;
-						Vector3 cand = Place(sign, 0.18f * tries);
-						float c = BodyOcclusion(cand, camPos, side, head);
-						bool better = c < best || (c == best && sign == _escapeSide && bestSign != _escapeSide);
-						if (better) { best = c; bestT = cand; bestSign = sign; bestTries = tries; }
+						Vector3 cand = Place(sign, extra);
+						float c = OccScore(cand, camPos, side, head);
+						bool better = c < best - 1E-04f || (c == best && sign == _escapeSide && bestSign != _escapeSide);
+						if (better) { best = c; bestT = cand; bestSign = sign; bestExtra = extra; bestTries = tries; }
 					}
 				}
 				if (bestTries > 0)
 				{
-					string tmsg = "[occ] sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##")
-						+ " tries=" + bestTries + " side=" + bestSign;
+					string tmsg = "[occ] ref=" + (CharAnchor != null ? "anchor" : "collider")
+						+ " sc0=" + sc.ToString("0.##") + " best=" + best.ToString("0.##")
+						+ " tries=" + bestTries + " side=" + bestSign + " extra=" + bestExtra.ToString("0.##");
 					if (tmsg != _lastOccDiag) { _lastOccDiag = tmsg; _log.LogInfo(tmsg); }
 					_escapeSide = bestSign;
+					_pushExtra = bestExtra;
 					target = bestT;
 				}
 			}
@@ -184,6 +207,68 @@ namespace LunarI18n
 			new Vector3(0f, 0.98f), new Vector3(-0.05f, 0.92f), new Vector3(0.05f, 0.92f),
 			new Vector3(0f, 0.72f), new Vector3(-0.16f, 0.8f), new Vector3(0.16f, 0.8f)
 		};
+
+		// v3.9.15: reused scratch buffer for NpcCoverage sample points (pump is
+		// single-threaded; avoids a per-frame Vector3[] allocation).
+		private static readonly Vector3[] NpcBuf = new Vector3[7];
+
+		// v3.9.15: unified occlusion score for the side-hug sweep. CharAnchor body
+		// samples when the anchor resolves (3.9.0 path); else coverage of the
+		// SphereCast-found NPC collider so avoidance works while staying
+		// camera-relative; 0 when no reference is available (no avoidance).
+		private float OccScore(Vector3 panelPos, Vector3 camPos, Vector3 side, Vector3 head)
+		{
+			if (CharAnchor != null) return BodyOcclusion(panelPos, camPos, side, head);
+			if (NpcCollider != null) return NpcCoverage(panelPos, camPos);
+			return 0f;
+		}
+
+		// v3.9.15: collider-driven coverage — the fraction of the NPC collider's
+		// screen footprint covered by the panel at panelPos, seen from camPos. Used
+		// when CharAnchor==null (anchor=NULL): the centre SphereCast already found
+		// the NPC collider, so sample its world bounds (centre + 6 face offsets) and
+		// run the SAME ray-vs-rect test as BodyOcclusion. 0 = panel clears the NPC.
+		private float NpcCoverage(Vector3 panelPos, Vector3 camPos)
+		{
+			RectTransform rr = Owned as RectTransform;
+			Collider npc = NpcCollider;
+			if (rr == null || npc == null) return 0f;
+			Bounds b = npc.bounds;
+			Vector3 n = rr.forward;
+			float width = rr.rect.width;
+			float height = rr.rect.height;
+			Vector2 pivot = rr.pivot;
+			Vector3 c = b.center;
+			Vector3 e = b.extents;
+			Vector3[] pts = NpcBuf;
+			pts[0] = c;
+			pts[1] = c + Vector3.up * e.y;
+			pts[2] = c - Vector3.up * e.y;
+			pts[3] = c + Vector3.right * e.x;
+			pts[4] = c - Vector3.right * e.x;
+			pts[5] = c + Vector3.forward * e.z;
+			pts[6] = c - Vector3.forward * e.z;
+			int occ = 0;
+			int tot = 0;
+			for (int i = 0; i < pts.Length; i++)
+			{
+				Vector3 ray = pts[i] - camPos;
+				float dist = ray.magnitude;
+				if (dist < 0.05f) continue;
+				ray /= dist;
+				float denom = Vector3.Dot(ray, n);
+				if (Mathf.Abs(denom) < 1E-04f) continue;
+				float t = Vector3.Dot(panelPos - camPos, n) / denom;
+				if (t <= 0.0001f || t >= dist) continue;
+				Vector3 v = camPos + ray * t - panelPos;
+				float lx = Vector3.Dot(v, rr.right);
+				float ly = Vector3.Dot(v, rr.up);
+				if (lx >= -pivot.x * width && lx <= (1f - pivot.x) * width
+					&& ly >= -pivot.y * height && ly <= (1f - pivot.y) * height) occ++;
+				tot++;
+			}
+			return tot == 0 ? 0f : (float)occ / (float)tot;
+		}
 
 
 		private bool _hasAnchor;
@@ -392,6 +477,8 @@ namespace LunarI18n
 			_hasAnchor = true;
 			Vector3 val2 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
 			_escapeSide = 0;
+			_pushExtra = 0f;
+			NpcCollider = null;
 			var occCanvas = GetComponentInParent<Canvas>();
 			_canvasOk = occCanvas != null && occCanvas.renderMode == RenderMode.WorldSpace;
 			_gateDiagDone = false;
@@ -1088,6 +1175,10 @@ namespace LunarI18n
 			{
 				val5 = val6.point - _anchorFwd * 0.24f;
 			}
+			// v3.9.15: hand the SphereCast-found collider to SideHug as the occlusion
+			// reference (works even when CharAnchor is unresolved); null when the view
+			// ray hits nothing, so SideHug clears the committed push and recenters.
+			NpcCollider = (flag && ((Object)val6.collider != (Object)null)) ? val6.collider : null;
 			val5 = SideHug(val5, ((Component)val).transform.position);
 			Vector3 val7 = val5;
 			for (int i = 0; i < 2; i++)
