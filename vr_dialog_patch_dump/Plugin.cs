@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.4")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.12")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -1928,7 +1928,9 @@ namespace LunarI18n
         internal static void DiagErr(string where, Exception e)
         {
             long nowMs = DialogHeadFollow.Ms();
-            if (nowMs - _diagErrT < 10000)
+            // v3.9.12 Bug C fix: throttle was inverted (< with _diagErrT=0 is never true
+            // post-boot, so DiagErr logged NOTHING ever). >= = log at most once per 10 s.
+            if (nowMs - _diagErrT >= 10000)
             {
                 _diagErrT = nowMs;
                 Log.LogWarning("[dialog] " + where + ": " + e.GetType().Name + ": " + e.Message);
@@ -2030,14 +2032,26 @@ namespace LunarI18n
             return AttachDialogFollower(rect, null);
         }
 
+        // v3.9.12 occlusion-fix Option 1 (RE_DIALOG_PLACEMENT_394 §8.2): make the
+        // characterAnchor read observable + bindable. SideHug retries ReadCharAnchor
+        // every step while CharAnchor==null, so probes are de-duplicated (else ~125Hz spam).
+        private static string _lastCaHandles;
+        private static string _lastCaVal;
         internal static Transform ReadCharAnchor(Component ctrl)
         {
             try
             {
                 var m = AccessTools.Property(ctrl.GetType(), "characterAnchor");
-                var f = ctrl.GetType().GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                // Bug A fix: characterAnchor is a PRIVATE [SerializeField] field (dump.cs:159760);
+                // Public|Instance could never bind it -> add NonPublic.
+                var f = ctrl.GetType().GetField("characterAnchor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                // Bug B fix: log member resolution BEFORE the value read so a throw inside the
+                // property-getter/GetValue is still diagnosable (DiagErr fixed by Bug C).
+                string h = "[dialog] charAnchor probe ctrl=" + ctrl.GetType().FullName + " prop=" + (m != null ? "y" : "n") + " field=" + (f != null ? "y" : "n");
+                if (h != _lastCaHandles) { _lastCaHandles = h; Log.LogInfo(h); }
                 object v = m != null ? m.GetValue(ctrl, null) : (f != null ? f.GetValue(ctrl) : null);
-                Log.LogInfo("[dialog] charAnchor probe ctrl=" + ctrl.GetType().FullName + " prop=" + (m != null ? "y" : "n") + " field=" + (f != null ? "y" : "n") + " val=" + (v == null ? "null" : v.GetType().Name));
+                string val = "[dialog] charAnchor read val=" + (v == null ? "null" : v.GetType().Name);
+                if (val != _lastCaVal) { _lastCaVal = val; Log.LogInfo(val); }
                 return v as Transform;
             }
             catch (System.Exception e) { DiagErr("charAnchor", e); }
