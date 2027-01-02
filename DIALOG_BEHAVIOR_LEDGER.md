@@ -638,3 +638,57 @@ while the mod-side push-out already handles collision and occlusion is in the AC
 (Option A) and full-3D NPC-position suggestion (Option B) that mirror the native structure are
 parked WITH it. 3.9.26 stands as-is pending owner test; no further placement/push-out changes.
 DOX lesson: check GAME_PLACEMENT_SPEC.md / this ledger BEFORE proposing a "discovery".
+
+## 22. 3.9.27 - 2-D bias L/R placement (x+y toward sides/corners, FOV clamp) - version 3.9.27 (2027-01-02)
+
+Owner request after 3.9.26: the L/R placement should BIAS the box toward the
+sides/corners of the screen using the game's own config - both x and y - staying
+camera-relative, within FOV, and yielding when infeasible (not a fixed seat).
+This demotes the 3.9.20 static screenOffsetX hard override to a bias.
+
+**y-axis source (dump-verified):** xrHeightOffset (ConversationUIRectXController,
+dump.cs offset 0x5C). Tooltip: 'AnchorToXrCamera: world up direction /
+ParentLocal: parent local +Y' = world-up metres in the XR placement mode.
+`[SerializeField] private float`, ZERO managed write sites - a serialized prefab
+value, same nature as screenOffsetX (0x38) / xrMetersPerScreenPixel (0x68):
+static per conversation/prefab, not per line. Read via the same proven
+property-probe + field-fallback as screenOffsetX (IL2CPP surfaces il2cpp fields
+as properties - the 3.9.19 field-only probe was proven inert sx=n).
+
+**Mechanism (SideHug vanilla branch; camera-relative frame preserved):**
+- vOffX = (abs(screenOffsetX)>0.5) ? clamp(abs(screenOffsetX)*xrMetersPerScreenPixel,
+  0.25, 1.5)*sign : 0 - lateral, along screenRight=Cross(up, horizontal gaze).
+  The 0.25 floor stays (3.9.20: a tiny px would seat the box AT the head).
+- vOffY = xrHeightOffset - vertical, world up.
+- FOV clamp (new): maxLat = dPark*tan(hHalf*0.8), maxVert = dPark*tan(vHalf*0.8),
+  hHalf=atan(tan(fovV/2)*aspect), vHalf=fovV/2, dPark=max(0.3,
+  abs(camForwardTarget-camPos)). The 0.8 margin leaves ~20% of the half-FOV for
+  the panel's own width/height. Offsets clamp to +/-max - the box stays within
+  view (owner: "should still stay within FOV").
+- target = head + screenRight*vOffX + up*vOffY (head = the gaze-follow park point).
+- Bias branch arms on x OR a meaningful y (ReadVanillaSide returns
+  (mppx>0 && abs(px)>0.5) || abs(xrHeightOffset)>0.01) so a y-only prefab config
+  is not dropped.
+- Bias is NOT fixed: the push-out (OverlapSphere 0.11, 3.9.26) + occlusion run
+  downstream and overrule the biased target when infeasible (owner: "no room ->
+  pushout wins"). FrontCone/CamMinDist safety steps kept (near-no-ops for a
+  lateral bias - a lateral offset is ~90 deg off gaze, never < FrontConeDeg).
+
+**Owner priority rules implemented:** (1) NPC centred in the FOV, bias wins;
+(2) NPC off-screen, bias wins (camera-relative, NPC-independent); (3) NPC at the
+far edge with no room, push-out/occlusion wins.
+
+**Untouched:** throw regime (NeutralizeInnerRot interop throw load-bearing; prefix
+aborts before `return false`; CharAnchor NULL), camera-relative frame invariant
+(E1, anti-orbit), push-out margin 0.11 (3.9.26), gate tokens, true billboard,
+gaze park, close-range ramp.
+
+**Telemetry:** [side] vanilla lines now carry h= (xrHeightOffset metres), offX,
+offY, maxLat, maxVert - the next session log reveals the real prefab y value
+(~0 => the vertical bias is a graceful no-op = sides only) + the FOV clamp bounds.
+
+**Constants added:** FOV margin factor 0.8; dPark floor 0.3 m; y-arm threshold
+0.01 m. All conservative safety-nets - the game's typical lateral bias (~0.4 m)
+is well inside maxLat (~0.75 m at the 0.9 m park), so the clamp rarely binds on
+real values; it only prevents extreme prefab configs from pushing the box out of
+view.

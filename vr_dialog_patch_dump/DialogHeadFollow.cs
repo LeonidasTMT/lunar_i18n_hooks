@@ -78,7 +78,7 @@ namespace LunarI18n
 		private int _lastFrame = -1;
 
 		private Vector3 _anchorFwd;
-		private Vector3 SideHug(Vector3 camForwardTarget, Vector3 camPos)
+		private Vector3 SideHug(Vector3 camForwardTarget, Vector3 camPos, Camera cam)
 		{
 			// v3.9.19: controller binding fix (owner directive). 3.9.18 owner log: ZERO charAnchor
 			// probes all session -> CharAnchor never bound -> every dialog ran the camera-relative
@@ -109,7 +109,8 @@ namespace LunarI18n
 			// reflection in TryVanillaPlacement never finds it).
 			float vSidePx = 0f;
 			float vMPPx = 0f;
-			bool vSideOK = Plugin.ReadVanillaSide(vCtrl, ref vSidePx, ref vMPPx);
+			float vHeight = 0f;
+			bool vSideOK = Plugin.ReadVanillaSide(vCtrl, ref vSidePx, ref vMPPx, ref vHeight);
 			Vector3 head;
 			Vector3 fwd;
 			// v3.9.21: CAMERA-RELATIVE frame is the foundation - owner: "Relative positioning to
@@ -175,10 +176,25 @@ namespace LunarI18n
 				// AT the head (= covering the NPC / front-of-face), and the FrontCone step below
 				// cannot catch it: a lateral offset is always ~90 deg off gaze, never < FrontConeDeg.
 				// Clamp the vanilla offset into [0.25, 1.5] m, keeping the game's chosen side.
-				float vOff = Mathf.Clamp(Mathf.Abs(vSidePx) * vMPPx, 0.25f, 1.5f) * vSign;
+				// v3.9.27: 2-D bias (owner: "both x and y bias, towards sides and corners"). x from
+				// screenOffsetX (lateral, the 3.9.4 property), y from xrHeightOffset (vertical).
+				// A BIAS, not a fixed seat: clamped to stay inside the camera FOV (owner: "should still
+				// stay within FOV"); the push-out/occlusion passes downstream still overrule it when the
+				// biased spot is infeasible (owner: "no room -> pushout wins").
+				float vOffX = System.Math.Abs(vSidePx) > 0.5f ? Mathf.Clamp(System.Math.Abs(vSidePx) * vMPPx, 0.25f, 1.5f) * vSign : 0f;
+				float vOffY = vHeight;
+				float fovV = (cam != null) ? cam.fieldOfView : 60f;
+				float aspect = (cam != null && cam.aspect > 0.1f) ? cam.aspect : 1.7778f;
+				float hHalf = Mathf.Atan(Mathf.Tan(fovV * 0.5f * Mathf.Deg2Rad) * aspect);
+				float vHalf = fovV * 0.5f * Mathf.Deg2Rad;
+				float dPark = Mathf.Max(0.3f, (camForwardTarget - camPos).magnitude);
+				float maxLat = dPark * Mathf.Tan(hHalf * 0.8f);
+				float maxVert = dPark * Mathf.Tan(vHalf * 0.8f);
+				vOffX = Mathf.Clamp(vOffX, -maxLat, maxLat);
+				vOffY = Mathf.Clamp(vOffY, -maxVert, maxVert);
 				_escapeSide = vSign;
-				_pushExtra = Mathf.Abs(vOff);
-				Vector3 vt = head + screenRight * vOff;
+				_pushExtra = Mathf.Abs(vOffX);
+				Vector3 vt = head + screenRight * vOffX + Vector3.up * vOffY;
 				int vg = 0;
 				float vang = Vector3.Angle(Vector3.ProjectOnPlane(vt - head, Vector3.up), gazeH);
 				while (vang < FrontConeDeg && vg++ < 8)
@@ -200,7 +216,7 @@ namespace LunarI18n
 				// (conv), the LastConvInstance fallback (lci), or nothing (null).
 				string srcTag = LastCtrl != null ? "last" : (ConvController != null ? "conv" : (Plugin.LastConvInstance != null ? "lci" : "null"));
 				string rname = ((Object)(object)Owned != (Object)null) ? ((Object)Owned).name : "?";
-				string vmsg = "[side] vanilla rect=" + rname + " src=" + srcTag + " px=" + vSidePx.ToString("0.#") + " m/px=" + vMPPx.ToString("0.####") + " sign=" + vSign + " off=" + vOff.ToString("0.##");
+				string vmsg = "[side] vanilla rect=" + rname + " src=" + srcTag + " px=" + vSidePx.ToString("0.#") + " m/px=" + vMPPx.ToString("0.####") + " h=" + vHeight.ToString("0.###") + " sign=" + vSign + " offX=" + vOffX.ToString("0.##") + " offY=" + vOffY.ToString("0.##") + " maxLat=" + maxLat.ToString("0.##") + " maxVert=" + maxVert.ToString("0.##");
 				if (vmsg != _lastSideDiag || Ms() - _lastSideLogMs > 2000) { _lastSideDiag = vmsg; _lastSideLogMs = Ms(); _log.LogInfo(vmsg); }
 			}
 			// (owner priority: build on current impl, minimal regression surface):
@@ -1370,7 +1386,7 @@ namespace LunarI18n
 			// so the box settles beside the NPC and stays. A destroyed collider yields 0
 			// via the Unity null-checks in OccScore/NpcCoverage - safe.
 			if (flag && ((Object)val6.collider != (Object)null)) NpcCollider = val6.collider;
-			val5 = SideHug(val5, ((Component)val).transform.position);
+			val5 = SideHug(val5, ((Component)val).transform.position, val);
 			Vector3 val7 = val5;
 			for (int i = 0; i < 2; i++)
 			{

@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.26")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.27")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2075,14 +2075,18 @@ namespace LunarI18n
         // per-line side path never armed. Probe Property first, Field as fallback.
         private static System.Reflection.PropertyInfo _vsxProp;
         private static System.Reflection.PropertyInfo _vmppxProp;
+        private static System.Reflection.PropertyInfo _vsHeightProp;
+        private static System.Reflection.FieldInfo _vsHeightField;
         private static bool _vsProbed;
         private static float _lastVsPx = float.NaN;
         private static float _lastVsMPPx = float.NaN;
+        private static float _lastVsHeight = float.NaN;
         private static string _lastVsDiag;
-        internal static bool ReadVanillaSide(Component ctrl, ref float px, ref float mppx)
+        internal static bool ReadVanillaSide(Component ctrl, ref float px, ref float mppx, ref float height)
             {
             px = 0f;
             mppx = 0f;
+            height = 0f;
             if (ctrl == null) return false;
             try
             {
@@ -2095,23 +2099,30 @@ namespace LunarI18n
                 _vmppxProp = vt.GetProperty("xrMetersPerScreenPixel", fb);
                 _vsxField = vt.GetField("screenOffsetX", fb);
                 _vmppxField = vt.GetField("xrMetersPerScreenPixel", fb);
-                string h = "[dialog] vanilla-side probe sx=prop" + (_vsxProp != null ? "y" : "n") + "/field" + (_vsxField != null ? "y" : "n") + " mppx=prop" + (_vmppxProp != null ? "y" : "n") + "/field" + (_vmppxField != null ? "y" : "n");
+                _vsHeightProp = vt.GetProperty("xrHeightOffset", fb);
+                _vsHeightField = vt.GetField("xrHeightOffset", fb);
+                string h = "[dialog] vanilla-side probe sx=prop" + (_vsxProp != null ? "y" : "n") + "/field" + (_vsxField != null ? "y" : "n") + " mppx=prop" + (_vmppxProp != null ? "y" : "n") + "/field" + (_vmppxField != null ? "y" : "n") + " h=prop" + (_vsHeightProp != null ? "y" : "n") + "/field" + (_vsHeightField != null ? "y" : "n");
                 if (h != _lastVsDiag) { _lastVsDiag = h; Log.LogInfo(h); }
             }
             if (_vsxProp == null && _vsxField == null) return false;
             object a = _vsxProp != null ? _vsxProp.GetValue(ctrl) : _vsxField.GetValue(ctrl);
             object b = _vmppxProp != null ? _vmppxProp.GetValue(ctrl) : (_vmppxField != null ? _vmppxField.GetValue(ctrl) : null);
+            object c = _vsHeightProp != null ? _vsHeightProp.GetValue(ctrl) : (_vsHeightField != null ? _vsHeightField.GetValue(ctrl) : null);
             px = a is float ? (float)a : 0f;
             mppx = b is float ? (float)b : 0f;
-            if (px != _lastVsPx || mppx != _lastVsMPPx)
+            height = c is float ? (float)c : 0f;
+            if (px != _lastVsPx || mppx != _lastVsMPPx || height != _lastVsHeight)
             {
                 _lastVsPx = px;
                 _lastVsMPPx = mppx;
-                Log.LogInfo("[dialog] vanilla-side sx=" + px.ToString("0.#") + " mppx=" + mppx.ToString("0.####"));
+                _lastVsHeight = height;
+                Log.LogInfo("[dialog] vanilla-side sx=" + px.ToString("0.#") + " mppx=" + mppx.ToString("0.####") + " h=" + height.ToString("0.###"));
             }
             }
             catch (System.Exception e) { DiagErr("vanillaSide", e); }
-            return mppx > 1E-06f && System.Math.Abs(px) > 0.5;
+            // v3.9.27: arm the bias branch on x OR a meaningful y (xrHeightOffset) - owner: the bias
+            // is 2-D (sides AND corners); x-only arming would drop a y-only prefab preference.
+            return (mppx > 1E-06f && System.Math.Abs(px) > 0.5) || System.Math.Abs(height) > 0.01f;
         }
 
         internal static Transform ResolveCharAnchor(RectTransform rect)
