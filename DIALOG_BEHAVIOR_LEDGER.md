@@ -519,3 +519,51 @@ Interop fix (J), controller chain (K/L/M + LastConvInstance), true billboard (H/
 Box lands beside the NPC and STAYS (SideHug last writer, no per-frame re-snap); "[dialog] snap OK" per attach (few lines per
 session); head-follow attached deduped; vanilla-side probe shows prop hits if the game exposes them (per-line [side] vanilla
 sign flips); 3.9.18 side-hug feel restored; blocked=1 lines show lateral rectPos (push-out visible); 0 Neutralize exception lines.
+
+## 17. Camera-relative frame restored + hug-logic doctrine - 3.9.21 (2027-01-02)
+
+Owner verdict on 3.9.20 (test #57): "Relative positioning to camera is dead, the very basic dependence".
+
+### Log evidence (3.9.20 session)
+- vanilla-side probe HIT: `sx=propy/fieldn mppx=propy/fieldn` (the property probe works - IL2CPP interop surfaces il2cpp fields as properties).
+- Vanilla side ARMED: px=+/-200, m/px 0.0015-0.002 -> off +/-0.3-0.4 m, per-line sign flips (112 sx changes, 3 distinct combos). Owner request #1 (per-line L/R side) is live.
+- BUT CharAnchor bound (Chest) -> SideHug anchor branch: head = CharAnchor.position -> box seated AT the NPC, offset camera-right; it orbited the NPC as the view rotated. Follow dist 0.89-1.64 = NPC distance, not park. [occ]=0 / blocked=0 (vanilla wins, hug/sweep dormant) - as designed.
+
+### Root cause
+The 3.9.19 chain unblock bound CharAnchor for the first time, reviving SideHug's anchor branch - dead code in every owner-blessed
+build because the chain never bound the anchor there. This is the exact reference-frame flip 3.9.14 REVERTed; the 3.9.15-3.9.18
+invariant was explicit: "Placement stays CAMERA-RELATIVE (no reference-frame flip)".
+
+### Owner hug-logic clarification (DOCTRINE, 2027-01-02)
+1. Collision/clip (box would physically intersect the NPC) -> world-space side-hug NEXT to the NPC (geometric hug, inner edge
+   0.22 past the silhouette + 0.22 OverlapSphere 3D net).
+2. Occlusion (box would cover the NPC as seen from the camera) -> SCREEN-space only: the box must "appear" on the NPC's
+   left/right from the FOV angle; it may stay MUCH closer to the camera than the NPC (park depth) and does NOT need to sit
+   next to them in depth. "The box can be much further in front of the npc, but still to their left or right."
+Occlusion is angular, not positional. Corollary: the 3.9.18 world-space ejection to 1.51 m (out of FOV) was wrong in kind;
+the game's own screenOffsetX (~+/-200 px ~ +/-0.3-0.4 m at 0.9 m depth ~ 19-24 deg of screen offset - enough to clear the
+NPC's angular width) is the right occlusion-mode mechanism, and the vanilla branch implements it.
+
+### Fixes (3.9.21)
+1. (E1) SideHug frame ALWAYS camera-relative: head = camForwardTarget + up*HeightBias (the gaze-follow park), fwd = horizontal
+   gaze, side = Cross(up, fwd). The anchor branch is deleted. CharAnchor stays bound ONLY as the controller for the vanilla
+   side read (ReadVanillaSide) - it never seats the box again.
+2. (E2) Close-range ramp UNCONDITIONAL: the v3.9.19 gate `CharAnchor == null` died the moment the anchor bound while placement
+   stayed camera-relative. The geometric-hug branch guarantees NpcCollider != null, so npcDist/ramp always compute: <=0.55 m no
+   push, ~0.9 m partial, >=1 m full (owner 3.9.4 profile).
+3. (E3) OccScore anchor body path DORMANT: BodyOcclusion samples around `head` - in the camera frame that is the park point,
+   i.e. phantom body samples in front of the camera - and OccSamples' y-band (0.72-0.98 x height) assumes a feet-level
+   reference that a chest-level CharAnchor never provided (chest + 0.98*1.7 m lands ~2.9 m up). It never ran in an owner
+   session; 3.9.18-verified avoidance = collider coverage only (hug + NpcCoverage). Method + signature kept (not a gate
+   token; no silent mechanism removal).
+
+### Known edge (deferred, candidate 3.9.22)
+Vanilla unarmed (px=0) AND NpcCollider null AND long range -> box sits at park + TightShift (0.22 m ~ 14 deg), which may still
+partially cover the NPC on screen (needed ~25+ deg). Not seen in owner sessions (the game holds px=+/-200). Candidate fix:
+screen-clearance check with an anchor-referenced NPC proxy (project the anchor, extend the lateral offset until the panel's
+screen silhouette clears the NPC's) - re-enable only with a valid sample frame, per doctrine 2.
+
+### What test #58 must show
+Box seats relative to the VIEW again (park + lateral, follows the gaze; dist ~0.9-1.1 at conversation range, NOT glued to /
+orbiting the NPC); vanilla per-line side still flips L/R; close range (<=0.55 m) no shove; [occ] hug only when the cast latches
+(close); "snap OK" per attach; 0 exception lines from mod code.

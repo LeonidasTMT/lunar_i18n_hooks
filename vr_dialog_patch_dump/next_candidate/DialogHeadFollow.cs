@@ -103,20 +103,17 @@ namespace LunarI18n
 			bool vSideOK = Plugin.ReadVanillaSide(vCtrl, ref vSidePx, ref vMPPx);
 			Vector3 head;
 			Vector3 fwd;
-			if (CharAnchor != null)
-			{
-				head = CharAnchor.position + Vector3.up * HeightBias;
-				fwd = Vector3.ProjectOnPlane(CharAnchor.forward, Vector3.up);
-				if (fwd.sqrMagnitude < 1E-06f) fwd = Vector3.ProjectOnPlane(_anchorFwd, Vector3.up);
-				if (fwd.sqrMagnitude < 1E-06f) fwd = Vector3.ProjectOnPlane(camForwardTarget - camPos, Vector3.up);
-			}
-			else
-			{
-				// v3.9.3: anchor unresolved yet - hug sideways relative to the
-				// view instead of freezing at the camera-forward park point.
-				head = camForwardTarget + Vector3.up * HeightBias;
-				fwd = Vector3.ProjectOnPlane(camForwardTarget - camPos, Vector3.up);
-			}
+			// v3.9.21: CAMERA-RELATIVE frame is the foundation - owner: "Relative positioning to
+			// camera is dead, the very basic dependence". The 3.9.19 chain unblock bound CharAnchor
+			// for the first time and the anchor branch (head = CharAnchor.position) seated the box
+			// AT the NPC, orbiting it as the view rotated - the exact reference-frame flip 3.9.14
+			// REVERTed, and what 3.9.15-3.9.18 explicitly avoided ("Placement stays CAMERA-RELATIVE
+			// (no reference-frame flip)"; the branch was dead code there because CharAnchor never
+			// bound). The box now ALWAYS seats relative to the view: head = the gaze-follow park
+			// (camForwardTarget), fwd = horizontal gaze, side = Cross(up, fwd). CharAnchor stays
+			// bound ONLY as the controller for the vanilla side read - it never seats the box.
+			head = camForwardTarget + Vector3.up * HeightBias;
+			fwd = Vector3.ProjectOnPlane(camForwardTarget - camPos, Vector3.up);
 			if (fwd.sqrMagnitude < 1E-06f) return camForwardTarget;
 			fwd.Normalize();
 			Vector3 side = Vector3.Cross(Vector3.up, fwd);
@@ -243,16 +240,15 @@ namespace LunarI18n
 					// camera park sits BEHIND the NPC's depth so the box cannot occlude at all; partial
 					// cover ~0.9 m; full cover only >1 m. 3.9.18 cleared the whole ~1.2 m conversation
 					// trigger at every range and threw the box to dist 1.51 (out of FOV) at close range.
-					// Scale the extra by a severity ramp; camera-relative frame only (an anchor head
-					// already seats beside the NPC by construction, so no ramp there).
+					// Scale the extra by a severity ramp. v3.9.21: UNCONDITIONAL - placement is now
+					// ALWAYS camera-relative (the v3.9.19 gate `CharAnchor == null` died the moment
+					// the chain bound the anchor while placement stayed camera-relative). The owner
+					// 3.9.4 profile applies whenever the hug runs: <=0.55 m no push, ~0.9 m partial,
+					// >=1 m full. (The geometric-hug branch guarantees NpcCollider != null.)
 					float ramp = 1f;
-					float npcDist = 0f;
-					if (CharAnchor == null)
-						{
-						npcDist = Vector3.Distance(camPos, NpcCollider.bounds.center);
-						ramp = Mathf.Clamp((npcDist - 0.55f) / 0.45f, 0f, 1f);
-						extra *= ramp;
-					}
+					float npcDist = Vector3.Distance(camPos, NpcCollider.bounds.center);
+					ramp = Mathf.Clamp((npcDist - 0.55f) / 0.45f, 0f, 1f);
+					extra *= ramp;
 					if (extra <= 0f) _pushExtra = 0f;
 					else if (Mathf.Abs(extra - _pushExtra) > 0.02f) _pushExtra = extra;
 					target = Place(sign, _pushExtra);
@@ -355,7 +351,12 @@ namespace LunarI18n
 		// camera-relative; 0 when no reference is available (no avoidance).
 		private float OccScore(Vector3 panelPos, Vector3 camPos, Vector3 side, Vector3 head)
 		{
-			if (CharAnchor != null) return BodyOcclusion(panelPos, camPos, side, head);
+			// v3.9.21: the anchor body path stays DORMANT. BodyOcclusion samples around `head`,
+			// which in the camera-relative frame is the park point - phantom body samples in front
+			// of the camera - and OccSamples' y-band (0.72-0.98 x height) assumes a feet-level
+			// reference that a chest-level CharAnchor never provided. It never ran in an owner
+			// session; 3.9.18-verified avoidance = collider coverage only (hug + NpcCoverage).
+			// Method + signature kept (not a gate token; no silent removal of mechanism code).
 			if (NpcCollider != null) return NpcCoverage(panelPos, camPos);
 			return 0f;
 		}
