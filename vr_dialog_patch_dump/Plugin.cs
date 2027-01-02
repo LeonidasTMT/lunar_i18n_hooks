@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.21")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.22")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -986,6 +986,17 @@ namespace LunarI18n
             try
             {
                 TestFreeCamTick();
+                // v3.9.22: dialog follow rides the EncrypterCore.Update tick - a PROVEN
+                // per-frame carrier (the translation sweep below relies on it every frame and
+                // translation works). The 3.9.21 owner session proved the sync hooks alone are
+                // EVENT-driven-sparse: 15 throttled follow lines, no same-rect consecutive
+                // pairs, and the InvokeRepeating keepalive never fires under IL2CPP (zero
+                // carrier=keepalive lines in 3 sessions) - so with the hooks as the only Step
+                // driver the box 'positioned once then stayed parked'. Pumping here = continuous
+                // per-frame pose regardless of sync-hook frequency; Step's internal 8 ms
+                // throttle + camera-stillness skip keep the cost identical to the 3.9.18
+                // hook-driven per-frame path. carrier="tick" shows up in the follow lines.
+                DialogHeadFollow.Pump(0.016f, "tick");
                 if (++_sweepTick % 60 != 0) return;
                 long now = DialogHeadFollow.Ms();
                 if (now - _lastSweepMs < 5000) return;

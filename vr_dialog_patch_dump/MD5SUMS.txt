@@ -76,3 +76,4 @@ e807b704e569ba706ba6f24cbfe39402  LunarI18n.dll (v3.9.15 collider-driven occlusi
 d771e615b075ae5c657d7f4d7eea56d9  LunarI18n.dll (v3.9.19 controller-chain unblock + vanilla per-line side + true billboard + gaze-follow park + close-range ramp - 2027-01-02, verdict pending)
 0dc265bc415a811fb7b0b3115e4bbd48  LunarI18n.dll (v3.9.20 one-shot snap regression fix + triad dormant + vanilla prop-probe + min-offset floor - 2027-01-02, verdict pending)
 a3ec2234142cd611197280c99c43583c  LunarI18n.dll (v3.9.21 camera-relative frame restored + unconditional ramp + OccScore anchor path dormant - 2027-01-02, verdict pending)
+a30d6be3d56e046f19b2ab99bada2128  LunarI18n.dll (v3.9.22 continuous follow driver: EncrypterCore tick pump + no OnDisable unregister - 2027-01-02, verdict pending)

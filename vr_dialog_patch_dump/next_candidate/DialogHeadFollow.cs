@@ -501,7 +501,15 @@ namespace LunarI18n
 
 		private void OnDisable()
 		{
-			Active.Remove(this);
+			// v3.9.22: DO NOT unregister here. IL2CPP may never re-fire OnEnable on injected
+			// MonoBehaviours (the AttachDialogFollower comment documents this), so a popup that
+			// hides (OnDisable) and re-shows could stay out of Active until a sync-hook attach
+			// happened to re-add it - and the 3.9.21 log showed those hooks fire sparsely, so a
+			// follower could miss entire visible stretches ("positions once, then parked").
+			// Staying registered is safe: Pump null-checks destroyed refs ((Object)Active[i]),
+			// Step early-returns for inactive/null Owned, and Active stays bounded by the rect
+			// pool (GetComponent reuses the follower per rect).
+			// Active.Remove(this);
 		}
 
 		internal static void Pump(float dt, string carrier)
