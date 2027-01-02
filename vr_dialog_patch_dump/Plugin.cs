@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.18")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.19")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2058,6 +2058,51 @@ namespace LunarI18n
             return null;
         }
 
+        // v3.9.19: vanilla per-line side read (owner: vanilla flips the box side per line).
+        // dump.cs ConversationUIRectXController: screenOffsetX (0x38, px, negative = left of
+        // character) + xrMetersPerScreenPixel (0x68, px -> world metres). FieldInfos cached;
+        // the game writes screenOffsetX per dialog line, so SideHug re-reads it every step
+        // and each change is logged ([dialog] vanilla-side sx=... mppx=...) - that log IS the
+        // proof of the per-line flip. Returns false (-> 3.9.18 hug fallback) when either
+        // field is missing or the px->m conversion is unconfigured, so an unset prefab
+        // degrades safely to the previous behaviour.
+        private static System.Reflection.FieldInfo _vsxField;
+        private static System.Reflection.FieldInfo _vmppxField;
+        private static float _lastVsPx = float.NaN;
+        private static float _lastVsMPPx = float.NaN;
+        private static string _lastVsDiag;
+        internal static bool ReadVanillaSide(Component ctrl, ref float px, ref float mppx)
+            {
+            px = 0f;
+            mppx = 0f;
+            if (ctrl == null) return false;
+            try
+            {
+            if (_vsxField == null)
+            {
+                var vt = ctrl.GetType();
+                System.Reflection.BindingFlags fb = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                _vsxField = vt.GetField("screenOffsetX", fb);
+                _vmppxField = vt.GetField("xrMetersPerScreenPixel", fb);
+                string h = "[dialog] vanilla-side probe fields sx=" + (_vsxField != null ? "y" : "n") + " mppx=" + (_vmppxField != null ? "y" : "n");
+                if (h != _lastVsDiag) { _lastVsDiag = h; Log.LogInfo(h); }
+            }
+            if (_vsxField == null) return false;
+            object a = _vsxField.GetValue(ctrl);
+            object b = _vmppxField != null ? _vmppxField.GetValue(ctrl) : null;
+            px = a is float ? (float)a : 0f;
+            mppx = b is float ? (float)b : 0f;
+            if (px != _lastVsPx || mppx != _lastVsMPPx)
+            {
+                _lastVsPx = px;
+                _lastVsMPPx = mppx;
+                Log.LogInfo("[dialog] vanilla-side sx=" + px.ToString("0.#") + " mppx=" + mppx.ToString("0.####"));
+            }
+            }
+            catch (System.Exception e) { DiagErr("vanillaSide", e); }
+            return mppx > 1E-06f && System.Math.Abs(px) > 0.5;
+        }
+
         internal static Transform ResolveCharAnchor(RectTransform rect)
         {
             try
@@ -2115,7 +2160,14 @@ namespace LunarI18n
             if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
             // immediate synchronous snap on EVERY attach path (P1/P3): no waiting for
             // the first damped Step; the box must land at the headset pose at once
-            follower.InitializeAndSnap();
+            // v3.9.19: snap resilience (defense in depth - the NeutralizeInnerRot interop fix
+            // removes the known throw, but a snap failure must NEVER cost the caller the
+            // follower: the 3.9.18 log proved a throw here loses the LastCtrl/ConvController
+            // wiring and every downstream read (charAnchor, vanilla side) for the whole session.
+            // The follower is already in Active (added above) so it pumps regardless; the
+            // per-frame pose lands it within ~0.5 s even without the snap.
+            try { follower.InitializeAndSnap(); }
+            catch (System.Exception e) { DiagErr("attachSnap", e); }
             return follower;
         }
 
@@ -2151,6 +2203,20 @@ namespace LunarI18n
 
         internal static readonly System.Collections.Generic.List<Component> ConvInstances =
             new System.Collections.Generic.List<Component>();
+        // v3.9.19: most-recent live controller (filled by ConvStartPost - log-verified
+        // "controller instance registered"). SideHug's retry chain ends here when neither
+        // LastCtrl nor ConvController is set: the 3.9.18 log showed ZERO charAnchor probes
+        // because the binder lost its follower to the InitializeAndSnap throw and
+        // DialogXrPrefix bailed on inactive rects. Reliable last resort for the charAnchor
+        // bind + the vanilla screenOffsetX read.
+        internal static Component LastConvInstance
+            {
+            get
+            {
+                int n = ConvInstances.Count;
+                return n > 0 ? ConvInstances[n - 1] : null;
+            }
+        }
 
         private static void ConvStartPost(Component __instance)
         {

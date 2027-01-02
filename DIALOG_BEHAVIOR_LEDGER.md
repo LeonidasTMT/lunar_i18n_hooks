@@ -404,3 +404,72 @@ InitializeAndSnap now resets _lastProbeMs/_lastBlocked so the de-gated val3
 reads a freshly computed _lastAdjPos on the first post-attach frame (no snap to
 the previous dialog's position). Push-out (0.22 OverlapSphere) and Distance=0.9
 retained unchanged as the very-near safety net.
+## 15. Controller-chain unblock + vanilla per-line side + true billboard - 3.9.19 (2027-01-02)
+
+Owner test 3.9.18 verdict: "behavior seems quite correct ... a very valid build which can be built
+upon". Four refinements requested: (1) per-line L/R side like vanilla (mod was deterministically
+right - log: sign=1 x1361 vs sign=-1 x150); (2) box front always faces the player including pitch
+("the more right it is the more the box needs to turn on the Y axis ... roll should not be needed
+just yaw and pitch"); (3) close-up position back to the 3.9.4-era profile (<=0.5 m no occlusion /
+~0.9 m partial / >1 m full - 3.9.18 shoved the box to dist 1.51, out of FOV); (4) box moves along
+the vertical plane following the headset look direction.
+
+### Root cause (log-proven): NeutralizeInnerRot interop cast
+3.9.18 log: 18,760 "Neutralize" exception lines, 0 charAnchor probes, 0 poll-attached, 3 attach-inst,
+38 head-follow-attached (all anchor=NULL). The decompiled enumerator loop in NeutralizeInnerRot
+hard-cast enumerator.Current (Il2CppSystem.Object) to Transform -> InvalidCastException on the first
+child under Il2CppInterop. That one throw killed: (a) ApplyMoves every frame (call sits after it in
+StepBodyReal), (b) InitializeAndSnap's SetPositionAndRotation, (c) EVERY AttachDialogFollower return
+(the snap is its last statement) -> callers lost the follower -> ConvController/LastCtrl never set ->
+SideHug retry had nothing to probe -> CharAnchor null all session -> permanent camera-relative
+fallback. The 3.9.13 CHANGELOG row documented this exact death ("InitializeAndSnap->NeutralizeInnerRot
+throw killed its ConvController line"); deferred as unrelated, it was the root blocker. Fix:
+childCount/GetChild loop (same semantics - flatten Conv*/Popup child localRotation - no enumerator,
+no cast). Defense in depth: try/catch around the AttachDialogFollower snap (DiagErr "attachSnap") so
+a snap failure can never cost the caller the follower again.
+
+### Controller resolution chain (SideHug)
+vCtrl = LastCtrl ?? ConvController ?? Plugin.LastConvInstance (ConvStartPost registry; log-verified
+"controller instance registered"). One controller now feeds BOTH ReadCharAnchor and ReadVanillaSide.
+
+### Vanilla per-line side (new primary placement source)
+dump.cs ConversationUIRectXController: screenOffsetX (0x38) = "conv UI screen X - character screen X,
+px, negative = LEFT of character"; xrMetersPerScreenPixel (0x68) = px -> world metres. Read every step
+via cached FieldInfo; each value change logs [dialog] vanilla-side sx=... mppx=... (that log IS the
+per-line-flip proof). When mppx > 0 and |px| > 0.5: vanilla side WINS - sign(px) = side, px*mppx
+(clamp 1.5 m) = offset, placed at head + screenRight*offset with screenRight = Cross(up, horizontal
+gaze) (camera-derived, NOT the NPC-facing `side`; the px convention is screen-space). FrontCone/
+CamMinDist safety steps kept. The hug/sweep block demoted to else-if (skipped when vanilla active):
+3.9.18's extra~0.98 existed to clear the ~1.2 m-wide conversation trigger (Collider4ConvUI) completely
+and threw the box out of FOV. Fallback (fields unset / px~0) = 3.9.18 hug unchanged. SyncToCharacter-
+WorldXR itself untouched (private; TryVanillaPlacement's Public-only reflection never finds it - stays
+dormant by design).
+
+### True billboard (rotation)
+val17 = LookRotation(boxPos - camPos, Vector3.up) with boxPos = the lerped position (val14): yaw grows
+with lateral offset (the further right, the more it turns on Y to face the player), pitch follows the
+headset, world-up kills roll. On-axis it reduces to the old orientation; the readable-face convention
+(+Z away from camera) is preserved. Old PitchBlend 0.15 blend kept as the degenerate-direction
+fallback (toEye/snapEye magnitude <= 1E-04). Same rule in InitializeAndSnap.
+
+### Gaze-follow park (position)
+Park uses the FULL camera forward (pitch included): val5/val2 = camPos + gazeFull*Distance +
+up*HeightBias. _anchorFwd stays horizontal (side/cone/SphereCast math unchanged). Owner: "the text box
+can also move along the vertical plane following the headset camera looking direction".
+
+### Close-range severity ramp (fallback hug only)
+CharAnchor == null: ramp = clamp((npcDist - 0.55)/0.45, 0, 1), npcDist = cam -> NpcCollider.bounds.
+center; extra *= ramp. Encodes the owner 3.9.4 profile: <=0.55 m the 0.9 m park sits behind the NPC's
+depth (no occlusion possible -> no push), ~0.9 m partial, >=1.0 m full push. With CharAnchor resolved
+the head seats beside the NPC by construction -> no ramp. [occ] hug log now carries npcDist=/ramp=.
+
+### New constants / unchanged
+New: ramp band 0.55->1.0 m; vanilla offset clamp 1.5 m; vanilla px threshold 0.5; billboard degenerate
+guard 1E-04. Unchanged: Distance 0.9, HugGap 0.22, TightShift 0.22, StepShift 0.12, FrontConeDeg 60,
+CamMinDist 0.45, PitchBlend 0.15 (now fallback-only), push-out 0.22, every frozen gate token.
+
+### Revival note (watch test #53)
+ApplyMoves (weld move replay), the snap SetPositionAndRotation and NeutralizeInnerRot's actual
+neutralization were ALL dead at runtime under 3.9.18 (killed by the cast throw). 3.9.19 revives them -
+designed 3.2.0-era mechanisms, gate-frozen, but never exercised in an owner session. If pose/
+animation behavior shifts, the interop fix is the first suspect (reverting it re-introduces the throw).

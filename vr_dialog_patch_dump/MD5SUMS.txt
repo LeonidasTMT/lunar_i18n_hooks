@@ -73,3 +73,4 @@ e807b704e569ba706ba6f24cbfe39402  LunarI18n.dll (v3.9.15 collider-driven occlusi
 4d8c63c30a2d7e5d83b33dc29ccfdb97  LunarI18n.dll (v3.9.16 sticky NPC-collider latch / oscillation fix - 2027-01-01, verdict pending)
 7af7a13ce797c8a5a3cb16c0a2fcee27  LunarI18n.dll (v3.9.17 geometric hug 0.22 edge-gap - 2027-01-01, verdict pending)
 174abbced382e391ea942472942cd394  LunarI18n.dll (v3.9.18 de-gate + charAnchor reliability + world-unit occlusion - 2027-01-01, verdict pending)
+d771e615b075ae5c657d7f4d7eea56d9  LunarI18n.dll (v3.9.19 controller-chain unblock + vanilla per-line side + true billboard + gaze-follow park + close-range ramp - 2027-01-02, verdict pending)

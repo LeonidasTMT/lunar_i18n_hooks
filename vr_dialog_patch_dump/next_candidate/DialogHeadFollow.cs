@@ -52,6 +52,7 @@ namespace LunarI18n
 		private bool _canvasOk;
 		private string _lastOccDiag;
 		public static bool OccEnabled = true;
+		private string _lastSideDiag;
 
 		public static float HeightBias = 0.05f;
 
@@ -78,15 +79,28 @@ namespace LunarI18n
 		private Vector3 _anchorFwd;
 		private Vector3 SideHug(Vector3 camForwardTarget, Vector3 camPos)
 		{
-			// v3.9.18: charAnchor reliability (owner directive). The binder attaches via the
-			// 1-arg overload (ctrl=null) and only sets ConvController afterwards, so the old
-			// LastCtrl-only retry never fired when DialogXrPrefix bailed on the inactive-rect
-			// guard. Resolve from whichever controller the session actually holds.
-			if (CharAnchor == null)
-			{
-				Component anchorCtrl = LastCtrl != null ? LastCtrl : ConvController;
-				if (anchorCtrl != null) CharAnchor = Plugin.ReadCharAnchor(anchorCtrl);
-			}
+			// v3.9.19: controller binding fix (owner directive). 3.9.18 owner log: ZERO charAnchor
+			// probes all session -> CharAnchor never bound -> every dialog ran the camera-relative
+			// fallback frame. Root cause (log-proven): DialogXrPrefix attaches while the rect is
+			// still inactive (returns null before ReadCharAnchor), and the binder's 1-arg path
+			// lost its follower when InitializeAndSnap threw (NeutralizeInnerRot interop cast,
+			// fixed in 3.9.19) - AttachDialogFollower never returned, so ConvController was never
+			// set. Plugin.LastConvInstance (filled by ConvStartPost, log-verified) is the
+			// reliable last resort. One controller now feeds BOTH the charAnchor bind and the
+			// vanilla side read below.
+			Component vCtrl = LastCtrl != null ? LastCtrl : ConvController;
+			if (vCtrl == null) vCtrl = Plugin.LastConvInstance;
+			if (CharAnchor == null && vCtrl != null) CharAnchor = Plugin.ReadCharAnchor(vCtrl);
+			// v3.9.19: vanilla per-line side (owner: vanilla shows the box sometimes left,
+			// sometimes right, determined per line). dump.cs ConversationUIRectXController.
+			// screenOffsetX (0x38): "conv UI screen X - character screen X, px, negative = LEFT of
+			// character"; xrMetersPerScreenPixel (0x68) converts px -> world metres. Reading both
+			// per step reproduces the game's own side choice inside the mod frame
+			// (SyncToCharacterWorldXR itself stays untouched - it is private and the Public-only
+			// reflection in TryVanillaPlacement never finds it).
+			float vSidePx = 0f;
+			float vMPPx = 0f;
+			bool vSideOK = Plugin.ReadVanillaSide(vCtrl, ref vSidePx, ref vMPPx);
 			Vector3 head;
 			Vector3 fwd;
 			if (CharAnchor != null)
@@ -134,6 +148,43 @@ namespace LunarI18n
 			if (!hasOccRef) _pushExtra = 0f;
 			Vector3 target = Place(_escapeSide, _pushExtra);
 			// v3.9.0 occlusion acceptance, FOLDED into the existing side commit
+			// v3.9.19: VANILLA SIDE WINS. When the game holds a per-line screenOffsetX its sign AND
+			// magnitude are the intended side/offset (owner: vanilla flips side per line). Place
+			// at head + screenRight * (px * m/px) and SKIP the occlusion hug/sweep below -
+			// re-pushing on top of the game's own offset is what threw the box ~1.2 m out of
+			// FOV in 3.9.18 (extra pinned ~0.98 clearing the whole ~1.2 m conversation trigger
+			// at every range). screenRight is camera-derived, NOT the NPC-facing `side` above:
+			// the px convention is screen-space. FrontCone/CamMinDist safety steps still apply
+			// (same constants as Place).
+			if (vSideOK)
+				{
+				Vector3 gazeH = Vector3.ProjectOnPlane(camForwardTarget - camPos, Vector3.up);
+				if (gazeH.sqrMagnitude < 1E-06f) gazeH = fwd;
+				gazeH.Normalize();
+				Vector3 screenRight = Vector3.Cross(Vector3.up, gazeH);
+				if (screenRight.sqrMagnitude < 1E-06f) screenRight = side;
+				screenRight.Normalize();
+				int vSign = vSidePx >= 0f ? 1 : -1;
+				_escapeSide = vSign;
+				_pushExtra = Mathf.Min(Mathf.Abs(vSidePx) * vMPPx, 1.5f);
+				Vector3 vt = head + screenRight * (vSidePx * vMPPx);
+				int vg = 0;
+				float vang = Vector3.Angle(Vector3.ProjectOnPlane(vt - head, Vector3.up), gazeH);
+				while (vang < FrontConeDeg && vg++ < 8)
+				{
+				vt += screenRight * (vSign * StepShift);
+				vang = Vector3.Angle(Vector3.ProjectOnPlane(vt - head, Vector3.up), gazeH);
+				}
+				while (Vector3.Distance(vt, camPos) < CamMinDist && vg++ < 12)
+				{
+				Vector3 away = vt - camPos;
+				if (away.sqrMagnitude < 1E-08f) away = screenRight;
+				vt += away.normalized * StepShift;
+				}
+				target = vt;
+				string vmsg = "[side] vanilla px=" + vSidePx.ToString("0.#") + " m/px=" + vMPPx.ToString("0.####") + " sign=" + vSign + " off=" + (vSidePx * vMPPx).ToString("0.##");
+				if (vmsg != _lastSideDiag) { _lastSideDiag = vmsg; _log.LogInfo(vmsg); }
+			}
 			// (owner priority: build on current impl, minimal regression surface):
 			// same committed side, same deadband, same gated eval; bias applied
 			// BEFORE the unconditional push-out (ledger S8/S9). Fallback = current
@@ -142,7 +193,7 @@ namespace LunarI18n
 			// collider (NpcCoverage) — and the winning lateral offset is PERSISTED
 			// (_pushExtra) so the box settles beside the NPC instead of recomputing
 			// from the base every frame (the snap-back that oscillated 3.9.13).
-			if (OccEnabled && _canvasOk && Owned != null && hasOccRef)
+			else if (OccEnabled && _canvasOk && Owned != null && hasOccRef)
 			{
 				RectTransform rr = Owned as RectTransform;
 				if (NpcCollider != null && rr != null)
@@ -183,6 +234,20 @@ namespace LunarI18n
 					float centreSide = npcNear + sign * HugGap - nearEdge;
 					float rawExtra = sign * centreSide - TightShift;
 					float extra = Mathf.Clamp(rawExtra, 0f, 1.0f);
+					// v3.9.19: owner 3.9.4 occlusion profile - at <=0.55 m player-NPC range the 0.9 m
+					// camera park sits BEHIND the NPC's depth so the box cannot occlude at all; partial
+					// cover ~0.9 m; full cover only >1 m. 3.9.18 cleared the whole ~1.2 m conversation
+					// trigger at every range and threw the box to dist 1.51 (out of FOV) at close range.
+					// Scale the extra by a severity ramp; camera-relative frame only (an anchor head
+					// already seats beside the NPC by construction, so no ramp there).
+					float ramp = 1f;
+					float npcDist = 0f;
+					if (CharAnchor == null)
+						{
+						npcDist = Vector3.Distance(camPos, NpcCollider.bounds.center);
+						ramp = Mathf.Clamp((npcDist - 0.55f) / 0.45f, 0f, 1f);
+						extra *= ramp;
+					}
 					if (extra <= 0f) _pushExtra = 0f;
 					else if (Mathf.Abs(extra - _pushExtra) > 0.02f) _pushExtra = extra;
 					target = Place(sign, _pushExtra);
@@ -191,7 +256,9 @@ namespace LunarI18n
 						+ " npcRel=" + npcRel.ToString("0.##")
 						+ " npcReach=" + npcReach.ToString("0.##")
 						+ " nearEdge=" + nearEdge.ToString("0.##")
-						+ " gap=" + HugGap.ToString("0.##");
+						+ " gap=" + HugGap.ToString("0.##")
+						+ " npcDist=" + npcDist.ToString("0.##")
+						+ " ramp=" + ramp.ToString("0.##");
 					if (tmsg != _lastOccDiag) { _lastOccDiag = tmsg; _log.LogInfo(tmsg); }
 				}
 				else
@@ -541,7 +608,10 @@ namespace LunarI18n
 			anchorFwd.Normalize();
 			_anchorFwd = anchorFwd;
 			_hasAnchor = true;
-			Vector3 val2 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+			// v3.9.19: gaze-follow snap park (same rule as the per-frame val5 below).
+			Vector3 gazeSnap = ((Component)val).transform.forward;
+			if (gazeSnap.sqrMagnitude < 1E-06f) gazeSnap = _anchorFwd;
+			Vector3 val2 = ((Component)val).transform.position + gazeSnap * Distance + Vector3.up * HeightBias;
 			_escapeSide = 0;
 			_pushExtra = 0f;
 			NpcCollider = null;
@@ -554,7 +624,13 @@ namespace LunarI18n
 			_canvasOk = occCanvas != null && occCanvas.renderMode == RenderMode.WorldSpace;
 			_gateDiagDone = false;
 			Quaternion val3 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
-			Quaternion val4 = Quaternion.Slerp(Quaternion.LookRotation(_anchorFwd, Vector3.up), val3, PitchBlend);
+			// v3.9.19: TRUE BILLBOARD snap (same rule as the per-frame pose below): face the camera
+			// from the box's position - yaw grows as the box sits further to the side, pitch
+			// follows the headset look, world-up kills roll.
+			Vector3 snapEye = val2 - ((Component)val).transform.position;
+			Quaternion val4 = snapEye.sqrMagnitude > 1E-04f
+				? Quaternion.LookRotation(snapEye, Vector3.up)
+				: Quaternion.Slerp(Quaternion.LookRotation(_anchorFwd, Vector3.up), val3, PitchBlend);
 			_ = owned.position;
 			if (!_collected)
 			{
@@ -648,23 +724,23 @@ namespace LunarI18n
 				return;
 			}
 			Quaternion identity = Quaternion.identity;
-			IEnumerator enumerator = own.GetEnumerator();
-			try
-			{
-				while (enumerator.MoveNext())
+			// v3.9.19: IL2CPP interop fix. Owner previously deferred this as unrelated; the
+			// 3.9.18 log proved it is the ROOT BLOCKER (18,760 exception lines). The decompiled
+			// loop iterated own.GetEnumerator() and hard-cast enumerator.Current to Transform;
+			// under Il2CppInterop Current is a boxed Il2CppSystem.Object, so the cast threw on
+			// the FIRST child. That one throw killed: (1) ApplyMoves every frame (it sits after
+			// this call in StepBodyReal), (2) the snap SetPositionAndRotation in
+			// InitializeAndSnap, and (3) EVERY AttachDialogFollower return (the snap is its last
+			// statement) - hence 3x attach-inst but 0x poll-attached and 0x charAnchor probes in
+			// the 3.9.18 log, with ConvController/LastCtrl never set. childCount/GetChild are
+			// direct Unity API calls: same semantics (iterate children, flatten Conv*/Popup
+			// local rotation), no enumerator, no cast. Gated signature untouched.
+			for (int ci = 0; ci < own.childCount; ci++)
 				{
-					Transform val = (Transform)enumerator.Current;
-					if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
-					{
-						val.localRotation = identity;
-					}
-				}
-			}
-			finally
-			{
-				if (enumerator is IDisposable disposable)
+				Transform val = own.GetChild(ci);
+				if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
 				{
-					disposable.Dispose();
+				val.localRotation = identity;
 				}
 			}
 		}
@@ -1233,7 +1309,13 @@ namespace LunarI18n
 			_lastProbeMs = Ms();
 			_lastProbePos = ((Component)val).transform.position;
 			_lastProbeRot = ((Component)val).transform.rotation;
-			Vector3 val5 = ((Component)val).transform.position + _anchorFwd * Distance + Vector3.up * HeightBias;
+			// v3.9.19: gaze-follow park (owner: "the text box can also move along the vertical plane
+			// following the headset camera looking direction"). _anchorFwd is horizontal
+			// (ProjectOnPlane) so the old park never rose/fell with head pitch. Park along the
+			// FULL camera forward; the side/cone math downstream still projects to horizontal.
+			Vector3 gazeFull = ((Component)val).transform.forward;
+			if (gazeFull.sqrMagnitude < 1E-06f) gazeFull = _anchorFwd;
+			Vector3 val5 = ((Component)val).transform.position + gazeFull * Distance + Vector3.up * HeightBias;
 			Self(on: false);
 			RaycastHit val6 = default(RaycastHit);
 			bool flag = Physics.SphereCast(((Component)val).transform.position + Vector3.up * HeightBias, 0.22f, _anchorFwd, out val6, Distance, -1) && (!((Object)(object)val6.collider != (Object)null) || (!((Object)(object)((Component)val6.collider).transform == (Object)(object)owned) && !((Component)val6.collider).transform.IsChildOf(owned) && !((Component)val6.collider).transform.IsChildOf(((Component)val).transform)));
@@ -1335,7 +1417,16 @@ namespace LunarI18n
 			Vector3 val14 = Vector3.Lerp(owned2.position, val3, num);
 			Quaternion val15 = Quaternion.LookRotation(_anchorFwd, Vector3.up);
 			Quaternion val16 = Quaternion.LookRotation(((Component)val).transform.forward, Vector3.up);
-			Quaternion val17 = Quaternion.Slerp(val15, val16, PitchBlend);
+			// v3.9.19: TRUE BILLBOARD (owner: "the front should always face the player ... the
+			// more right it is the more the box needs to turn on the Y axis ... roll should not
+			// be needed just yaw and pitch"). LookRotation(boxPos - camPos, up) = yaw+pitch
+			// toward the camera with world-up (no roll); on-axis it reduces to the old
+			// orientation. The old 85%-horizontal blend (PitchBlend 0.15) stays as the
+			// degenerate-direction fallback.
+			Vector3 toEye = val14 - ((Component)val).transform.position;
+			Quaternion val17 = toEye.sqrMagnitude > 1E-04f
+				? Quaternion.LookRotation(toEye, Vector3.up)
+				: Quaternion.Slerp(val15, val16, PitchBlend);
 			Quaternion val18 = Quaternion.Slerp(owned2.rotation, val17, num);
 			owned2.SetPositionAndRotation(val14, val18);
 			if (DebugOn && Ms() - _dbgMs > 1000)
