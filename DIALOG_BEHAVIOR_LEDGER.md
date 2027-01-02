@@ -607,3 +607,34 @@ comp.LastCtrl every fire. Under the throw regime LastCtrl froze -> stale reads -
 side. Fix: LastCtrl refreshed every sync fire (before the throwing snap). If the next
 session shows the game feeds a constant side per conversation, the next candidate =
 explicit per-line alternation rule (owner input on the rule first).
+
+## 21. Native collision-resolver port - PARKED for v4 (owner directive 2027-01-02)
+
+The game's native collision-avoidance system (ConversationUIRectXController:
+xrAvoidColliderPenetration / xrCollisionThickness / xrEscapeProbeStep / xrMaxEscapeDistance /
+xrEscapePadding / xrEscapeBinaryIterations / xrOverlapBuffer + ResolveXrPenetrationPosition /
+TryFindEscapeDistance / HasBlockingOverlapAt / MovesTowardAnchor / GetConversationHalfExtentsWorld)
+was re-surfaced in session as a "major discovery". IT IS NOT NEW - already fully RE'd and on file:
+GAME_PLACEMENT_SPEC.md (complete field/offset/RVA/tooltip spec), REVIEW_sidehug_occlusion_2026-12-31.md,
+RE_AUDIT_wiring_vs_game_source.md, NOTES.md, and this ledger S~278.
+
+State of the records (re-verified 2027-01-02 against dump.cs:159753+):
+- ResolveXrPenetrationPosition is a pure IL2CPP.il2cpp_runtime_invoke wrapper - NO managed logic
+  (REVIEW:18); body is native black box. "Nothing camera-relative or face-relative anywhere"
+  (REVIEW:36) - fully CHARACTER-anchored.
+- The resolver has ZERO external managed callers; called only from native inside
+  SyncToCharacterWorldXR (vanilla ONE-SHOT escape, NOTES.md:7) - which DialogXrPrefix SUPPRESSES.
+  => "the mod-side probes are the ONLY collision handling in the VR path" (this ledger S~278).
+- characterAnchor (the resolver's anchorPos) is NULL on 36/36 attaches under the throw regime
+  (3.9.25 log) - the native resolver would receive an invalid anchor.
+- No full native port was ever implemented; the mod-side push-out IS the chosen VR collision handler.
+
+DECISION (owner): porting the native resolver into the working camera-relative build is PARKED
+for v4. Do NOT re-propose or re-implement without explicit owner approval. Rationale: the native
+system is character-anchored (fights the camera-relative frame = the 3.9.20 failure mode), a pure
+interop wrapper to native state, NULL-anchored in this regime, and suppressed by our own prefix -
+while the mod-side push-out already handles collision and occlusion is in the ACCEPTABLE range
+(owner 3.9.25 test). Porting risks the working build for zero gain. The side-axis harmonisation
+(Option A) and full-3D NPC-position suggestion (Option B) that mirror the native structure are
+parked WITH it. 3.9.26 stands as-is pending owner test; no further placement/push-out changes.
+DOX lesson: check GAME_PLACEMENT_SPEC.md / this ledger BEFORE proposing a "discovery".
