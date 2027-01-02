@@ -473,3 +473,49 @@ ApplyMoves (weld move replay), the snap SetPositionAndRotation and NeutralizeInn
 neutralization were ALL dead at runtime under 3.9.18 (killed by the cast throw). 3.9.19 revives them -
 designed 3.2.0-era mechanisms, gate-frozen, but never exercised in an owner session. If pose/
 animation behavior shifts, the interop fix is the first suspect (reverting it re-introduces the throw).
+
+## 16. One-shot snap regression fix - 3.9.20 (2027-01-02)
+
+Owner verdict on 3.9.19 (test #55): "collision is dead, weld is dead, the text box is anchored directly in front of the players face".
+
+### Root cause (log-proven)
+The 3.9.19 session log shows the chain ALIVE (charAnchor read val=Transform -> bound to Chest; 0 InvalidCastException; poll attached=3)
+BUT head-follow attached fired 2609x (vs 38 in 3.9.18): DialogXrPrefix re-enters AttachDialogFollower EVERY frame while the rect is
+alive, and with the NeutralizeInnerRot throw gone the snap now COMPLETES. The snap never calls SideHug - it hard
+SetPositionAndRotation's the CENTER park - so every frame two snaps overwrote the side-hug pose. All 8 follow lines: dist=0.90,
+cone=0.0 - including a blocked=1 hit=Hand_L line (push-out fired, then was overwritten). One mechanism, all three symptoms:
+box pinned front-center (in front of face), collision dead visually (push-out overwritten a frame later), weld/follow dead
+(hard snaps fighting the damped Step). In 3.9.18 the same throw that killed the chain accidentally disabled EVERY snap -
+fixing it exposed the latent design flaw (snap was attach-time-only; the binder already gates !component._snapped, but two
+unguarded call sites bypassed it).
+
+### Secondary: triad revival correlation
+The per-frame triad (NeutralizeInnerRot + ApplyMoves) was dead in EVERY owner-blessed build (3.2.0 "weld correct", 3.9.18
+"quite correct" - the same cast threw) and alive only in the rejected 3.9.19; the owner's "weld is dead" correlates with the
+triad being alive. Note ApplyMoves is a no-op on the live path anyway (ForceWorldSpace -> RigidRoot=true -> CollectMoves
+early-returns -> _moves empty; the rigid weld IS the canvas hierarchy) - only NeutralizeInnerRot's per-frame Conv*/Popup
+localRotation freeze was ever actually active.
+
+### Vanilla-side probe miss
+"vanilla-side probe fields sx=n mppx=n" (GetField) while characterAnchor bound via PROPERTY (prop=y field=n): IL2CPP interop
+surfaces il2cpp fields as properties. The field-only probe missed both vanilla fields -> the per-line side path never armed.
+
+### Fixes (3.9.20)
+1. One-shot snap guards: `!follower._snapped` (AttachDialogFollower) + `!comp._snapped` (DialogXrPrefix). The _wasActive
+   activation snap (DHF Step) stays unguarded - one-shot per line activation, resets side state per line (by design).
+2. Per-frame + snap triad calls back to dormant (commented; method bodies + gate-frozen foreach loops untouched). Triad
+   revival deferred to a separate owner-blessed experiment.
+3. "snap OK" log marker at the end of InitializeAndSnap (gate log-audit: attach logs bounded by snap count).
+4. Attach log deduped (change-triggered; _lastAttachDiag).
+5. ReadVanillaSide: Property probe first, Field fallback (probe log sx=prop y/n/field y/n mppx=...).
+6. Vanilla min-offset floor: offset clamped [0.25, 1.5] m keeping the game's side sign (a tiny px would park the box AT the
+   head; FrontCone cannot catch a lateral offset - always ~90 deg off gaze).
+
+### Kept from 3.9.19
+Interop fix (J), controller chain (K/L/M + LastConvInstance), true billboard (H/I), gaze-follow park (F/G), close-range ramp
+(E), vanilla-wins structure (C/D - now with floor + property probe).
+
+### What test #56 must show
+Box lands beside the NPC and STAYS (SideHug last writer, no per-frame re-snap); "[dialog] snap OK" per attach (few lines per
+session); head-follow attached deduped; vanilla-side probe shows prop hits if the game exposes them (per-line [side] vanilla
+sign flips); 3.9.18 side-hug feel restored; blocked=1 lines show lateral rectPos (push-out visible); 0 Neutralize exception lines.

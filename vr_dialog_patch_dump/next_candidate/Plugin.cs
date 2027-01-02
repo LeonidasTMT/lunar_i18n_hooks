@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.19")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.20")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2068,6 +2068,14 @@ namespace LunarI18n
         // degrades safely to the previous behaviour.
         private static System.Reflection.FieldInfo _vsxField;
         private static System.Reflection.FieldInfo _vmppxField;
+        // v3.9.20: PROPERTY probe. The 3.9.19 log showed the runtime type exposes
+        // characterAnchor as a PROPERTY (prop=y field=n) while GetField found NOTHING for
+        // screenOffsetX/xrMetersPerScreenPixel (sx=n mppx=n) - the IL2CPP interop layer
+        // surfaces il2cpp fields as properties, so the field-only probe missed both and the
+        // per-line side path never armed. Probe Property first, Field as fallback.
+        private static System.Reflection.PropertyInfo _vsxProp;
+        private static System.Reflection.PropertyInfo _vmppxProp;
+        private static bool _vsProbed;
         private static float _lastVsPx = float.NaN;
         private static float _lastVsMPPx = float.NaN;
         private static string _lastVsDiag;
@@ -2078,18 +2086,21 @@ namespace LunarI18n
             if (ctrl == null) return false;
             try
             {
-            if (_vsxField == null)
+            if (!_vsProbed)
             {
+                _vsProbed = true;
                 var vt = ctrl.GetType();
                 System.Reflection.BindingFlags fb = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                _vsxProp = vt.GetProperty("screenOffsetX", fb);
+                _vmppxProp = vt.GetProperty("xrMetersPerScreenPixel", fb);
                 _vsxField = vt.GetField("screenOffsetX", fb);
                 _vmppxField = vt.GetField("xrMetersPerScreenPixel", fb);
-                string h = "[dialog] vanilla-side probe fields sx=" + (_vsxField != null ? "y" : "n") + " mppx=" + (_vmppxField != null ? "y" : "n");
+                string h = "[dialog] vanilla-side probe sx=prop" + (_vsxProp != null ? "y" : "n") + "/field" + (_vsxField != null ? "y" : "n") + " mppx=prop" + (_vmppxProp != null ? "y" : "n") + "/field" + (_vmppxField != null ? "y" : "n");
                 if (h != _lastVsDiag) { _lastVsDiag = h; Log.LogInfo(h); }
             }
-            if (_vsxField == null) return false;
-            object a = _vsxField.GetValue(ctrl);
-            object b = _vmppxField != null ? _vmppxField.GetValue(ctrl) : null;
+            if (_vsxProp == null && _vsxField == null) return false;
+            object a = _vsxProp != null ? _vsxProp.GetValue(ctrl) : _vsxField.GetValue(ctrl);
+            object b = _vmppxProp != null ? _vmppxProp.GetValue(ctrl) : (_vmppxField != null ? _vmppxField.GetValue(ctrl) : null);
             px = a is float ? (float)a : 0f;
             mppx = b is float ? (float)b : 0f;
             if (px != _lastVsPx || mppx != _lastVsMPPx)
@@ -2166,13 +2177,25 @@ namespace LunarI18n
             // wiring and every downstream read (charAnchor, vanilla side) for the whole session.
             // The follower is already in Active (added above) so it pumps regardless; the
             // per-frame pose lands it within ~0.5 s even without the snap.
-            try { follower.InitializeAndSnap(); }
-            catch (System.Exception e) { DiagErr("attachSnap", e); }
+            // v3.9.20: ONE-SHOT snap. The 3.9.19 log proved DialogXrPrefix re-enters
+            // AttachDialogFollower EVERY frame while the rect is alive (2609 head-follow lines
+            // vs 38 in 3.9.18); with the interop throw gone the snap now COMPLETES, so this
+            // unguarded call hard SetPositionAndRotation'd the box to the CENTER park every
+            // frame - overwriting SideHug/push-out and pinning the box "directly in front of
+            // the player's face" (owner verdict on 3.9.19). _snapped (internal, set by the
+            // snap itself) restores the attach-time-only intent the binder already honors.
+            if (!follower._snapped)
+            {
+                try { follower.InitializeAndSnap(); }
+                catch (System.Exception e) { DiagErr("attachSnap", e); }
+            }
             return follower;
         }
 
         private static readonly System.Collections.Generic.HashSet<int> _attachLogged =
             new System.Collections.Generic.HashSet<int>();
+        // v3.9.20: attach-log dedupe (see DialogXrPrefix).
+        private static string _lastAttachDiag;
 
         internal static bool _convHooksPatched;
         private static int _convTryCounter;
@@ -2251,8 +2274,13 @@ namespace LunarI18n
             if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
             var comp = AttachDialogFollower(rt, __instance);
             if (comp != null) comp.LastCtrl = __instance;
-            Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name + " anchor=" + (comp != null && comp.CharAnchor != null ? comp.CharAnchor.name : "NULL"));
-            if (comp != null) comp.InitializeAndSnap();
+            // v3.9.20: dedupe the attach log (was every frame while the rect lived: 2609 lines
+            // in one 3.9.19 session; the gate log-audit wants attach logs bounded by snap count).
+            string aDiag = "[dialog] head-follow attached -> conversationRect " + rt.name + " anchor=" + (comp != null && comp.CharAnchor != null ? comp.CharAnchor.name : "NULL");
+            if (aDiag != _lastAttachDiag) { _lastAttachDiag = aDiag; Log.LogInfo(aDiag); }
+            // v3.9.20: ONE-SHOT snap (same root cause as the AttachDialogFollower guard: this
+            // per-frame re-snap overwrote the SideHug pose with the center park every frame).
+            if (comp != null && !comp._snapped) comp.InitializeAndSnap();
             return false; // skip vanilla anchor placement; follower owns the rect
         }
 

@@ -165,9 +165,14 @@ namespace LunarI18n
 				if (screenRight.sqrMagnitude < 1E-06f) screenRight = side;
 				screenRight.Normalize();
 				int vSign = vSidePx >= 0f ? 1 : -1;
+				// v3.9.20: MIN offset floor. A configured-but-tiny px (or mppx) would place the box
+				// AT the head (= covering the NPC / front-of-face), and the FrontCone step below
+				// cannot catch it: a lateral offset is always ~90 deg off gaze, never < FrontConeDeg.
+				// Clamp the vanilla offset into [0.25, 1.5] m, keeping the game's chosen side.
+				float vOff = Mathf.Clamp(Mathf.Abs(vSidePx) * vMPPx, 0.25f, 1.5f) * vSign;
 				_escapeSide = vSign;
-				_pushExtra = Mathf.Min(Mathf.Abs(vSidePx) * vMPPx, 1.5f);
-				Vector3 vt = head + screenRight * (vSidePx * vMPPx);
+				_pushExtra = Mathf.Abs(vOff);
+				Vector3 vt = head + screenRight * vOff;
 				int vg = 0;
 				float vang = Vector3.Angle(Vector3.ProjectOnPlane(vt - head, Vector3.up), gazeH);
 				while (vang < FrontConeDeg && vg++ < 8)
@@ -182,7 +187,7 @@ namespace LunarI18n
 				vt += away.normalized * StepShift;
 				}
 				target = vt;
-				string vmsg = "[side] vanilla px=" + vSidePx.ToString("0.#") + " m/px=" + vMPPx.ToString("0.####") + " sign=" + vSign + " off=" + (vSidePx * vMPPx).ToString("0.##");
+				string vmsg = "[side] vanilla px=" + vSidePx.ToString("0.#") + " m/px=" + vMPPx.ToString("0.####") + " sign=" + vSign + " off=" + vOff.ToString("0.##");
 				if (vmsg != _lastSideDiag) { _lastSideDiag = vmsg; _log.LogInfo(vmsg); }
 			}
 			// (owner priority: build on current impl, minimal regression surface):
@@ -636,15 +641,25 @@ namespace LunarI18n
 			{
 				CollectMoves();
 			}
-			NeutralizeInnerRot(owned);
+			// v3.9.20: the triad stays DEAD at the snap site (owner-verified dynamics). Both calls
+			// never completed in ANY owner-blessed build (3.2.0 "weld correct", 3.9.18 "quite
+			// correct"): the Il2Cpp cast in NeutralizeInnerRot threw on the first child and killed
+			// them. 3.9.19 fixed the cast, the triad came alive (per-frame + per-snap), and the
+			// owner verdict on 3.9.19 was "weld is dead" - the only build where the triad ever ran
+			// is the one that regressed, so it goes back to dormant. ApplyMoves is a no-op on the
+			// live path anyway (ForceWorldSpace sets RigidRoot -> CollectMoves returns early ->
+			// _moves empty; the rigid weld IS the canvas hierarchy). Gate signatures untouched.
+			// NeutralizeInnerRot(owned);
 			owned.SetPositionAndRotation(val2, val4);
-			ApplyMoves(owned, val);
+			// ApplyMoves(owned, val);
 			_snapped = true;
 			if (!_keepAliveStarted)
 			{
 				_keepAliveStarted = true;
 				((MonoBehaviour)this).InvokeRepeating("KeepAliveTick", 0.016f, 0.016f);
 			}
+			// v3.9.20: gate log-audit budget marker ("attach logs bounded by snap count").
+			_log.LogInfo((object)("[dialog] snap OK rect=" + ((Object)owned).name));
 		}
 
 		private static void AlignFacing(Transform ttT, Transform alignTo, Camera cam)
@@ -1438,8 +1453,12 @@ namespace LunarI18n
 			{
 				CollectMoves();
 			}
-			NeutralizeInnerRot(owned2);
-			ApplyMoves(owned2, val);
+			// v3.9.20: per-frame triad stays DEAD (same rationale as the snap site): in every
+			// owner-verified build the NeutralizeInnerRot cast threw here first, so neither call
+			// ever ran per-frame. 3.9.19 revived both; owner verdict: "weld is dead". Restore the
+			// blessed dynamics. Method bodies + gate-frozen foreach loops untouched.
+			// NeutralizeInnerRot(owned2);
+			// ApplyMoves(owned2, val);
 		}
 	}
 	public class DialogFollowBinder : MonoBehaviour
