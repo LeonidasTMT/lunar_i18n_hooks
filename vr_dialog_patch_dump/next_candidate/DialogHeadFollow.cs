@@ -90,7 +90,15 @@ namespace LunarI18n
 			// vanilla side read below.
 			Component vCtrl = LastCtrl != null ? LastCtrl : ConvController;
 			if (vCtrl == null) vCtrl = Plugin.LastConvInstance;
-			if (CharAnchor == null && vCtrl != null) CharAnchor = Plugin.ReadCharAnchor(vCtrl);
+			// v3.9.25 REVERT: charAnchor bind stays 3.9.18-form (LastCtrl/ConvController only -
+			// the recorded blessed state: ReadCharAnchor returns null for the runtime controller,
+			// CharAnchor NULL all session). vCtrl's LastConvInstance leg feeds the vanilla side
+			// read ONLY; E1 below makes any bind placement-inert regardless.
+			if (CharAnchor == null)
+			{
+				Component anchorCtrl = LastCtrl != null ? LastCtrl : ConvController;
+				if (anchorCtrl != null) CharAnchor = Plugin.ReadCharAnchor(anchorCtrl);
+			}
 			// v3.9.19: vanilla per-line side (owner: vanilla shows the box sometimes left,
 			// sometimes right, determined per line). dump.cs ConversationUIRectXController.
 			// screenOffsetX (0x38): "conv UI screen X - character screen X, px, negative = LEFT of
@@ -501,15 +509,7 @@ namespace LunarI18n
 
 		private void OnDisable()
 		{
-			// v3.9.22: DO NOT unregister here. IL2CPP may never re-fire OnEnable on injected
-			// MonoBehaviours (the AttachDialogFollower comment documents this), so a popup that
-			// hides (OnDisable) and re-shows could stay out of Active until a sync-hook attach
-			// happened to re-add it - and the 3.9.21 log showed those hooks fire sparsely, so a
-			// follower could miss entire visible stretches ("positions once, then parked").
-			// Staying registered is safe: Pump null-checks destroyed refs ((Object)Active[i]),
-			// Step early-returns for inactive/null Owned, and Active stays bounded by the rect
-			// pool (GetComponent reuses the follower per rect).
-			// Active.Remove(this);
+			Active.Remove(this);
 		}
 
 		internal static void Pump(float dt, string carrier)
@@ -650,25 +650,18 @@ namespace LunarI18n
 			{
 				CollectMoves();
 			}
-			// v3.9.20: the triad stays DEAD at the snap site (owner-verified dynamics). Both calls
-			// never completed in ANY owner-blessed build (3.2.0 "weld correct", 3.9.18 "quite
-			// correct"): the Il2Cpp cast in NeutralizeInnerRot threw on the first child and killed
-			// them. 3.9.19 fixed the cast, the triad came alive (per-frame + per-snap), and the
-			// owner verdict on 3.9.19 was "weld is dead" - the only build where the triad ever ran
-			// is the one that regressed, so it goes back to dormant. ApplyMoves is a no-op on the
-			// live path anyway (ForceWorldSpace sets RigidRoot -> CollectMoves returns early ->
-			// _moves empty; the rigid weld IS the canvas hierarchy). Gate signatures untouched.
-			// NeutralizeInnerRot(owned);
+			// v3.9.25 REVERT: snap-site triad calls LIVE exactly as 3.9.18 (regime anchor). The
+			// NeutralizeInnerRot throw here kills the snap BEFORE SetPositionAndRotation - the
+			// recorded blessed state: snap never completes, Step's placement is the last writer.
+			NeutralizeInnerRot(owned);
 			owned.SetPositionAndRotation(val2, val4);
-			// ApplyMoves(owned, val);
+			ApplyMoves(owned, val);
 			_snapped = true;
 			if (!_keepAliveStarted)
 			{
 				_keepAliveStarted = true;
 				((MonoBehaviour)this).InvokeRepeating("KeepAliveTick", 0.016f, 0.016f);
 			}
-			// v3.9.20: gate log-audit budget marker ("attach logs bounded by snap count").
-			_log.LogInfo((object)("[dialog] snap OK rect=" + ((Object)owned).name));
 		}
 
 		private static void AlignFacing(Transform ttT, Transform alignTo, Camera cam)
@@ -748,23 +741,30 @@ namespace LunarI18n
 				return;
 			}
 			Quaternion identity = Quaternion.identity;
-			// v3.9.19: IL2CPP interop fix. Owner previously deferred this as unrelated; the
-			// 3.9.18 log proved it is the ROOT BLOCKER (18,760 exception lines). The decompiled
-			// loop iterated own.GetEnumerator() and hard-cast enumerator.Current to Transform;
-			// under Il2CppInterop Current is a boxed Il2CppSystem.Object, so the cast threw on
-			// the FIRST child. That one throw killed: (1) ApplyMoves every frame (it sits after
-			// this call in StepBodyReal), (2) the snap SetPositionAndRotation in
-			// InitializeAndSnap, and (3) EVERY AttachDialogFollower return (the snap is its last
-			// statement) - hence 3x attach-inst but 0x poll-attached and 0x charAnchor probes in
-			// the 3.9.18 log, with ConvController/LastCtrl never set. childCount/GetChild are
-			// direct Unity API calls: same semantics (iterate children, flatten Conv*/Popup
-			// local rotation), no enumerator, no cast. Gated signature untouched.
-			for (int ci = 0; ci < own.childCount; ci++)
+			// v3.9.25 REVERT: enumerator form restored EXACTLY as 3.9.18 (owner directive: restore
+			// the working behaviour). The Il2CppInterop cast throw is LOAD-BEARING - the regime
+			// anchor: it kills the snap (before SetPositionAndRotation) and the per-frame weld
+			// (ApplyMoves sits after it), while StepBodyReal's placement commits BEFORE it. 3.9.19's
+			// childCount "fix" completed the snap -> front-of-face pinning (owner-rejected); the
+			// throw regime is the only owner-blessed follow regime on record (high-frequency
+			// syncXR pump + snap-never-completes + Step placement as last writer).
+			IEnumerator enumerator = own.GetEnumerator();
+			try
+			{
+				while (enumerator.MoveNext())
 				{
-				Transform val = own.GetChild(ci);
-				if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
+					Transform val = (Transform)enumerator.Current;
+					if ((((Object)val).name.StartsWith("Conv") || ((Object)val).name.StartsWith("Popup")) && val.localRotation != identity)
+					{
+						val.localRotation = identity;
+					}
+				}
+			}
+			finally
+			{
+				if (enumerator is IDisposable disposable)
 				{
-				val.localRotation = identity;
+					disposable.Dispose();
 				}
 			}
 		}
@@ -1462,12 +1462,11 @@ namespace LunarI18n
 			{
 				CollectMoves();
 			}
-			// v3.9.20: per-frame triad stays DEAD (same rationale as the snap site): in every
-			// owner-verified build the NeutralizeInnerRot cast threw here first, so neither call
-			// ever ran per-frame. 3.9.19 revived both; owner verdict: "weld is dead". Restore the
-			// blessed dynamics. Method bodies + gate-frozen foreach loops untouched.
-			// NeutralizeInnerRot(owned2);
-			// ApplyMoves(owned2, val);
+			// v3.9.25 REVERT: per-frame triad calls LIVE exactly as 3.9.18 (regime anchor).
+			// Placement is already committed above (SetPositionAndRotation); the NeutralizeInnerRot
+			// throw here kills the weld and spares the placement - the recorded blessed dynamics.
+			NeutralizeInnerRot(owned2);
+			ApplyMoves(owned2, val);
 		}
 	}
 	public class DialogFollowBinder : MonoBehaviour

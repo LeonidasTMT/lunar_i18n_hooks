@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.23")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.25")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -92,28 +92,6 @@ namespace LunarI18n
                 // the first-display gap instead.
             }
             catch (System.Exception e) { Log.LogWarning("[i18n] sweep carrier patch err: " + e.Message); }
-            // v3.9.23: dialog-follow carrier on the game's AnimatorManager physics tick (50 Hz).
-            // The 3.9.22 log proved the box seats correctly (dist 0.90) on every sync-hook fire,
-            // but those hooks fire only on dialog/character events - NOT while the owner moves
-            // their head - so the box lags (dist 1.46-1.67) during movement and snaps back when
-            // sync resumes ("parked, does not follow"). Coroutine + Camera.onPreRender carriers
-            // are compile-dead on this Il2CppInterop surface, the injected follower's lifecycle
-            // never fires, and EncrypterCore.Update does not tick during dialog. AnimatorManager
-            // hosts the game's own animation coroutines (WaitLoopHeadAndCrossFade), proving its
-            // GameObject is active+ticking whenever characters/popups animate - i.e. during
-            // dialog - and FixedUpdate is independent of dialog-event frequency, so it fires
-            // while the head moves. Same il2cpp patch pattern as the EncrypterCore rider above;
-            // null-type / null-method are logged, and AnimTickPost logs a FIRST FIRE marker, so
-            // the next session's log is a definitive verdict on whether this carrier lives.
-            try
-            {
-                var amT = AccessTools.TypeByName("AnimatorManager");
-                var amFix = amT != null ? amT.GetMethod("FixedUpdate",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) : null;
-                if (amFix != null) h.Patch(amFix, postfix: new HarmonyMethod(typeof(Plugin), nameof(AnimTickPost)));
-                else Log.LogWarning("[dialog] anim carrier: AnimatorManager.FixedUpdate NOT FOUND (type resolved=" + (amT != null) + ")");
-            }
-            catch (System.Exception e) { Log.LogWarning("[dialog] anim carrier patch err: " + e.Message); }
 
             // VR dialog lazy head-follow (see DialogHeadFollow.cs / VR_DIALOG_PATCH.md)
             DialogHeadFollow.Distance = Bind("dialog", "dialogDistance", 0.9f, "metres in front of camera").Value;
@@ -1008,17 +986,6 @@ namespace LunarI18n
             try
             {
                 TestFreeCamTick();
-                // v3.9.22: dialog follow rides the EncrypterCore.Update tick - a PROVEN
-                // per-frame carrier (the translation sweep below relies on it every frame and
-                // translation works). The 3.9.21 owner session proved the sync hooks alone are
-                // EVENT-driven-sparse: 15 throttled follow lines, no same-rect consecutive
-                // pairs, and the InvokeRepeating keepalive never fires under IL2CPP (zero
-                // carrier=keepalive lines in 3 sessions) - so with the hooks as the only Step
-                // driver the box 'positioned once then stayed parked'. Pumping here = continuous
-                // per-frame pose regardless of sync-hook frequency; Step's internal 8 ms
-                // throttle + camera-stillness skip keep the cost identical to the 3.9.18
-                // hook-driven per-frame path. carrier="tick" shows up in the follow lines.
-                DialogHeadFollow.Pump(0.016f, "tick");
                 if (++_sweepTick % 60 != 0) return;
                 long now = DialogHeadFollow.Ms();
                 if (now - _lastSweepMs < 5000) return;
@@ -2204,31 +2171,16 @@ namespace LunarI18n
             if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
             // immediate synchronous snap on EVERY attach path (P1/P3): no waiting for
             // the first damped Step; the box must land at the headset pose at once
-            // v3.9.19: snap resilience (defense in depth - the NeutralizeInnerRot interop fix
-            // removes the known throw, but a snap failure must NEVER cost the caller the
-            // follower: the 3.9.18 log proved a throw here loses the LastCtrl/ConvController
-            // wiring and every downstream read (charAnchor, vanilla side) for the whole session.
-            // The follower is already in Active (added above) so it pumps regardless; the
-            // per-frame pose lands it within ~0.5 s even without the snap.
-            // v3.9.20: ONE-SHOT snap. The 3.9.19 log proved DialogXrPrefix re-enters
-            // AttachDialogFollower EVERY frame while the rect is alive (2609 head-follow lines
-            // vs 38 in 3.9.18); with the interop throw gone the snap now COMPLETES, so this
-            // unguarded call hard SetPositionAndRotation'd the box to the CENTER park every
-            // frame - overwriting SideHug/push-out and pinning the box "directly in front of
-            // the player's face" (owner verdict on 3.9.19). _snapped (internal, set by the
-            // snap itself) restores the attach-time-only intent the binder already honors.
-            if (!follower._snapped)
-            {
-                try { follower.InitializeAndSnap(); }
-                catch (System.Exception e) { DiagErr("attachSnap", e); }
-            }
+            // v3.9.25 REVERT: bare snap exactly as 3.9.18 (no try/catch, no _snapped guard).
+            // LOAD-BEARING: the InitializeAndSnap throw propagates to DialogXrPrefix and aborts
+            // it before `return false` - the high-frequency syncXR regime and the
+            // snap-never-completes blessed state both depend on this propagation.
+            follower.InitializeAndSnap();
             return follower;
         }
 
         private static readonly System.Collections.Generic.HashSet<int> _attachLogged =
             new System.Collections.Generic.HashSet<int>();
-        // v3.9.20: attach-log dedupe (see DialogXrPrefix).
-        private static string _lastAttachDiag;
 
         internal static bool _convHooksPatched;
         private static int _convTryCounter;
@@ -2307,26 +2259,14 @@ namespace LunarI18n
             if (rt == null) { XrPrefixRectLog(__instance, null); return true; } // no rect yet: let vanilla place once
             var comp = AttachDialogFollower(rt, __instance);
             if (comp != null) comp.LastCtrl = __instance;
-            // v3.9.20: dedupe the attach log (was every frame while the rect lived: 2609 lines
-            // in one 3.9.19 session; the gate log-audit wants attach logs bounded by snap count).
-            string aDiag = "[dialog] head-follow attached -> conversationRect " + rt.name + " anchor=" + (comp != null && comp.CharAnchor != null ? comp.CharAnchor.name : "NULL");
-            if (aDiag != _lastAttachDiag) { _lastAttachDiag = aDiag; Log.LogInfo(aDiag); }
-            // v3.9.20: ONE-SHOT snap (same root cause as the AttachDialogFollower guard: this
-            // per-frame re-snap overwrote the SideHug pose with the center park every frame).
-            if (comp != null && !comp._snapped) comp.InitializeAndSnap();
+            // v3.9.25 REVERT: bare attach log + bare snap exactly as 3.9.18 (no dedupe, no
+            // guard). LOAD-BEARING: the bare InitializeAndSnap throw aborts this prefix before
+            // `return false` every fire - the regime anchor (vanilla never suppressed via
+            // return; the game keeps calling sync at high frequency; the follower pumps from
+            // Active regardless).
+            Log.LogInfo("[dialog] head-follow attached -> conversationRect " + rt.name + " anchor=" + (comp != null && comp.CharAnchor != null ? comp.CharAnchor.name : "NULL"));
+            if (comp != null) comp.InitializeAndSnap();
             return false; // skip vanilla anchor placement; follower owns the rect
-        }
-
-        // v3.9.23: AnimatorManager.FixedUpdate carrier pump (see the patch in init). carrier="anim"
-        // shows up in follow lines; FIRST FIRE is logged once so the log gives a definitive
-        // verdict on whether this carrier ticks during dialog. Step's 8 ms throttle de-dupes
-        // against the sync-hook pump when both fire in the same frame.
-        private static bool _animFirst = true;
-
-        private static void AnimTickPost()
-        {
-            if (_animFirst) { _animFirst = false; Log.LogInfo("[dialog] anim carrier FIRST FIRE (AnimatorManager.FixedUpdate)"); }
-            try { DialogHeadFollow.Pump(0.016f, "anim"); } catch (System.Exception e) { DiagErr("anim", e); }
         }
 
         private static void Diag(object inst, string after)

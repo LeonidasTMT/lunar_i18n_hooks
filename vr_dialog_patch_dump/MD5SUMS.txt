@@ -78,3 +78,4 @@ d771e615b075ae5c657d7f4d7eea56d9  LunarI18n.dll (v3.9.19 controller-chain unbloc
 a3ec2234142cd611197280c99c43583c  LunarI18n.dll (v3.9.21 camera-relative frame restored + unconditional ramp + OccScore anchor path dormant - 2027-01-02, verdict pending)
 a30d6be3d56e046f19b2ab99bada2128  LunarI18n.dll (v3.9.22 continuous follow driver: EncrypterCore tick pump + no OnDisable unregister - 2027-01-02, verdict pending)
 a40c76e947f79693b8aec93f461e359c  LunarI18n.dll (v3.9.23 dialog-follow carrier on AnimatorManager FixedUpdate - 2027-01-02, verdict pending)
+3dce3d16e4e3141f6b408b0c9f85e7a3  LunarI18n.dll (3.9.25 revert-to-3.9.18 regime, L@69f2f3e, DEPLOYED)
