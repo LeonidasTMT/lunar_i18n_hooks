@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.27")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.27r1")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -176,6 +176,10 @@ namespace LunarI18n
             catch (System.Exception e) { Log.LogWarning("[vrdbg] button tap err " + e.Message); }
 
             // blanket tap: every pointer-click/enter handler in the game logs for VR debug
+            // v3.9.27r1: gated behind dialogDebug - pure VR-debug instrumentation, and its
+            // GetTypesFromAssembly(CoreModule) pass trips the LightProbes TypeLoadException
+            // wall even once. Skip entirely when VR debug is off (e.g. 2D sessions).
+            if (DialogHeadFollow.DebugOn)
             try
             {
                 var ipc = AccessTools.TypeByName("UnityEngine.EventSystems.IPointerClickHandler");
@@ -1748,7 +1752,9 @@ namespace LunarI18n
         internal static bool _xrGatePatched;
         internal static bool _xrGateDone;
         private static System.Reflection.FieldInfo _xrFlagF;
+        private static System.Reflection.PropertyInfo _xrFlagP;
         private static bool _xrFlagLogged;
+        private static bool _xrFlagLookupDone;
 
         internal static void TryPatchXrGate()
         {
@@ -1780,39 +1786,55 @@ namespace LunarI18n
             catch { }
         }
 
-        // idempotent, cheap: cached FieldInfo; only writes when the flag is not yet true
+        // idempotent, cheap: resolves the ExtraPatch_XR accessor ONCE (field-or-property,
+        // cached in _xrFlagF/_xrFlagP), then only re-asserts through the cached accessor.
+        // v3.9.27r1 noise fix: the old version re-ran TypeByName("GameDataStore") + the
+        // warning-logging AccessTools.Field on EVERY call whenever the member was a property
+        // (the case in this build) because _xrFlagF stayed null - and in this il2cpp domain
+        // each TypeByName re-enumerates CoreModule's type table, which the poisoned
+        // LightProbesQueryDisposeJob entry turns into a TypeLoadException wall (669x "Could
+        // not find field ... ExtraPatch_XR" HarmonyX warnings in one 2D session). Plain
+        // reflection is silent; AccessTools' Field/Property log their own warnings when a
+        // member is absent, so they are now only a last-resort fallback. Gate behaviour is
+        // unchanged: ExtraPatch_XR is still forced true via whichever accessor exists.
         internal static void EnsureXrFlag()
         {
             try
             {
-                if (_xrFlagF == null)
+                if (!_xrFlagLookupDone)
                 {
                     var t = AccessTools.TypeByName("GameDataStore");
-                    if (t == null) return;
+                    if (t == null) return; // il2cpp wrapper lag: retry on a later tick
                     var pf = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
                            | System.Reflection.BindingFlags.Static;
                     _xrFlagF = t.GetField("ExtraPatch_XR", pf);
-                    if (_xrFlagF == null) _xrFlagF = AccessTools.Field(t, "ExtraPatch_XR");
-                    if (_xrFlagF == null)
+                    if (_xrFlagF == null) _xrFlagP = t.GetProperty("ExtraPatch_XR", pf);
+                    if (_xrFlagF == null && _xrFlagP == null)
                     {
-                        // il2cpp interop may expose it as a property only (LunarDump saw both)
-                        var p = t.GetProperty("ExtraPatch_XR", pf) ?? AccessTools.Property(t, "ExtraPatch_XR");
-                        if (p != null)
-                        {
-                            if (!(p.GetValue(null) is bool cb && cb)) { p.SetValue(null, true); Log.LogInfo("[xr] ExtraPatch_XR (prop) forced true"); }
-                            _xrGateDone = true;
-                            return;
-                        }
-                        if (!_xrFlagLogged) { _xrFlagLogged = true; Log.LogWarning("[xr] ExtraPatch_XR field/prop not found on GameDataStore"); }
-                        return;
+                        // last resort: interop may hide it behind instance/flat-hierarchy flags
+                        var pf2 = pf | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.FlattenHierarchy;
+                        _xrFlagF = t.GetField("ExtraPatch_XR", pf2);
+                        if (_xrFlagF == null) _xrFlagP = t.GetProperty("ExtraPatch_XR", pf2);
                     }
+                    _xrFlagLookupDone = true;
+                    if (_xrFlagF == null && _xrFlagP == null && !_xrFlagLogged)
+                    { _xrFlagLogged = true; Log.LogWarning("[xr] ExtraPatch_XR field/prop not found on GameDataStore"); }
                 }
-                if (!(_xrFlagF.GetValue(null) is bool cur && cur))
+                // re-assert via the cached accessor (cheap: no TypeByName, no AccessTools, no spam)
+                if (_xrFlagF != null)
                 {
-                    _xrFlagF.SetValue(null, true);
-                    Log.LogInfo("[xr] GameDataStore.ExtraPatch_XR forced true — game XR init unblocked");
+                    if (!(_xrFlagF.GetValue(null) is bool cur && cur))
+                    {
+                        _xrFlagF.SetValue(null, true);
+                        Log.LogInfo("[xr] GameDataStore.ExtraPatch_XR forced true — game XR init unblocked");
+                    }
+                    else if (!_xrGateDone) { _xrGateDone = true; }
                 }
-                else if (!_xrGateDone) { _xrGateDone = true; }
+                else if (_xrFlagP != null)
+                {
+                    if (!(_xrFlagP.GetValue(null) is bool cb && cb)) { _xrFlagP.SetValue(null, true); Log.LogInfo("[xr] ExtraPatch_XR (prop) forced true"); }
+                    _xrGateDone = true;
+                }
             }
             catch (System.Exception e)
             {
@@ -2211,10 +2233,22 @@ namespace LunarI18n
         // Lazy-type retry, mirroring the identity-hook structure: TypeByName can be
         // null at Load(); re-attempt the dialog patches from the binder tick until
         // the IL2CPP wrapper materialises, then install once.
+        // v3.9.27r1 noise fix: ConversationUIRectXController is resolved ONCE and cached.
+        // In this il2cpp domain every AccessTools.TypeByName re-enumerates CoreModule's type
+        // table; the poisoned LightProbesQueryDisposeJob entry ('format is invalid') turns each
+        // pass into a TypeLoadException wall - 1386x in one 2D session from the 300ms binder
+        // tick alone. Behaviour-identical: same Type, resolved on first use not every tick.
+        private static Type _convTypeCache;
+        internal static Type ConvType()
+        {
+            if (_convTypeCache == null) _convTypeCache = AccessTools.TypeByName("ConversationUIRectXController");
+            return _convTypeCache;
+        }
+
         internal static void TryPatchConvHooks()
         {
             if (_convHooksPatched || _harmony == null) return;
-            var convType = AccessTools.TypeByName("ConversationUIRectXController");
+            var convType = ConvType();
             if (convType == null) return;
             var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
                       | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;

@@ -692,3 +692,16 @@ offY, maxLat, maxVert - the next session log reveals the real prefab y value
 is well inside maxLat (~0.75 m at the 0.9 m park), so the clamp rarely binds on
 real values; it only prevents extreme prefab configs from pushing the box out of
 view.
+
+## 23. 3.9.27r1 - VR/CoreModule reflection log-spam kill (noise-only, behavior-identical) - version 3.9.27r1 (2027-01-02)
+
+Owner directive: "should not break anything and is purely about the debug lines printing or not." A quiet revision off the locked 3.9.27 baseline (dll md5 864b494c, the owner-verified regression lock): identical behavior, but LogOutput.log no longer drowns in the poisoned-UnityEngine.CoreModule reflection wall.
+
+**Root cause (log-forensics: 1386x LightProbesQueryDisposeJob/GetTypesFromAssembly + 669x "Could not find field ... ExtraPatch_XR"):** every DialogFollowBinder.Update()/PollStatic() tick re-resolved ConversationUIRectXController via AccessTools.TypeByName, and Plugin.EnsureXrFlag() re-ran TypeByName("GameDataStore") + AccessTools.Field("ExtraPatch_XR") on every sync fire. ExtraPatch_XR is absent in this il2cpp domain, so AccessTools.Field logged its warning each time AND never cached the property fallback -> re-resolve every call. Each TypeByName re-enumerates the poisoned CoreModule -> the TypeLoadException/ReflectionTypeLoadException wall.
+
+**Fix (behavior-identical):**
+- New Plugin.ConvType() caches the ConversationUIRectXController Type on first non-null resolve (retry-until-found preserved); Update()/PollStatic()/TryPatchConvHooks() read the cache.
+- EnsureXrFlag() caches whichever member it binds (field OR property: _xrFlagF/_xrFlagP) behind a one-shot _xrFlagLookupDone guard, using silent Type.GetMember/GetProperty reflection (no AccessTools warning path). ExtraPatch_XR is still forced true identically - the XR gate behavior is unchanged.
+- The Load-time blanket AccessTools.GetTypesFromAssembly(MonoBehaviour.Assembly) diagnostic tap is gated behind DialogHeadFollow.DebugOn (was ungated -> one poisoned enumeration per Load even with verbose logging off).
+
+**Unchanged:** every placement/follow/regime mechanism, the XR force, throw regime, camera-relative frame, gate tokens. The 3.9.27 lock (864b494c) remains the owner-verified baseline; r1 only reduces which debug/reflection lines print, so behavior to verify against 3.9.27 is identical by construction.

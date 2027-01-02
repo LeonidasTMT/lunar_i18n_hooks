@@ -81,3 +81,4 @@ a40c76e947f79693b8aec93f461e359c  LunarI18n.dll (v3.9.23 dialog-follow carrier o
 3dce3d16e4e3141f6b408b0c9f85e7a3  LunarI18n.dll (3.9.25 revert-to-3.9.18 regime, L@69f2f3e, DEPLOYED)
 2cd5a4a7bd0c294d3832ba476b841b26  LunarI18n.dll (3.9.26 side-freshness + telemetry + margin halved, L@a8b0caf, DEPLOYED)
 864b494cbe647f4b7a34b24e70c8acf9  LunarI18n.dll (3.9.27 2-D bias L/R placement: x screenOffsetX + y xrHeightOffset toward sides/corners, FOV-clamped, bias not fixed - L@88ca1ba, DEPLOYED)
+145d9c5be04cb27f1b28cb3f86c6e4b3  LunarI18n.dll (3.9.27r1 noise-only off 3.9.27: cache ConversationUIRectXController type + ExtraPatch_XR accessor (silent reflection, one-shot guard), gate Load-time blanket type-scan tap behind dialogDebug; behavior-identical - L@785cf86, DEPLOYED)

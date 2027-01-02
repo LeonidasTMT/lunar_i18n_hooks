@@ -1635,7 +1635,7 @@ namespace LunarI18n
 				ExitLog("IsXrActive=false (no stereo camera)");
 				return;
 			}
-			Type type = AccessTools.TypeByName("ConversationUIRectXController");
+			Type type = Plugin.ConvType();
 			if (type == null)
 			{
 				ExitLog("convType null");
@@ -1729,7 +1729,7 @@ namespace LunarI18n
 				return;
 			}
 			_tW = num;
-			Type type = AccessTools.TypeByName("ConversationUIRectXController");
+			Type type = Plugin.ConvType();
 			Plugin.TryPatchConvHooks();
 			bool debugOn = DialogHeadFollow.DebugOn;
 			long num2 = DialogHeadFollow.Ms();
