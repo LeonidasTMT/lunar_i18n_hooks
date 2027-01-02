@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.22")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.23")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -92,6 +92,28 @@ namespace LunarI18n
                 // the first-display gap instead.
             }
             catch (System.Exception e) { Log.LogWarning("[i18n] sweep carrier patch err: " + e.Message); }
+            // v3.9.23: dialog-follow carrier on the game's AnimatorManager physics tick (50 Hz).
+            // The 3.9.22 log proved the box seats correctly (dist 0.90) on every sync-hook fire,
+            // but those hooks fire only on dialog/character events - NOT while the owner moves
+            // their head - so the box lags (dist 1.46-1.67) during movement and snaps back when
+            // sync resumes ("parked, does not follow"). Coroutine + Camera.onPreRender carriers
+            // are compile-dead on this Il2CppInterop surface, the injected follower's lifecycle
+            // never fires, and EncrypterCore.Update does not tick during dialog. AnimatorManager
+            // hosts the game's own animation coroutines (WaitLoopHeadAndCrossFade), proving its
+            // GameObject is active+ticking whenever characters/popups animate - i.e. during
+            // dialog - and FixedUpdate is independent of dialog-event frequency, so it fires
+            // while the head moves. Same il2cpp patch pattern as the EncrypterCore rider above;
+            // null-type / null-method are logged, and AnimTickPost logs a FIRST FIRE marker, so
+            // the next session's log is a definitive verdict on whether this carrier lives.
+            try
+            {
+                var amT = AccessTools.TypeByName("AnimatorManager");
+                var amFix = amT != null ? amT.GetMethod("FixedUpdate",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) : null;
+                if (amFix != null) h.Patch(amFix, postfix: new HarmonyMethod(typeof(Plugin), nameof(AnimTickPost)));
+                else Log.LogWarning("[dialog] anim carrier: AnimatorManager.FixedUpdate NOT FOUND (type resolved=" + (amT != null) + ")");
+            }
+            catch (System.Exception e) { Log.LogWarning("[dialog] anim carrier patch err: " + e.Message); }
 
             // VR dialog lazy head-follow (see DialogHeadFollow.cs / VR_DIALOG_PATCH.md)
             DialogHeadFollow.Distance = Bind("dialog", "dialogDistance", 0.9f, "metres in front of camera").Value;
@@ -2293,6 +2315,18 @@ namespace LunarI18n
             // per-frame re-snap overwrote the SideHug pose with the center park every frame).
             if (comp != null && !comp._snapped) comp.InitializeAndSnap();
             return false; // skip vanilla anchor placement; follower owns the rect
+        }
+
+        // v3.9.23: AnimatorManager.FixedUpdate carrier pump (see the patch in init). carrier="anim"
+        // shows up in follow lines; FIRST FIRE is logged once so the log gives a definitive
+        // verdict on whether this carrier ticks during dialog. Step's 8 ms throttle de-dupes
+        // against the sync-hook pump when both fire in the same frame.
+        private static bool _animFirst = true;
+
+        private static void AnimTickPost()
+        {
+            if (_animFirst) { _animFirst = false; Log.LogInfo("[dialog] anim carrier FIRST FIRE (AnimatorManager.FixedUpdate)"); }
+            try { DialogHeadFollow.Pump(0.016f, "anim"); } catch (System.Exception e) { DiagErr("anim", e); }
         }
 
         private static void Diag(object inst, string after)
