@@ -28,7 +28,7 @@ namespace LunarI18n
     //    unknown -> log MISS.
     // Any frame whose raw held <rotate=…> tags and whose output has none is flattened:
     // rect unrotated + widened, so vertical JP layout becomes normal horizontal EN.
-    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.25")]
+    [BepInPlugin("lunar.i18n", "Lunar I18n", "3.9.26")]
     public class Plugin : BepInEx.Unity.IL2CPP.BasePlugin
     {
         internal static ManualLogSource Log;
@@ -2169,6 +2169,18 @@ namespace LunarI18n
             // explicit registration: IL2CPP may never fire OnEnable on injected
             // MonoBehaviours, so the Active pump list is filled HERE, not by lifecycle
             if (!DialogHeadFollow.Active.Contains(follower)) DialogHeadFollow.Active.Add(follower);
+            // v3.9.26: LAST-CTRL FRESHNESS (owner: "per line L/R was not following ... everything
+            // was at L ... way more than 5 lines, it was not firing consistently"). Under the
+            // 3.9.18 throw regime AttachDialogFollower throws before DialogXrPrefix can set
+            // comp.LastCtrl, so the follower's controller FROZE on the first early-return attach
+            // and the vanilla-side read re-read the SAME stale prefab value every step -> box
+            // stuck on one side all conversation (3.9.25 log: 3 sx changes vs 112 in 3.9.20 where
+            // the chain stayed alive). screenOffsetX is a serialized prefab value (dump: zero write
+            // sites; class method bodies not reconstructed), so source freshness is the lever.
+            // Setting it HERE (before the throwing snap) refreshes on EVERY sync fire; the throw
+            // still propagates identically (regime anchor untouched), ReadCharAnchor is
+            // change-logged (no spam), CharAnchor stays NULL (recorded).
+            if (ctrl != null) follower.LastCtrl = ctrl;
             // immediate synchronous snap on EVERY attach path (P1/P3): no waiting for
             // the first damped Step; the box must land at the headset pose at once
             // v3.9.25 REVERT: bare snap exactly as 3.9.18 (no try/catch, no _snapped guard).

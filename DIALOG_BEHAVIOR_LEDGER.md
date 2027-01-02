@@ -577,3 +577,33 @@ Fix (2 edits): F1 - SweepTickPost pumps DialogHeadFollow.Pump(0.016f, "tick") on
 Owner re-tested 3.9.22: "it is still parked and does not continuously follow." Two findings. (1) The 3.9.22 EncrypterCore.Update tick carrier was INERT - EncrypterCore.Update is an empty `private void Update() { }` on a GameObject that does not tick during dialog (0 `carrier=tick` lines in the 3.9.22 session), so 3.9.22 behaved identically to 3.9.21. (2) ROOT CAUSE of "parked", proven from the 7 syncXR follow lines: the box seats CORRECTLY (dist=0.90) on every sync-hook fire, but SyncToCharacterWorldXR/ScreenX fire only on dialog/character events - NOT while the owner moves their head - so during head movement the box lags (dist climbs to 1.46-1.67) and snaps back to 0.90 when sync resumes. It is a CARRIER-FREQUENCY problem, not a placement problem.
 
 Compile-safe per-frame carriers are EXHAUSTED on this Il2CppInterop surface (all verified by compiler/runtime, not assumed): coroutines impossible (Il2CppSystem.Collections.IEnumerator is an opaque IntPtr struct - CS7036; GameObject.StartCoroutine not exposed - CS1061); Camera.onPreRender is a CameraCallback delegate, not a UnityEvent (no AddListener - CS1061; same trap the sceneLoaded comment documents); the injected follower's Update/LateUpdate/InvokeRepeating never fire (0 lines across 3 sessions - Il2CppInterop fires lifecycle/physics on scene-loaded components, not on runtime AddComponent'd ones). Fix: patch the game's AnimatorManager.FixedUpdate (50 Hz physics tick) as a new carrier (carrier="anim"). AnimatorManager hosts the game's own animation coroutines (WaitLoopHeadAndCrossFade), proving its GameObject is active+ticking whenever characters/popups animate (= during dialog); FixedUpdate is independent of dialog-event frequency, so it fires while the head moves. Same il2cpp patch pattern as the EncrypterCore rider (TypeByName + GetMethod NonPublic|Instance, try/catch); null-type/method logged; AnimTickPost logs a FIRST FIRE marker so the next session's log is a definitive verdict on whether the carrier lives. Build: 0 errors / 41 warnings, md5 a40c76e947f79693b8aec93f461e359c.
+
+## 20. 3.9.25 revert + 3.9.26 side freshness & margin - versions 3.9.25/3.9.26 (2027-01-02)
+
+3.9.25 (L@69f2f3e, md5 3dce3d16): revert to the 3.9.18 blessed regime after the 3.9.24
+failure. Six restorations on the 3.9.21 refinement base: NeutralizeInnerRot enumerator
+throw (LOAD-BEARING: kills the snap before SetPositionAndRotation + the per-frame weld;
+StepBodyReal placement commits BEFORE it), snap-site + per-frame triad calls live,
+SideHug charAnchor bind in 3.9.18 form, bare attach snap + bare prefix tail (no
+try/catch/guards/dedupe - the throw must abort DialogXrPrefix before `return false`).
+Owner verdict: "VERY PROMISING" - regime log-proven: 18,980 exception lines (~3.9.18's
+18,760), follow alive (dist 0.47-1.0 while the head moves; carrier=late x149 + setter
+x17 - LateUpdate DOES fire under this regime), 36 attaches all anchor=NULL.
+
+Constant change (owner directive 2027-01-02; 3.9.26 L@a8b0caf, md5 2cd5a4a7): push-out
+safety margin HALVED 0.22 -> 0.11 (OverlapSphere radius + threshold term
+`magnitude + 0.11f + 0.1f`) - "margin of safety from the inner edge to the NPC ... even
+closer to the npc". Rationale: 3.9.25 log blocked=1 hit=Head x95; the extents+0.32
+threshold pushed the box 0.32 m off the NPC per iteration (x2 max). vr_gate token
+updated deliberately in the same change. SphereCast DETECTION radius stays 0.22 (it is
+detection, not margin - pull-in toward the NPC is wanted). HugGap/TightShift unchanged
+(hug never ran in the 3.9.25 session - vanilla side mode dominated, [occ] hug = 0 lines).
+
+Side-mechanism facts (3.9.26): screenOffsetX/xrMetersPerScreenPixel are SERIALIZED
+PREFAB VALUES - the dump shows zero write sites (class method bodies not reconstructed);
+the game never writes them per line. The 3.9.20 "per-line flips" (112 sx changes, mppx
+0.0015<->0.002 ping-pong) were prefab-config ping-pong under a live chain that refreshed
+comp.LastCtrl every fire. Under the throw regime LastCtrl froze -> stale reads -> stuck
+side. Fix: LastCtrl refreshed every sync fire (before the throwing snap). If the next
+session shows the game feeds a constant side per conversation, the next candidate =
+explicit per-line alternation rule (owner input on the rule first).

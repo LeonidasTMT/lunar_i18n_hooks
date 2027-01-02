@@ -53,6 +53,7 @@ namespace LunarI18n
 		private string _lastOccDiag;
 		public static bool OccEnabled = true;
 		private string _lastSideDiag;
+		private long _lastSideLogMs;
 
 		public static float HeightBias = 0.05f;
 
@@ -192,8 +193,15 @@ namespace LunarI18n
 				vt += away.normalized * StepShift;
 				}
 				target = vt;
-				string vmsg = "[side] vanilla px=" + vSidePx.ToString("0.#") + " m/px=" + vMPPx.ToString("0.####") + " sign=" + vSign + " off=" + vOff.ToString("0.##");
-				if (vmsg != _lastSideDiag) { _lastSideDiag = vmsg; _log.LogInfo(vmsg); }
+				// v3.9.26: side telemetry - rect + controller source + 2 s throttle re-log so a session
+				// log shows the side mechanism FIRING (owner: "way more than 5 lines, it was not
+				// firing consistently"). Change-triggered-only logging hid the fire rate; src= says
+				// whether the read came from the fresh per-fire LastCtrl (last), ConvController
+				// (conv), the LastConvInstance fallback (lci), or nothing (null).
+				string srcTag = LastCtrl != null ? "last" : (ConvController != null ? "conv" : (Plugin.LastConvInstance != null ? "lci" : "null"));
+				string rname = ((Object)(object)Owned != (Object)null) ? ((Object)Owned).name : "?";
+				string vmsg = "[side] vanilla rect=" + rname + " src=" + srcTag + " px=" + vSidePx.ToString("0.#") + " m/px=" + vMPPx.ToString("0.####") + " sign=" + vSign + " off=" + vOff.ToString("0.##");
+				if (vmsg != _lastSideDiag || Ms() - _lastSideLogMs > 2000) { _lastSideDiag = vmsg; _lastSideLogMs = Ms(); _log.LogInfo(vmsg); }
 			}
 			// (owner priority: build on current impl, minimal regression surface):
 			// same committed side, same deadband, same gated eval; bias applied
@@ -1366,7 +1374,12 @@ namespace LunarI18n
 			Vector3 val7 = val5;
 			for (int i = 0; i < 2; i++)
 			{
-				int num2 = Physics.OverlapSphereNonAlloc(val5, 0.22f, HitBuffer);
+				// v3.9.26: push-out safety margin HALVED 0.22 -> 0.11 (owner directive: "reduce the
+				// pushout ... half the current knob so it is even closer to the npc" - the margin of
+				// safety from the box inner edge to the NPC). 3.9.25 log: blocked=1 hit=Head x95 -
+				// the extents+0.32 threshold pushed the box 0.32 m off the NPC per iteration.
+				// vr_gate token updated DELIBERATELY in the same change (owner directive, never silent).
+				int num2 = Physics.OverlapSphereNonAlloc(val5, 0.11f, HitBuffer);
 				bool flag2 = false;
 				for (int j = 0; j < num2; j++)
 				{
@@ -1385,7 +1398,8 @@ namespace LunarI18n
 					bounds = val8.bounds;
 					val4 = bounds.extents;
 					float magnitude = val4.magnitude;
-					if (!(val10.magnitude > magnitude + 0.22f + 0.1f))
+					// v3.9.26: margin term halved with the OverlapSphere radius above (owner directive).
+					if (!(val10.magnitude > magnitude + 0.11f + 0.1f))
 					{
 						Vector3 val11 = ((Component)val).transform.right * Vector3.Dot(val10, ((Component)val).transform.right);
 						Vector3 val12 = Vector3.up * Vector3.Dot(val10, Vector3.up);
